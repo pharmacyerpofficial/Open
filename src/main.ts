@@ -28,20 +28,31 @@ in vec3 vNormal;
 in vec3 vPosition;
 uniform vec3 uSun;
 uniform vec3 uTint;
+uniform vec3 uCameraPosition;
 out vec4 outColor;
 void main() {
   vec3 n = normalize(vNormal);
   float light = max(dot(n, normalize(uSun)), 0.0);
   float h = vPosition.y;
-  vec3 grass = vec3(0.16, 0.31, 0.17);
-  vec3 highGrass = vec3(0.30, 0.34, 0.23);
-  vec3 rock = vec3(0.39, 0.39, 0.36);
-  vec3 snow = vec3(0.82, 0.86, 0.84);
-  vec3 color = mix(grass, highGrass, smoothstep(5.0, 15.0, h));
-  color = mix(color, rock, smoothstep(19.0, 28.0, h));
-  color = mix(color, snow, smoothstep(34.0, 42.0, h));
-  color *= 0.42 + light * 0.72;
+  float slope = 1.0 - clamp(n.y, 0.0, 1.0);
+  float detail = sin(vPosition.x * 0.19 + sin(vPosition.z * 0.13)) *
+                 cos(vPosition.z * 0.17 - vPosition.x * 0.07);
+  vec3 deepGrass = vec3(0.10, 0.25, 0.13);
+  vec3 meadow = vec3(0.23, 0.39, 0.18);
+  vec3 sunGrass = vec3(0.39, 0.43, 0.22);
+  vec3 soil = vec3(0.35, 0.27, 0.18);
+  vec3 rock = vec3(0.43, 0.43, 0.40);
+  vec3 snow = vec3(0.86, 0.89, 0.88);
+  vec3 color = mix(deepGrass, meadow, smoothstep(-2.0, 8.0, h));
+  color = mix(color, sunGrass, smoothstep(0.0, 1.0, detail * 0.5 + 0.5) * 0.42);
+  color = mix(color, soil, smoothstep(10.0, 20.0, h) * 0.30);
+  color = mix(color, rock, smoothstep(0.22, 0.72, slope) * 0.88);
+  color = mix(color, rock, smoothstep(18.0, 30.0, h));
+  color = mix(color, snow, smoothstep(33.0, 43.0, h));
+  color *= 0.40 + light * 0.76;
   color *= uTint;
+  float fog = smoothstep(95.0, 210.0, distance(vPosition, uCameraPosition));
+  color = mix(color, vec3(0.62, 0.75, 0.81), fog);
   outColor = vec4(color, 1.0);
 }`;
 
@@ -215,6 +226,7 @@ touchButtons.forEach(button => {
 const vpLocation = gl.getUniformLocation(program, "uViewProjection");
 const sunLocation = gl.getUniformLocation(program, "uSun");
 const tintLocation = gl.getUniformLocation(program, "uTint");
+const cameraLocation = gl.getUniformLocation(program, "uCameraPosition");
 gl.uniform3f(sunLocation, -.45, .8, .35);
 gl.uniform3f(tintLocation, 1, 1, 1);
 let previous = 0;
@@ -229,6 +241,7 @@ function frame(time: number): void {
   const aspect = canvas.width / Math.max(1, canvas.height);
   const matrix = multiply(perspective(Math.PI / 3, aspect, .1, 500), lookAt(camera, target));
   gl!.uniformMatrix4fv(vpLocation, false, new Float32Array(matrix));
+  gl!.uniform3f(cameraLocation, camera[0], camera[1], camera[2]);
   gl!.viewport(0, 0, canvas.width, canvas.height);
   gl!.clearColor(.55, .73, .81, 1);
   gl!.clear(gl!.COLOR_BUFFER_BIT | gl!.DEPTH_BUFFER_BIT);
