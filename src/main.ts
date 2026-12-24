@@ -239,7 +239,7 @@ function buildForest(): { trunks: MeshData; crowns: MeshData; count: number } {
     const riverZ = 5 + Math.sin(x * .025) * 8 + Math.sin(x * .045) * 2 + 8;
     if (Math.abs(z - roadZ) < 4.8 || Math.abs(z - riverZ) < 5.2) continue;
     // Keep settlement footprints clear for houses, farms and footpaths.
-    const villageCenters: Vec3[] = [[-60,-48],[-38,43],[20,-55],[58,48],[68,-28],[-68,24]];
+    const villageCenters: [number, number][] = [[-60,-48],[-38,43],[20,-55],[58,48],[68,-28],[-68,24]];
     if (villageCenters.some(([vx,vz]) => Math.hypot(x-vx,z-vz) < 12)) continue;
     // Leave irregular clearings so the forest feels natural rather than a grid.
     const clearing = noise(x * .075 + 70, z * .075 - 40);
@@ -300,7 +300,7 @@ function addField(mesh: MeshData, x: number, z: number, width: number, depth: nu
 }
 function buildVillages(): { walls: MeshData; roofs: MeshData; fields: MeshData; houses: number; settlements: number } {
   const walls = emptyMesh(), roofs = emptyMesh(), fields = emptyMesh();
-  const centers: Vec3[] = [[-60,-48],[-38,43],[20,-55],[58,48],[68,-28],[-68,24]];
+  const centers: [number, number][] = [[-60,-48],[-38,43],[20,-55],[58,48],[68,-28],[-68,24]];
   let houses = 0;
   centers.forEach(([cx,cz], villageIndex) => {
     const villageAngle = hash(villageIndex*7, 14) * .55;
@@ -334,7 +334,7 @@ const villageData = buildVillages();
 // These are separate from vehicle roads and follow the existing terrain.
 function buildVillagePaths(): MeshData {
   const combined = emptyMesh();
-  const centers: Vec3[] = [[-60,-48],[-38,43],[20,-55],[58,48],[68,-28],[-68,24]];
+  const centers: [number, number][] = [[-60,-48],[-38,43],[20,-55],[58,48],[68,-28],[-68,24]];
   centers.forEach(([cx,cz], villageIndex) => {
     for (let branch = 0; branch < 3; branch++) {
       const angle = villageIndex * .7 + branch * (Math.PI * 2 / 3);
