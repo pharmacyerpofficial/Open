@@ -82,6 +82,12 @@ void main() {
   // Soft ambient fill, directional sunlight and restrained rim illumination.
   float ambient = 0.43 + 0.13 * clamp(n.y, 0.0, 1.0);
   float lighting = ambient + diffuse * 0.72;
+  // Slowly drifting high cloud cover softly modulates sunlight on the landscape.
+  float cloudField = noise3(vec3(vPosition.x * 0.035 + uTime * 0.012,
+                                  vPosition.z * 0.035 - uTime * 0.008,
+                                  2.7));
+  float cloudShadow = smoothstep(0.48, 0.76, cloudField) * 0.17;
+  lighting *= 1.0 - cloudShadow;
   vec3 viewDir = normalize(uCameraPosition - vPosition);
   vec3 halfDir = normalize(sunDir + viewDir);
   float specular = pow(max(dot(n, halfDir), 0.0), 28.0) * 0.10;
@@ -568,6 +574,9 @@ function frame(time: number): void {
   const matrix = multiply(perspective(Math.PI / 3, aspect, .1, 500), lookAt(camera, target));
   gl!.uniformMatrix4fv(vpLocation, false, new Float32Array(matrix));
   gl!.uniform3f(cameraLocation, camera[0], camera[1], camera[2]);
+  const sunPhase = time * 0.000025;
+  gl!.uniform3f(sunLocation, -0.45 + Math.sin(sunPhase) * 0.12,
+    0.78 + Math.cos(sunPhase) * 0.08, 0.35);
   gl!.uniform1f(timeLocation, time * 0.001);
   gl!.viewport(0, 0, canvas.width, canvas.height);
   gl!.clearColor(.55, .73, .81, 1);
