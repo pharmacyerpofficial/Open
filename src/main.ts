@@ -329,6 +329,34 @@ function buildVillages(): { walls: MeshData; roofs: MeshData; fields: MeshData; 
   return { walls, roofs, fields, houses, settlements: centers.length };
 }
 const villageData = buildVillages();
+
+// Narrow walking tracks connect the clustered homes with nearby terraces.
+// These are separate from vehicle roads and follow the existing terrain.
+function buildVillagePaths(): MeshData {
+  const combined = emptyMesh();
+  const centers: Vec3[] = [[-60,-48],[-38,43],[20,-55],[58,48],[68,-28],[-68,24]];
+  centers.forEach(([cx,cz], villageIndex) => {
+    for (let branch = 0; branch < 3; branch++) {
+      const angle = villageIndex * .7 + branch * (Math.PI * 2 / 3);
+      const points: Vec3[] = [];
+      for (let step = 0; step <= 12; step++) {
+        const t = step / 12;
+        const distance = 1.5 + t * (9 + (branch % 2) * 2);
+        const bend = Math.sin(t * Math.PI) * (branch - 1) * 1.15;
+        const x = cx + Math.cos(angle) * distance - Math.sin(angle) * bend;
+        const z = cz + Math.sin(angle) * distance + Math.cos(angle) * bend;
+        points.push([x, heightAt(x,z), z]);
+      }
+      const strip = makeRibbon(points, .42, .24);
+      const offset = combined.positions.length / 3;
+      combined.positions.push(...strip.positions);
+      combined.normals.push(...strip.normals);
+      combined.indices.push(...strip.indices.map(index => index + offset));
+    }
+  });
+  return combined;
+}
+const villagePathMesh = createMesh(buildVillagePaths());
 const villageWallMesh = createMesh(villageData.walls);
 const villageRoofMesh = createMesh(villageData.roofs);
 const villageFieldMesh = createMesh(villageData.fields);
@@ -408,6 +436,9 @@ function frame(time: number): void {
   gl!.uniform3f(tintLocation, .43, .39, .31);
   gl!.drawElements(gl!.TRIANGLES, roadMesh.count, gl!.UNSIGNED_INT, 0);
   gl!.uniform1f(flatLocation, 1);
+  gl!.bindVertexArray(villagePathMesh.vao);
+  gl!.uniform3f(tintLocation, .48, .39, .27);
+  gl!.drawElements(gl!.TRIANGLES, villagePathMesh.count, gl!.UNSIGNED_INT, 0);
   gl!.bindVertexArray(villageFieldMesh.vao);
   gl!.uniform3f(tintLocation, .32, .39, .16);
   gl!.drawElements(gl!.TRIANGLES, villageFieldMesh.count, gl!.UNSIGNED_INT, 0);
@@ -436,5 +467,5 @@ function resize(): void {
 }
 window.addEventListener("resize", resize);
 resize();
-statusEl.textContent = `3D mountains · pine forest (${forestData.count} trees) · ${villageData.settlements} villages / ${villageData.houses} houses · farms · road · river · WebGL 2`;
+statusEl.textContent = `3D mountains · pine forest (${forestData.count} trees) · ${villageData.settlements} villages / ${villageData.houses} houses · terrace farms · footpaths · road · river · WebGL 2`;
 requestAnimationFrame(frame);
