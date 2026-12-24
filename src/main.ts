@@ -259,6 +259,42 @@ const forestData = buildForest();
 const trunkMesh = createMesh(forestData.trunks);
 const canopyMesh = createMesh(forestData.crowns);
 
+// Scatter angular rock outcrops and boulders across exposed mountain slopes.
+function addBoulder(mesh: MeshData, x: number, y: number, z: number, size: number, seed: number): void {
+  const points: Vec3[] = [
+    [x, y + size * (1.05 + seed * .12), z],
+    [x + size, y + size * .38, z],
+    [x, y + size * .48, z + size * .82],
+    [x - size * .92, y + size * .34, z],
+    [x, y + size * .42, z - size * .88],
+    [x, y - .08, z]
+  ];
+  const faces = [[0,1,2],[0,2,3],[0,3,4],[0,4,1],[5,2,1],[5,3,2],[5,4,3],[5,1,4]];
+  for (const [a,b,c] of faces) addTreeTriangle(mesh, points[a], points[b], points[c]);
+}
+function buildRockField(): MeshData {
+  const rocks = emptyMesh();
+  const centers: [number, number][] = [[-60,-48],[-38,43],[20,-55],[58,48],[68,-28],[-68,24]];
+  for (let gx = -17; gx <= 17; gx++) for (let gz = -17; gz <= 17; gz++) {
+    const seed = hash(gx * 5.7 + 23, gz * 8.1 - 11);
+    if (seed < .18) continue;
+    const x = gx * 5.05 + hash(gx + 71, gz - 9) * 1.8;
+    const z = gz * 5.05 + hash(gx - 19, gz + 37) * 1.8;
+    const y = heightAt(x,z);
+    if (y < 5 || y > 34) continue;
+    const slope = Math.hypot(heightAt(x+1,z)-heightAt(x-1,z), heightAt(x,z+1)-heightAt(x,z-1));
+    if (slope < .55 || slope > 3.8) continue;
+    const roadZ = 5 + Math.sin(x * .035) * 15 + Math.sin(x * .105) * 3.2 + Math.sin(x * .19) * 1.1;
+    const riverZ = 5 + Math.sin(x * .025) * 8 + Math.sin(x * .045) * 2 + 8;
+    if (Math.abs(z-roadZ) < 4.5 || Math.abs(z-riverZ) < 5) continue;
+    if (centers.some(([vx,vz]) => Math.hypot(x-vx,z-vz) < 14)) continue;
+    const size = .55 + Math.abs(seed) * 1.15;
+    addBoulder(rocks,x,y+.08,z,size,Math.abs(seed));
+  }
+  return rocks;
+}
+const rockMesh = createMesh(buildRockField());
+
 // Procedural village settlements: clustered stone/plaster homes, pitched roofs and terrace plots.
 function rotatePoint(x: number, z: number, angle: number): [number, number] {
   return [x * Math.cos(angle) - z * Math.sin(angle), x * Math.sin(angle) + z * Math.cos(angle)];
@@ -466,6 +502,9 @@ function frame(time: number): void {
   gl!.bindVertexArray(villageRoofMesh.vao);
   gl!.uniform3f(tintLocation, .36, .16, .10);
   gl!.drawElements(gl!.TRIANGLES, villageRoofMesh.count, gl!.UNSIGNED_INT, 0);
+  gl!.bindVertexArray(rockMesh.vao);
+  gl!.uniform3f(tintLocation, .43, .42, .39);
+  gl!.drawElements(gl!.TRIANGLES, rockMesh.count, gl!.UNSIGNED_INT, 0);
   gl!.bindVertexArray(trunkMesh.vao);
   gl!.uniform3f(tintLocation, .27, .19, .12);
   gl!.drawElements(gl!.TRIANGLES, trunkMesh.count, gl!.UNSIGNED_INT, 0);
@@ -485,5 +524,5 @@ function resize(): void {
 }
 window.addEventListener("resize", resize);
 resize();
-statusEl.textContent = `3D mountains · pine forest (${forestData.count} trees) · ${villageData.settlements} villages / ${villageData.houses} houses · terrace farms · footpaths · road bridge · river · WebGL 2`;
+statusEl.textContent = `3D mountains · pine forest (${forestData.count} trees) · rocky slopes · ${villageData.settlements} villages / ${villageData.houses} houses · terrace farms · footpaths · road bridge · river · WebGL 2`;
 requestAnimationFrame(frame);
