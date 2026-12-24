@@ -7,7 +7,7 @@ The user approved this initial set as the starting layout for the world:
 - **5 major cities**
 - **9 major villages**
 
-This approval confirms the location roster, not the exact coordinates, map scale, road network, or final placement. Those still need to be planned.
+This approval confirms the location roster, not exact coordinates, map scale, road network, or final placement. Those still need to be planned.
 
 ## Major cities
 
@@ -33,11 +33,19 @@ This approval confirms the location roster, not the exact coordinates, map scale
 
 - Himalayan snow mountains
 - Deep forest regions
-- Large rivers and waterfalls
-- Lakes and reservoirs
+- Large river systems and tributaries
+- Natural lakes and man-made reservoirs
+- Dams and hydropower facilities in suitable valleys
+- Waterfalls, springs, wetlands, and floodplains
 - Terai grasslands and plains
 - Deep valleys and cliffs
 - Mountain passes and tunnels
+
+## Water placement principle
+
+Water features must be placed in the region where they make geographical sense. Mountain settlements can have snowmelt streams, alpine lakes, waterfalls, and fast rivers; hill settlements can have springs, tributaries, and cascades; Terai settlements can have broad rivers, wetlands, floodplains, ponds, and irrigation canals. Dams and reservoirs must fit suitable river valleys and must alter the upstream water body coherently.
+
+See [Water Systems and Hydrology](08-water-systems.md) for the detailed plan.
 
 ## Important distinction
 
@@ -45,4 +53,4 @@ The list above is the agreed starting roster. The world is not limited to these 
 
 ## Next planning task
 
-Create a rough relative layout showing where the five cities and nine villages sit in relation to one another and to the major geographic regions. Do not add every road or small settlement yet.
+Create a rough relative layout showing where the five cities and nine villages sit in relation to one another and to the major geographic regions. Then route the primary watersheds and river corridors through that layout before detailing every road or small settlement.
