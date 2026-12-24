@@ -27,6 +27,7 @@ precision highp float;
 in vec3 vNormal;
 in vec3 vPosition;
 uniform vec3 uSun;
+uniform vec3 uTint;
 out vec4 outColor;
 void main() {
   vec3 n = normalize(vNormal);
@@ -40,6 +41,7 @@ void main() {
   color = mix(color, rock, smoothstep(19.0, 28.0, h));
   color = mix(color, snow, smoothstep(34.0, 42.0, h));
   color *= 0.42 + light * 0.72;
+  color *= uTint;
   outColor = vec4(color, 1.0);
 }`;
 
@@ -99,6 +101,56 @@ for (let z = 0; z < SEGMENTS; z++) for (let x = 0; x < SEGMENTS; x++) {
   indices.push(a, b, a + 1, b, b + 1, a + 1);
 }
 
+
+function makeRibbon(points: Vec3[], halfWidth: number, lift: number): { positions: number[]; normals: number[]; indices: number[] } {
+  const ribbonPositions: number[] = [], ribbonNormals: number[] = [], ribbonIndices: number[] = [];
+  for (let i = 0; i < points.length; i++) {
+    const p = points[i], before = points[Math.max(0, i - 1)], after = points[Math.min(points.length - 1, i + 1)];
+    const tx = after[0] - before[0], tz = after[2] - before[2];
+    const length = Math.hypot(tx, tz) || 1;
+    const px = -tz / length, pz = tx / length;
+    for (const side of [-1, 1]) {
+      const x = p[0] + px * halfWidth * side, z = p[2] + pz * halfWidth * side;
+      ribbonPositions.push(x, heightAt(x, z) + lift, z);
+      ribbonNormals.push(0, 1, 0);
+    }
+    if (i < points.length - 1) {
+      const a = i * 2, b = a + 2;
+      ribbonIndices.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  }
+  return { positions: ribbonPositions, normals: ribbonNormals, indices: ribbonIndices };
+}
+function makePath(kind: "road" | "river"): Vec3[] {
+  const path: Vec3[] = [];
+  for (let i = 0; i <= 180; i++) {
+    const x = -84 + i * (168 / 180);
+    const mainBend = Math.sin(x * (kind === "road" ? .035 : .025)) * (kind === "road" ? 15 : 8);
+    const switchbacks = kind === "road" ? Math.sin(x * .105) * 3.2 + Math.sin(x * .19) * 1.1 : Math.sin(x * .045) * 2;
+    const z = 5 + mainBend + switchbacks + (kind === "river" ? 8 : 0);
+    path.push([x, heightAt(x, z), z]);
+  }
+  return path;
+}
+function createMesh(data: { positions: number[]; normals: number[]; indices: number[] }): { vao: WebGLVertexArrayObject; count: number } {
+  const meshVao = gl!.createVertexArray()!;
+  gl!.bindVertexArray(meshVao);
+  const addAttribute = (name: string, values: number[]) => {
+    const buffer = gl!.createBuffer()!;
+    gl!.bindBuffer(gl!.ARRAY_BUFFER, buffer);
+    gl!.bufferData(gl!.ARRAY_BUFFER, new Float32Array(values), gl!.STATIC_DRAW);
+    const location = gl!.getAttribLocation(program, name);
+    gl!.enableVertexAttribArray(location);
+    gl!.vertexAttribPointer(location, 3, gl!.FLOAT, false, 0, 0);
+  };
+  addAttribute("aPosition", data.positions);
+  addAttribute("aNormal", data.normals);
+  const buffer = gl!.createBuffer()!;
+  gl!.bindBuffer(gl!.ELEMENT_ARRAY_BUFFER, buffer);
+  gl!.bufferData(gl!.ELEMENT_ARRAY_BUFFER, new Uint32Array(data.indices), gl!.STATIC_DRAW);
+  return { vao: meshVao, count: data.indices.length };
+}
+
 const vao = gl.createVertexArray()!;
 gl.bindVertexArray(vao);
 function attribute(name: string, data: number[], size: number): void {
@@ -114,6 +166,9 @@ attribute("aNormal", normals, 3);
 const indexBuffer = gl.createBuffer()!;
 gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
 gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(indices), gl.STATIC_DRAW);
+
+const roadMesh = createMesh(makeRibbon(makePath("road"), 1.65, .22));
+const riverMesh = createMesh(makeRibbon(makePath("river"), 2.4, .12));
 gl.enable(gl.DEPTH_TEST);
 gl.enable(gl.CULL_FACE);
 gl.useProgram(program);
@@ -159,6 +214,7 @@ touchButtons.forEach(button => {
 });
 const vpLocation = gl.getUniformLocation(program, "uViewProjection");
 const sunLocation = gl.getUniformLocation(program, "uSun");
+const tintLocation = gl.getUniformLocation(program, "uTint");
 gl.uniform3f(sunLocation, -.45, .8, .35);
 let previous = 0;
 function frame(time: number): void {
@@ -176,6 +232,16 @@ function frame(time: number): void {
   gl!.clearColor(.55, .73, .81, 1);
   gl!.clear(gl!.COLOR_BUFFER_BIT | gl!.DEPTH_BUFFER_BIT);
   gl!.drawElements(gl!.TRIANGLES, indices.length, gl!.UNSIGNED_INT, 0);
+  gl!.disable(gl!.CULL_FACE);
+  gl!.bindVertexArray(riverMesh.vao);
+  gl!.uniform3f(tintLocation, .22, .58, .82);
+  gl!.drawElements(gl!.TRIANGLES, riverMesh.count, gl!.UNSIGNED_INT, 0);
+  gl!.bindVertexArray(roadMesh.vao);
+  gl!.uniform3f(tintLocation, .43, .39, .31);
+  gl!.drawElements(gl!.TRIANGLES, roadMesh.count, gl!.UNSIGNED_INT, 0);
+  gl!.enable(gl!.CULL_FACE);
+  gl!.bindVertexArray(vao);
+  gl!.uniform3f(tintLocation, 1, 1, 1);
   requestAnimationFrame(frame);
 }
 function resize(): void {
@@ -185,5 +251,5 @@ function resize(): void {
 }
 window.addEventListener("resize", resize);
 resize();
-statusEl.textContent = "3D terrain loaded · WebGL 2";
+statusEl.textContent = "3D mountains · winding road · river · WebGL 2";
 requestAnimationFrame(frame);
