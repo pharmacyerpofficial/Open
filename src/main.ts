@@ -31,30 +31,67 @@ uniform vec3 uTint;
 uniform vec3 uCameraPosition;
 uniform float uFlatColor;
 out vec4 outColor;
+
+float hash3(vec3 p) {
+  p = fract(p * 0.3183099 + vec3(0.1));
+  p *= 17.0;
+  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+float noise3(vec3 p) {
+  vec3 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(hash3(i), hash3(i+vec3(1,0,0)),f.x),
+                 mix(hash3(i+vec3(0,1,0)),hash3(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(hash3(i+vec3(0,0,1)),hash3(i+vec3(1,0,1)),f.x),
+                 mix(hash3(i+vec3(0,1,1)),hash3(i+vec3(1,1,1)),f.x),f.y),f.z);
+}
 void main() {
   vec3 n = normalize(vNormal);
-  float light = max(dot(n, normalize(uSun)), 0.0);
-  float h = vPosition.y;
+  vec3 sunDir = normalize(uSun);
+  float diffuse = max(dot(n, sunDir), 0.0);
+  float height = vPosition.y;
   float slope = 1.0 - clamp(n.y, 0.0, 1.0);
-  float detail = sin(vPosition.x * 0.19 + sin(vPosition.z * 0.13)) *
-                 cos(vPosition.z * 0.17 - vPosition.x * 0.07);
-  vec3 deepGrass = vec3(0.10, 0.25, 0.13);
-  vec3 meadow = vec3(0.23, 0.39, 0.18);
-  vec3 sunGrass = vec3(0.39, 0.43, 0.22);
-  vec3 soil = vec3(0.35, 0.27, 0.18);
-  vec3 rock = vec3(0.43, 0.43, 0.40);
-  vec3 snow = vec3(0.86, 0.89, 0.88);
-  vec3 color = mix(deepGrass, meadow, smoothstep(-2.0, 8.0, h));
-  color = mix(color, sunGrass, smoothstep(0.0, 1.0, detail * 0.5 + 0.5) * 0.42);
-  color = mix(color, soil, smoothstep(10.0, 20.0, h) * 0.30);
-  color = mix(color, rock, smoothstep(0.22, 0.72, slope) * 0.88);
-  color = mix(color, rock, smoothstep(18.0, 30.0, h));
-  color = mix(color, snow, smoothstep(33.0, 43.0, h));
-  color *= 0.40 + light * 0.76;
-  color = mix(color, vec3(1.0), uFlatColor);
-  color *= uTint;
-  float fog = smoothstep(95.0, 210.0, distance(vPosition, uCameraPosition));
-  color = mix(color, vec3(0.62, 0.75, 0.81), fog);
+  float distanceToCamera = distance(vPosition, uCameraPosition);
+
+  // Multi-scale natural surface variation: broad color patches plus fine grain.
+  float broad = noise3(vec3(vPosition.xz * 0.075, height * 0.035));
+  float medium = noise3(vec3(vPosition.xz * 0.31, height * 0.12));
+  float fine = noise3(vec3(vPosition.xz * 1.15, height * 0.4));
+  float detail = broad * 0.52 + medium * 0.32 + fine * 0.16;
+
+  vec3 deepGrass = vec3(0.075, 0.19, 0.095);
+  vec3 meadow = vec3(0.19, 0.34, 0.14);
+  vec3 sunGrass = vec3(0.34, 0.39, 0.19);
+  vec3 alpineGrass = vec3(0.29, 0.32, 0.20);
+  vec3 soil = vec3(0.29, 0.22, 0.15);
+  vec3 rock = vec3(0.39, 0.39, 0.37);
+  vec3 paleRock = vec3(0.53, 0.52, 0.47);
+  vec3 snow = vec3(0.88, 0.91, 0.92);
+
+  vec3 color = mix(deepGrass, meadow, smoothstep(-3.0, 10.0, height));
+  color = mix(color, sunGrass, smoothstep(0.38, 0.76, detail) * 0.52);
+  color = mix(color, alpineGrass, smoothstep(13.0, 22.0, height) * 0.65);
+  color = mix(color, soil, smoothstep(0.35, 0.78, detail) * smoothstep(8.0, 21.0, height) * 0.42);
+  float exposedRock = smoothstep(0.18, 0.68, slope) * (0.72 + medium * 0.28);
+  color = mix(color, mix(rock, paleRock, medium * 0.55), exposedRock);
+  color = mix(color, rock, smoothstep(20.0, 32.0, height) * 0.88);
+  float snowLine = smoothstep(34.0 + broad * 2.2, 45.0 + broad * 2.2, height + slope * 4.0);
+  color = mix(color, snow, snowLine);
+
+  // Soft ambient fill, directional sunlight and restrained rim illumination.
+  float ambient = 0.43 + 0.13 * clamp(n.y, 0.0, 1.0);
+  float lighting = ambient + diffuse * 0.72;
+  vec3 viewDir = normalize(uCameraPosition - vPosition);
+  vec3 halfDir = normalize(sunDir + viewDir);
+  float specular = pow(max(dot(n, halfDir), 0.0), 28.0) * 0.10;
+  float rim = pow(1.0 - max(dot(n, viewDir), 0.0), 3.0) * 0.045;
+  color = color * lighting + vec3(1.0, 0.91, 0.72) * specular + vec3(0.22, 0.34, 0.42) * rim;
+
+  // Distance haze blends distant ridges into the mountain sky.
+  float fog = smoothstep(105.0, 225.0, distanceToCamera);
+  vec3 horizon = mix(vec3(0.72,0.80,0.84), vec3(0.56,0.68,0.76), smoothstep(0.0, 65.0, height));
+  color = mix(color, horizon, fog * 0.82);
+  color = mix(color, uTint, uFlatColor);
   outColor = vec4(color, 1.0);
 }`;
 
