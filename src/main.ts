@@ -184,6 +184,48 @@ gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(indices), gl.STATIC_DRAW)
 const roadMesh = createMesh(makeRibbon(makePath("road"), 1.65, .22));
 const riverMesh = createMesh(makeRibbon(makePath("river"), 2.4, .12));
 
+// Find a real local terrain drop beside the river and place a compact cascade there.
+function findWaterfallSite(): { x: number; z: number; top: number; bottom: number } {
+  let best = { x: -28, z: 8, top: 8, bottom: 2 };
+  let bestDrop = 0;
+  for (let x = -72; x <= 72; x += 3) {
+    const riverZ = 5 + Math.sin(x * .025) * 8 + Math.sin(x * .045) * 2 + 8;
+    for (let offset = -15; offset <= 15; offset += 3) {
+      const upperZ = riverZ + offset - 5;
+      const lowerZ = riverZ + offset + 2;
+      const top = heightAt(x, upperZ), bottom = heightAt(x, lowerZ);
+      const drop = top - bottom;
+      if (drop > bestDrop && drop > 2.8 && Math.abs(offset) < 13) {
+        bestDrop = drop;
+        best = { x, z: (upperZ + lowerZ) * .5, top, bottom };
+      }
+    }
+  }
+  return best;
+}
+function buildWaterfall(): { water: MeshData; foam: MeshData; site: { x: number; z: number; top: number; bottom: number } } {
+  const water = emptyMesh(), foam = emptyMesh();
+  const site = findWaterfallSite();
+  const half = 1.35;
+  const topY = site.top + .18, bottomY = site.bottom + .28;
+  const leftTop: Vec3 = [site.x-half, topY, site.z-1.2];
+  const rightTop: Vec3 = [site.x+half, topY, site.z-1.2];
+  const leftBottom: Vec3 = [site.x-half, bottomY, site.z+1.2];
+  const rightBottom: Vec3 = [site.x+half, bottomY, site.z+1.2];
+  addTreeTriangle(water,leftTop,leftBottom,rightTop);
+  addTreeTriangle(water,rightTop,leftBottom,rightBottom);
+  // Pale broken-water apron at the foot of the cascade.
+  const foamY = site.bottom + .34;
+  const a: Vec3 = [site.x-2.1,foamY,site.z+1.0];
+  const b: Vec3 = [site.x+2.1,foamY,site.z+1.0];
+  const c: Vec3 = [site.x+2.1,foamY,site.z+3.0];
+  const d: Vec3 = [site.x-2.1,foamY,site.z+3.0];
+  addTreeTriangle(foam,a,c,b);
+  addTreeTriangle(foam,a,d,c);
+  return { water, foam, site };
+}
+
+
 // Build a lightweight low-poly Himalayan pine forest on suitable slopes.
 // Trees are generated once on the CPU and rendered as two batched meshes.
 type MeshData = { positions: number[]; normals: number[]; indices: number[] };
@@ -379,6 +421,9 @@ function buildVillages(): { walls: MeshData; roofs: MeshData; fields: MeshData; 
   return { walls, roofs, fields, houses, settlements: centers.length };
 }
 const bridgeMesh = createMesh(buildRoadBridge());
+const waterfallData = buildWaterfall();
+const waterfallMesh = createMesh(waterfallData.water);
+const waterfallFoamMesh = createMesh(waterfallData.foam);
 const villageData = buildVillages();
 
 // Narrow walking tracks connect the clustered homes with nearby terraces.
@@ -483,6 +528,12 @@ function frame(time: number): void {
   gl!.bindVertexArray(riverMesh.vao);
   gl!.uniform3f(tintLocation, .22, .58, .82);
   gl!.drawElements(gl!.TRIANGLES, riverMesh.count, gl!.UNSIGNED_INT, 0);
+  gl!.bindVertexArray(waterfallMesh.vao);
+  gl!.uniform3f(tintLocation, .18, .55, .88);
+  gl!.drawElements(gl!.TRIANGLES, waterfallMesh.count, gl!.UNSIGNED_INT, 0);
+  gl!.bindVertexArray(waterfallFoamMesh.vao);
+  gl!.uniform3f(tintLocation, .72, .88, .94);
+  gl!.drawElements(gl!.TRIANGLES, waterfallFoamMesh.count, gl!.UNSIGNED_INT, 0);
   gl!.bindVertexArray(roadMesh.vao);
   gl!.uniform3f(tintLocation, .43, .39, .31);
   gl!.drawElements(gl!.TRIANGLES, roadMesh.count, gl!.UNSIGNED_INT, 0);
@@ -524,5 +575,5 @@ function resize(): void {
 }
 window.addEventListener("resize", resize);
 resize();
-statusEl.textContent = `3D mountains · pine forest (${forestData.count} trees) · rocky slopes · ${villageData.settlements} villages / ${villageData.houses} houses · terrace farms · footpaths · road bridge · river · WebGL 2`;
+statusEl.textContent = `3D mountains · pine forest (${forestData.count} trees) · rocky slopes · ${villageData.settlements} villages / ${villageData.houses} houses · terrace farms · footpaths · road bridge · waterfall · river · WebGL 2`;
 requestAnimationFrame(frame);
