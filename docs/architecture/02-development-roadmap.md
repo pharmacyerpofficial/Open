@@ -20,6 +20,18 @@ A custom game framework is a major undertaking. The roadmap separates framework 
 
 **Exit criteria:** browser/platform baseline, dependency policy, and initial test devices documented.
 
+## Current implementation status (2026-12-24)
+
+The first browser prototype is now in the repository:
+- TypeScript + Vite project shell.
+- WebGL 2 renderer with GLSL ES shaders.
+- Procedural 3D terrain mesh with basic altitude-based materials and lighting.
+- Basic free-fly camera and keyboard/touch movement.
+- Procedural winding road ribbon and river ribbon following the terrain.
+- GitHub Actions type-check/build workflow has passed for the initial renderer.
+
+This is an early technical prototype, not yet a playable open-world game. It does not yet have a third-person character, buildings, detailed vegetation, bridges, vehicles, world streaming, or a public hosted preview. The road and river are first-pass procedural meshes and need visual/device testing.
+
 ## Phase 1 — Browser application shell
 
 - Create the minimal web project and documented build workflow.
