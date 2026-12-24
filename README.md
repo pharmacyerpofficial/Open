@@ -1,16 +1,21 @@
 # Nepal-Inspired Open World Game
 
-A Windows PC, third-person 3D open-world game inspired by Nepal's geography and settlements.
+A web-first, cross-platform third-person 3D open-world game inspired by Nepal's geography and settlements.
 
 ## Project direction
 
-- **Platform:** Windows PC.
-- **Engine:** No pre-built game engine. We are building our own C++ game framework.
+- **Platforms:** Android and Windows PC through modern web browsers.
+- **Development approach:** Build and preview through a browser-first workflow; GitHub is the source of truth.
+- **Engine:** No pre-built game engine. Build a custom, modular web game framework.
+- **Core technology:** TypeScript/JavaScript, HTML/CSS, and WebGL 2.
+- **Future graphics path:** WebGPU may be evaluated as an optional enhancement when browser/device support and project needs justify it.
+- **Controls:** Touch controls on Android; keyboard and mouse on desktop.
 - **Graphics:** Start optimized, then improve visual quality incrementally.
-- **Initial technology direction:** Win32, DirectX 12, HLSL, XAudio2, CMake, and MSVC.
 - **World:** Five approved major cities and nine approved villages, with mountains, forests, rivers, lakes, dams, reservoirs, roads, trails, and smaller settlements.
 
-DirectX 12 is a graphics API, not a game engine. This project must implement its own renderer and supporting systems. A custom engine/framework is a substantial undertaking, so the first goal is a small, stable 3D prototype rather than a complete open world.
+The game is browser-first rather than Windows-native. It should not require DirectX 12, Win32, or a Windows-only executable. WebGL 2 is the initial rendering baseline; WebGPU is not a launch requirement.
+
+A custom renderer and game framework are still substantial engineering work. The first goal is a small, reliable browser-playable 3D prototype—not a complete open world. The project must be designed around mobile memory, thermal, battery, and GPU limits as well as desktop performance.
 
 ## Documentation
 
@@ -25,20 +30,22 @@ DirectX 12 is a graphics API, not a game engine. This project must implement its
 - [Water systems and hydrology](docs/world/08-water-systems.md)
 
 ### Technical design
-- [Custom Windows architecture — no game engine](docs/architecture/01-custom-windows-architecture.md)
-- [Development roadmap](docs/architecture/02-development-roadmap.md)
+- [Custom web game framework architecture](docs/architecture/01-custom-windows-architecture.md)
+- [Web-first development roadmap](docs/architecture/02-development-roadmap.md)
 
 ## Current status
 
-- [x] Windows PC selected as the first platform.
-- [x] No pre-built game engine selected; custom framework direction confirmed.
+- [x] Web-first, cross-platform direction selected.
+- [x] Android browser and Windows desktop browser are target platforms.
+- [x] No pre-built game engine; custom framework direction retained.
+- [x] WebGL 2 selected as the initial rendering baseline; WebGPU remains optional.
 - [x] Optimization-first graphics strategy selected.
 - [x] Five major cities and nine villages approved as the starting roster.
+- [ ] Confirm browser/device compatibility targets and performance budgets.
 - [ ] Finalize relative location layout, map scale, and major watersheds.
-- [ ] Select reference PC and performance targets.
-- [ ] Build native Windows application and minimal DirectX 12 renderer.
+- [ ] Build a minimal browser-based 3D renderer and touch/desktop input.
 - [ ] Prove a small playable vertical slice before expanding the world.
 
 ## Repository rule
 
-Document decisions before implementation. Keep world planning, technical architecture, and implementation status accurate and separate.
+Document decisions before implementation. Keep world planning, technical architecture, and implementation status accurate and separate. Do not describe planned features as implemented until code exists and has been tested.
