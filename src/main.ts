@@ -140,7 +140,8 @@ function makePath(kind: "road" | "river"): Vec3[] {
     const x = -84 + i * (168 / 180);
     const mainBend = Math.sin(x * (kind === "road" ? .035 : .025)) * (kind === "road" ? 15 : 8);
     const switchbacks = kind === "road" ? Math.sin(x * .105) * 3.2 + Math.sin(x * .19) * 1.1 : Math.sin(x * .045) * 2;
-    const z = 5 + mainBend + switchbacks + (kind === "river" ? 8 : 0);
+    const crossingRamp = kind === "road" ? Math.max(0, Math.min(1, (x + 5) / 10)) ** 2 * (3 - 2 * Math.max(0, Math.min(1, (x + 5) / 10))) * 8 : 0;
+    const z = 5 + mainBend + switchbacks + (kind === "river" ? 8 : crossingRamp);
     path.push([x, heightAt(x, z), z]);
   }
   return path;
@@ -274,6 +275,19 @@ function addVillageBox(mesh: MeshData, cx: number, cy: number, cz: number, width
     addTreeTriangle(mesh, corners[a], corners[c], corners[d]);
   }
 }
+function buildRoadBridge(): MeshData {
+  const bridge = emptyMesh();
+  // A short raised deck crosses the river where the mountain road changes valley side.
+  const cx = 0, cz = 13;
+  const deckY = heightAt(cx, cz) + 2.1;
+  addVillageBox(bridge, cx, deckY, cz, 9.5, .65, 3.4, .72);
+  // Stone piers descend toward the river banks.
+  for (const x of [-3.5, 3.5]) {
+    const ground = heightAt(x, cz);
+    addVillageBox(bridge, x, ground + .15, cz, .85, Math.max(.4, deckY - ground), .95, 0);
+  }
+  return bridge;
+}
 function addVillageRoof(mesh: MeshData, cx: number, baseY: number, cz: number, width: number, depth: number, rise: number, angle: number): void {
   const local = (x: number, y: number, z: number): Vec3 => {
     const [rx, rz] = rotatePoint(x, z, angle);
@@ -328,6 +342,7 @@ function buildVillages(): { walls: MeshData; roofs: MeshData; fields: MeshData; 
   });
   return { walls, roofs, fields, houses, settlements: centers.length };
 }
+const bridgeMesh = createMesh(buildRoadBridge());
 const villageData = buildVillages();
 
 // Narrow walking tracks connect the clustered homes with nearby terraces.
@@ -436,6 +451,9 @@ function frame(time: number): void {
   gl!.uniform3f(tintLocation, .43, .39, .31);
   gl!.drawElements(gl!.TRIANGLES, roadMesh.count, gl!.UNSIGNED_INT, 0);
   gl!.uniform1f(flatLocation, 1);
+  gl!.bindVertexArray(bridgeMesh.vao);
+  gl!.uniform3f(tintLocation, .48, .46, .40);
+  gl!.drawElements(gl!.TRIANGLES, bridgeMesh.count, gl!.UNSIGNED_INT, 0);
   gl!.bindVertexArray(villagePathMesh.vao);
   gl!.uniform3f(tintLocation, .48, .39, .27);
   gl!.drawElements(gl!.TRIANGLES, villagePathMesh.count, gl!.UNSIGNED_INT, 0);
@@ -467,5 +485,5 @@ function resize(): void {
 }
 window.addEventListener("resize", resize);
 resize();
-statusEl.textContent = `3D mountains · pine forest (${forestData.count} trees) · ${villageData.settlements} villages / ${villageData.houses} houses · terrace farms · footpaths · road · river · WebGL 2`;
+statusEl.textContent = `3D mountains · pine forest (${forestData.count} trees) · ${villageData.settlements} villages / ${villageData.houses} houses · terrace farms · footpaths · road bridge · river · WebGL 2`;
 requestAnimationFrame(frame);
