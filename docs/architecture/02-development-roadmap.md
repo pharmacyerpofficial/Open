@@ -1,43 +1,48 @@
-# Custom Windows Game Development Roadmap (No Engine)
+# Web-First Game Development Roadmap
 
 ## Guiding strategy
 
-Build our own C++ game framework for Windows using Win32 and DirectX 12. Do not use Unreal Engine, Unity, Godot, or another pre-built game engine. Start with a tiny working renderer and a playable vertical slice; expand only after profiling and validating each milestone.
+Build a browser-first, cross-platform 3D game for Android and Windows PC. Use a custom modular web game framework, with WebGL 2 as the initial rendering baseline. Do not use Unreal Engine, Unity, Godot, or another pre-built game engine.
 
-A custom engine is a major undertaking. The roadmap deliberately separates engine/framework engineering from building the actual game world.
+The browser is the delivery platform. Android users play with touch controls; desktop users play with keyboard and mouse. WebGPU may be evaluated later, but the first prototype must not depend on it.
+
+A custom game framework is a major undertaking. The roadmap separates framework engineering from building the actual Nepal-inspired world. Start with a small, playable vertical slice.
 
 ## Phase 0 — Technical planning
 
-- Confirm Windows PC as the first platform.
+- Confirm web-first delivery for Android and Windows desktop browsers.
 - Confirm no pre-built game engine.
-- Set C++, Win32, DirectX 12, HLSL, XAudio2, CMake, and MSVC as the initial technology direction.
-- Choose a reference PC and measurable performance targets.
-- Decide the dependency policy; default to Windows SDK and custom code until a dependency is justified and approved.
+- Set TypeScript/JavaScript, HTML/CSS, WebGL 2, and GLSL ES as the initial technology direction.
+- Keep WebGPU optional.
+- Confirm dependency policy and choose only the build tooling needed to produce browser assets.
+- Define representative Android and desktop test targets.
 - Continue world planning: map scale, relative settlement positions, watersheds, rivers, lakes, dams, and road corridors.
 
-**Exit criteria:** technical baseline and reference hardware documented.
+**Exit criteria:** browser/platform baseline, dependency policy, and initial test devices documented.
 
-## Phase 1 — Native Windows application
+## Phase 1 — Browser application shell
 
-- Create CMake project and MSVC build.
-- Create a Win32 application window and message loop.
-- Add logging, error handling, and clean shutdown.
-- Add keyboard and mouse input.
-- Add a repeatable Debug and Release build.
+- Create the minimal web project and documented build workflow.
+- Create responsive page and game canvas.
+- Add loading/error states and basic application lifecycle.
+- Handle resize, orientation, focus, and page visibility.
+- Add keyboard/mouse input abstraction.
+- Add touch input abstraction and a basic on-screen control test.
+- Host a simple preview that can be opened on Android and desktop.
 
-**Exit criteria:** application builds from a clean checkout, opens a window, handles input, resizes, and closes cleanly.
+**Exit criteria:** hosted page opens on target browsers, responds to basic input, resizes, and reports unsupported rendering clearly.
 
-## Phase 2 — Minimal DirectX 12 renderer
+## Phase 2 — Minimal WebGL 2 renderer
 
-- Initialize DXGI and Direct3D 12 device.
-- Create swap chain, command queue, command allocator/list, fences, and descriptor heaps.
+- Detect and initialize WebGL 2.
+- Create shader compile/link diagnostics.
 - Clear and present a frame.
-- Compile a minimal HLSL shader.
 - Draw a triangle, then a 3D mesh.
 - Add camera and transform matrices.
-- Add GPU validation and diagnostics.
+- Add basic depth testing and simple lighting.
+- Handle resource cleanup and context loss/restoration where practical.
 
-**Exit criteria:** stable 3D scene renders without synchronization or resource-lifetime errors.
+**Exit criteria:** stable 3D scene renders on a real Android device and a desktop browser.
 
 ## Phase 3 — Small 3D framework
 
@@ -46,23 +51,25 @@ A custom engine is a major undertaking. The roadmap deliberately separates engin
 - Add camera controls and scene objects.
 - Add basic collision primitives and ray queries.
 - Add a simple asset loading path.
-- Add frame-time and memory telemetry.
+- Add frame-time, draw-call, and memory telemetry.
+- Add configurable quality settings.
 
-**Exit criteria:** a small test scene can be loaded, explored, and profiled.
+**Exit criteria:** a small test scene can be loaded, explored, and profiled on both device classes.
 
 ## Phase 4 — First playable vertical slice
 
 Build one compact area:
 - Small hill/valley terrain.
 - A few village buildings and paths.
-- One road and bridge.
+- One winding road and bridge.
 - A river or lake edge.
 - Basic vegetation.
 - Third-person character movement and camera.
+- Touch controls on Android and keyboard/mouse on desktop.
 - One interaction.
-- Basic save/load proof.
+- Basic save/load proof if appropriate.
 
-**Exit criteria:** playable prototype works reliably on the reference PC and meets the agreed initial performance budget.
+**Exit criteria:** playable prototype works reliably on target Android and desktop browsers and meets agreed initial performance budgets.
 
 ## Phase 5 — World systems
 
@@ -72,8 +79,9 @@ Build one compact area:
 - Add world-region and point-of-interest definitions.
 - Add coherent rivers, tributaries, lakes, reservoirs, and water crossings.
 - Add road and settlement content pipelines.
+- Validate memory and loading behavior on mobile hardware.
 
-**Exit criteria:** multiple connected test regions stream without unacceptable frame-time spikes or memory growth.
+**Exit criteria:** multiple connected test regions stream without unacceptable frame-time spikes or memory growth on target devices.
 
 ## Phase 6 — Expand the Nepal-inspired world
 
@@ -84,41 +92,47 @@ Build one compact area:
 - Add waterfalls, wetlands, canals, bridges, tunnels, winding roads, trails, farms, and smaller settlements.
 - Preserve the village-rich landscape throughout expansion.
 
-**Exit criteria:** all major locations and the major geographic systems are represented in a connected world blockout.
+**Exit criteria:** all major locations and major geographic systems are represented in a connected world blockout.
 
 ## Phase 7 — Gameplay expansion
 
-- Add a robust player controller and interaction system.
+- Improve the player controller and interaction system.
 - Add a first vehicle and vehicle framework.
 - Add NPCs and wildlife.
 - Add ambient activity and basic AI.
 - Add missions, activities, and progression.
 - Add audio and environmental effects.
+- Validate touch and desktop control quality separately.
 
-**Exit criteria:** a repeatable exploration and gameplay loop exists.
+**Exit criteria:** a repeatable exploration and gameplay loop exists on both target platform classes.
 
 ## Phase 8 — Visual upgrades and optimization
 
 - Improve materials, lighting, shadows, water, vegetation, and effects.
 - Expand LOD and streaming quality.
-- Profile CPU, GPU, memory, and loading.
-- Add graphics settings and quality presets.
-- Test on minimum and recommended hardware.
+- Profile CPU, GPU, memory, loading, and thermal behavior.
+- Add graphics settings and adaptive quality options.
+- Test minimum and recommended device classes.
+- Evaluate WebGPU as an optional backend only if it provides a measurable benefit and a suitable fallback remains available.
 
-**Exit criteria:** stable packaged Windows build with documented performance characteristics.
+**Exit criteria:** stable browser builds with documented performance characteristics across target devices.
 
 ## Phase 9 — Release preparation
 
-- Build packaging and installer workflow.
-- Add crash reporting/log collection appropriate to the project.
-- Test save compatibility and clean installation.
+- Establish reliable static hosting and release/version workflow.
+- Add crash/error diagnostics appropriate to a browser game.
+- Test save compatibility and browser storage limits.
 - Validate asset licenses.
+- Test on real Android devices and desktop browsers.
 - Create user documentation and release notes.
 
 ## Important constraints
 
 - No pre-built game engine.
+- WebGL 2 is the initial rendering baseline; do not require WebGPU.
+- No Windows-only DirectX 12 or Win32 application requirement.
+- Avoid unnecessary external dependencies; review and document any proposed dependency.
 - No full-world build before the renderer and vertical slice are proven.
-- Avoid unnecessary external dependencies; explicitly review any proposed dependency.
 - Do not promise GTA V-level fidelity or performance before profiling demonstrates what is achievable.
+- Mobile thermal, battery, memory, and GPU limits are core design constraints.
 - Keep planning decisions and implementation status documented in the repository.
