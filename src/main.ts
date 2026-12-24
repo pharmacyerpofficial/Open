@@ -30,6 +30,7 @@ uniform vec3 uSun;
 uniform vec3 uTint;
 uniform vec3 uCameraPosition;
 uniform float uFlatColor;
+uniform float uTime;
 out vec4 outColor;
 
 float hash3(vec3 p) {
@@ -92,6 +93,15 @@ void main() {
   vec3 horizon = mix(vec3(0.72,0.80,0.84), vec3(0.56,0.68,0.76), smoothstep(0.0, 65.0, height));
   color = mix(color, horizon, fog * 0.82);
   color = mix(color, uTint, uFlatColor);
+  // Animated water highlights and crossing ripples on blue flat meshes.
+  float waterMask = step(0.12, uTint.b - uTint.r * 0.72) * uFlatColor;
+  vec2 waterUV = vPosition.xz;
+  float waveA = sin(waterUV.x * 1.8 + waterUV.y * 0.72 + uTime * 1.7);
+  float waveB = sin(waterUV.y * 2.35 - waterUV.x * 0.48 - uTime * 1.25);
+  float ripple = pow(max(0.0, waveA * 0.55 + waveB * 0.45), 5.0);
+  float glint = pow(max(0.0, sin(waterUV.x * 3.4 + waterUV.y * 1.6 + uTime * 2.4)), 16.0);
+  color = mix(color, vec3(0.43, 0.76, 0.91), waterMask * (0.10 + ripple * 0.19));
+  color += vec3(0.48, 0.68, 0.72) * waterMask * glint * 0.20;
   outColor = vec4(color, 1.0);
 }`;
 
@@ -541,6 +551,7 @@ const sunLocation = gl.getUniformLocation(program, "uSun");
 const tintLocation = gl.getUniformLocation(program, "uTint");
 const cameraLocation = gl.getUniformLocation(program, "uCameraPosition");
 const flatLocation = gl.getUniformLocation(program, "uFlatColor");
+const timeLocation = gl.getUniformLocation(program, "uTime");
 gl.uniform3f(sunLocation, -.45, .8, .35);
 gl.uniform3f(tintLocation, 1, 1, 1);
 gl.uniform1f(flatLocation, 0);
@@ -557,6 +568,7 @@ function frame(time: number): void {
   const matrix = multiply(perspective(Math.PI / 3, aspect, .1, 500), lookAt(camera, target));
   gl!.uniformMatrix4fv(vpLocation, false, new Float32Array(matrix));
   gl!.uniform3f(cameraLocation, camera[0], camera[1], camera[2]);
+  gl!.uniform1f(timeLocation, time * 0.001);
   gl!.viewport(0, 0, canvas.width, canvas.height);
   gl!.clearColor(.55, .73, .81, 1);
   gl!.clear(gl!.COLOR_BUFFER_BIT | gl!.DEPTH_BUFFER_BIT);
