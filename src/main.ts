@@ -238,6 +238,9 @@ function buildForest(): { trunks: MeshData; crowns: MeshData; count: number } {
     const roadZ = 5 + Math.sin(x * .035) * 15 + Math.sin(x * .105) * 3.2 + Math.sin(x * .19) * 1.1;
     const riverZ = 5 + Math.sin(x * .025) * 8 + Math.sin(x * .045) * 2 + 8;
     if (Math.abs(z - roadZ) < 4.8 || Math.abs(z - riverZ) < 5.2) continue;
+    // Keep settlement footprints clear for houses, farms and footpaths.
+    const villageCenters: Vec3[] = [[-60,-48],[-38,43],[20,-55],[58,48],[68,-28],[-68,24]];
+    if (villageCenters.some(([vx,vz]) => Math.hypot(x-vx,z-vz) < 12)) continue;
     // Leave irregular clearings so the forest feels natural rather than a grid.
     const clearing = noise(x * .075 + 70, z * .075 - 40);
     if (clearing < -.48) continue;
@@ -254,6 +257,81 @@ function buildForest(): { trunks: MeshData; crowns: MeshData; count: number } {
 const forestData = buildForest();
 const trunkMesh = createMesh(forestData.trunks);
 const canopyMesh = createMesh(forestData.crowns);
+
+// Procedural village settlements: clustered stone/plaster homes, pitched roofs and terrace plots.
+function rotatePoint(x: number, z: number, angle: number): [number, number] {
+  return [x * Math.cos(angle) - z * Math.sin(angle), x * Math.sin(angle) + z * Math.cos(angle)];
+}
+function addVillageBox(mesh: MeshData, cx: number, cy: number, cz: number, width: number, height: number, depth: number, angle: number): void {
+  const corners: Vec3[] = [];
+  for (const y of [cy, cy + height]) for (const z of [-depth/2, depth/2]) for (const x of [-width/2, width/2]) {
+    const [rx, rz] = rotatePoint(x, z, angle);
+    corners.push([cx + rx, y, cz + rz]);
+  }
+  const faces = [[0,2,3,1],[4,5,7,6],[0,1,5,4],[2,6,7,3],[0,4,6,2],[1,3,7,5]];
+  for (const [a,b,c,d] of faces) {
+    addTreeTriangle(mesh, corners[a], corners[b], corners[c]);
+    addTreeTriangle(mesh, corners[a], corners[c], corners[d]);
+  }
+}
+function addVillageRoof(mesh: MeshData, cx: number, baseY: number, cz: number, width: number, depth: number, rise: number, angle: number): void {
+  const local = (x: number, y: number, z: number): Vec3 => {
+    const [rx, rz] = rotatePoint(x, z, angle);
+    return [cx + rx, baseY + y, cz + rz];
+  };
+  const leftFront = local(-width/2, 0, -depth/2), ridgeFront = local(0, rise, -depth/2);
+  const rightFront = local(width/2, 0, -depth/2), leftBack = local(-width/2, 0, depth/2);
+  const ridgeBack = local(0, rise, depth/2), rightBack = local(width/2, 0, depth/2);
+  addTreeTriangle(mesh, leftFront, ridgeFront, ridgeBack);
+  addTreeTriangle(mesh, leftFront, ridgeBack, leftBack);
+  addTreeTriangle(mesh, ridgeFront, rightFront, rightBack);
+  addTreeTriangle(mesh, ridgeFront, rightBack, ridgeBack);
+  addTreeTriangle(mesh, leftFront, rightFront, ridgeFront);
+  addTreeTriangle(mesh, leftBack, ridgeBack, rightBack);
+}
+function addField(mesh: MeshData, x: number, z: number, width: number, depth: number, angle: number): void {
+  const points: Vec3[] = [];
+  for (const [lx,lz] of [[-width/2,-depth/2],[width/2,-depth/2],[width/2,depth/2],[-width/2,depth/2]]) {
+    const [rx,rz] = rotatePoint(lx,lz,angle);
+    points.push([x+rx,heightAt(x+rx,z+rz)+.16,z+rz]);
+  }
+  addTreeTriangle(mesh, points[0], points[1], points[2]);
+  addTreeTriangle(mesh, points[0], points[2], points[3]);
+}
+function buildVillages(): { walls: MeshData; roofs: MeshData; fields: MeshData; houses: number; settlements: number } {
+  const walls = emptyMesh(), roofs = emptyMesh(), fields = emptyMesh();
+  const centers: Vec3[] = [[-60,-48],[-38,43],[20,-55],[58,48],[68,-28],[-68,24]];
+  let houses = 0;
+  centers.forEach(([cx,cz], villageIndex) => {
+    const villageAngle = hash(villageIndex*7, 14) * .55;
+    for (let i = 0; i < 9; i++) {
+      const angle = i * 2.399 + villageIndex * .7;
+      const radius = i === 0 ? 0 : 4.2 + (i % 3) * 1.8;
+      const x = cx + Math.cos(angle) * radius;
+      const z = cz + Math.sin(angle) * radius;
+      const y = heightAt(x,z);
+      const sx = heightAt(x+1,z)-heightAt(x-1,z), sz = heightAt(x,z+1)-heightAt(x,z-1);
+      if (Math.hypot(sx,sz) > 1.65 || y < -0.5 || y > 23) continue;
+      const w = 2.5 + (i % 3) * .25, d = 2.1 + (i % 2) * .3, h = 2.0 + (i % 3) * .16;
+      const rotation = villageAngle + hash(i,villageIndex) * .45;
+      addVillageBox(walls,x,y+.12,z,w,h,d,rotation);
+      addVillageRoof(roofs,x,y+h+.12,z,w+.35,d+.35,1.05,rotation);
+      houses++;
+    }
+    // Small cultivated terraces around each settlement.
+    for (let p = 0; p < 5; p++) {
+      const a = villageAngle + p * 1.256;
+      const fx = cx + Math.cos(a) * 10.5, fz = cz + Math.sin(a) * 10.5;
+      if (Math.hypot(heightAt(fx+1,fz)-heightAt(fx-1,fz),heightAt(fx,fz+1)-heightAt(fx,fz-1)) < 2.0)
+        addField(fields,fx,fz,5.8,3.2,villageAngle + (p%2)*.18);
+    }
+  });
+  return { walls, roofs, fields, houses, settlements: centers.length };
+}
+const villageData = buildVillages();
+const villageWallMesh = createMesh(villageData.walls);
+const villageRoofMesh = createMesh(villageData.roofs);
+const villageFieldMesh = createMesh(villageData.fields);
 gl.enable(gl.DEPTH_TEST);
 gl.enable(gl.CULL_FACE);
 gl.useProgram(program);
@@ -330,6 +408,15 @@ function frame(time: number): void {
   gl!.uniform3f(tintLocation, .43, .39, .31);
   gl!.drawElements(gl!.TRIANGLES, roadMesh.count, gl!.UNSIGNED_INT, 0);
   gl!.uniform1f(flatLocation, 1);
+  gl!.bindVertexArray(villageFieldMesh.vao);
+  gl!.uniform3f(tintLocation, .32, .39, .16);
+  gl!.drawElements(gl!.TRIANGLES, villageFieldMesh.count, gl!.UNSIGNED_INT, 0);
+  gl!.bindVertexArray(villageWallMesh.vao);
+  gl!.uniform3f(tintLocation, .78, .66, .48);
+  gl!.drawElements(gl!.TRIANGLES, villageWallMesh.count, gl!.UNSIGNED_INT, 0);
+  gl!.bindVertexArray(villageRoofMesh.vao);
+  gl!.uniform3f(tintLocation, .36, .16, .10);
+  gl!.drawElements(gl!.TRIANGLES, villageRoofMesh.count, gl!.UNSIGNED_INT, 0);
   gl!.bindVertexArray(trunkMesh.vao);
   gl!.uniform3f(tintLocation, .27, .19, .12);
   gl!.drawElements(gl!.TRIANGLES, trunkMesh.count, gl!.UNSIGNED_INT, 0);
@@ -349,5 +436,5 @@ function resize(): void {
 }
 window.addEventListener("resize", resize);
 resize();
-statusEl.textContent = `3D mountains · pine forest (${forestData.count} trees) · road · river · WebGL 2`;
+statusEl.textContent = `3D mountains · pine forest (${forestData.count} trees) · ${villageData.settlements} villages / ${villageData.houses} houses · farms · road · river · WebGL 2`;
 requestAnimationFrame(frame);
