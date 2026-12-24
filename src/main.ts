@@ -216,6 +216,7 @@ const vpLocation = gl.getUniformLocation(program, "uViewProjection");
 const sunLocation = gl.getUniformLocation(program, "uSun");
 const tintLocation = gl.getUniformLocation(program, "uTint");
 gl.uniform3f(sunLocation, -.45, .8, .35);
+gl.uniform3f(tintLocation, 1, 1, 1);
 let previous = 0;
 function frame(time: number): void {
   const dt = Math.min((time - previous) / 1000, .04); previous = time;
