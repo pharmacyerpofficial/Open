@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#9fc7d6" />
+    <meta name="description" content="A Nepal-inspired 3D open-world game prototype." />
+    <title>Nepal Open World — Prototype</title>
+  </head>
+  <body>
+    <main id="game">
+      <canvas id="scene" aria-label="Interactive 3D mountain landscape"></canvas>
+      <section class="hud">
+        <div class="brand">NEPAL <span>OPEN WORLD</span></div>
+        <div class="status" id="status">Preparing 3D world…</div>
+        <div class="help" id="help">Drag to look · WASD to move</div>
+      </section>
+      <div class="crosshair" aria-hidden="true"></div>
+      <div class="touch-controls" aria-label="Touch movement controls">
+        <button data-move="forward" aria-label="Move forward">▲</button>
+        <div class="touch-row">
+          <button data-move="left" aria-label="Move left">◀</button>
+          <button data-move="back" aria-label="Move backward">▼</button>
+          <button data-move="right" aria-label="Move right">▶</button>
+        </div>
+      </div>
+      <div class="look-hint">Touch and drag to look around</div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
