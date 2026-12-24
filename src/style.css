@@ -1,0 +1,18 @@
+* { box-sizing: border-box; }
+html, body, #game { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+body { font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #9fc7d6; color: white; }
+#scene { display: block; width: 100%; height: 100%; touch-action: none; }
+.hud { position: fixed; inset: 0 0 auto; padding: max(18px, env(safe-area-inset-top)) 20px 0; pointer-events: none; text-shadow: 0 2px 8px #172b2b99; }
+.brand { font-size: 13px; font-weight: 900; letter-spacing: .2em; }
+.brand span { font-weight: 500; opacity: .8; }
+.status { margin-top: 9px; font-size: 12px; }
+.help { position: absolute; top: 20px; right: 20px; font-size: 11px; opacity: .85; text-align: right; }
+.crosshair { position: fixed; left: 50%; top: 50%; width: 5px; height: 5px; border: 1px solid #fff9; border-radius: 50%; pointer-events: none; }
+.touch-controls { position: fixed; left: 22px; bottom: max(22px, env(safe-area-inset-bottom)); display: none; gap: 5px; }
+.touch-row { display: flex; gap: 5px; }
+.touch-controls button { width: 48px; height: 48px; border: 1px solid #ffffff55; border-radius: 14px; color: white; background: #102c2c88; font-size: 18px; touch-action: none; }
+.look-hint { display: none; position: fixed; right: 18px; bottom: max(28px, env(safe-area-inset-bottom)); font-size: 11px; color: white; text-shadow: 0 1px 5px #000; }
+@media (pointer: coarse) {
+  .touch-controls, .look-hint { display: block; }
+  .help { display: none; }
+}
