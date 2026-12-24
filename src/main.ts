@@ -29,6 +29,7 @@ in vec3 vPosition;
 uniform vec3 uSun;
 uniform vec3 uTint;
 uniform vec3 uCameraPosition;
+uniform float uFlatColor;
 out vec4 outColor;
 void main() {
   vec3 n = normalize(vNormal);
@@ -50,6 +51,7 @@ void main() {
   color = mix(color, rock, smoothstep(18.0, 30.0, h));
   color = mix(color, snow, smoothstep(33.0, 43.0, h));
   color *= 0.40 + light * 0.76;
+  color = mix(color, vec3(1.0), uFlatColor);
   color *= uTint;
   float fog = smoothstep(95.0, 210.0, distance(vPosition, uCameraPosition));
   color = mix(color, vec3(0.62, 0.75, 0.81), fog);
@@ -180,6 +182,78 @@ gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(indices), gl.STATIC_DRAW)
 
 const roadMesh = createMesh(makeRibbon(makePath("road"), 1.65, .22));
 const riverMesh = createMesh(makeRibbon(makePath("river"), 2.4, .12));
+
+// Build a lightweight low-poly Himalayan pine forest on suitable slopes.
+// Trees are generated once on the CPU and rendered as two batched meshes.
+type MeshData = { positions: number[]; normals: number[]; indices: number[] };
+function emptyMesh(): MeshData { return { positions: [], normals: [], indices: [] }; }
+function addTreeTriangle(mesh: MeshData, a: Vec3, b: Vec3, c: Vec3): void {
+  const ab: Vec3 = [b[0]-a[0], b[1]-a[1], b[2]-a[2]];
+  const ac: Vec3 = [c[0]-a[0], c[1]-a[1], c[2]-a[2]];
+  let nx = ab[1]*ac[2]-ab[2]*ac[1];
+  let ny = ab[2]*ac[0]-ab[0]*ac[2];
+  let nz = ab[0]*ac[1]-ab[1]*ac[0];
+  const length = Math.hypot(nx, ny, nz) || 1;
+  nx /= length; ny /= length; nz /= length;
+  const base = mesh.positions.length / 3;
+  for (const p of [a, b, c]) {
+    mesh.positions.push(...p);
+    mesh.normals.push(nx, ny, nz);
+  }
+  mesh.indices.push(base, base + 1, base + 2);
+}
+function addPineLayer(mesh: MeshData, x: number, y: number, z: number, radius: number, height: number, sides: number): void {
+  const tip: Vec3 = [x, y + height, z];
+  for (let i = 0; i < sides; i++) {
+    const a = (i / sides) * Math.PI * 2, b = ((i + 1) / sides) * Math.PI * 2;
+    const p1: Vec3 = [x + Math.cos(a) * radius, y, z + Math.sin(a) * radius];
+    const p2: Vec3 = [x + Math.cos(b) * radius, y, z + Math.sin(b) * radius];
+    addTreeTriangle(mesh, p1, p2, tip);
+  }
+}
+function addTrunk(mesh: MeshData, x: number, y: number, z: number, radius: number, height: number): void {
+  const sides = 5;
+  for (let i = 0; i < sides; i++) {
+    const a = i / sides * Math.PI * 2, b = (i + 1) / sides * Math.PI * 2;
+    const p1: Vec3 = [x + Math.cos(a) * radius, y, z + Math.sin(a) * radius];
+    const p2: Vec3 = [x + Math.cos(b) * radius, y, z + Math.sin(b) * radius];
+    const p3: Vec3 = [p2[0], y + height, p2[2]], p4: Vec3 = [p1[0], y + height, p1[2]];
+    addTreeTriangle(mesh, p1, p2, p3);
+    addTreeTriangle(mesh, p1, p3, p4);
+  }
+}
+function buildForest(): { trunks: MeshData; crowns: MeshData; count: number } {
+  const trunks = emptyMesh(), crowns = emptyMesh();
+  let count = 0;
+  for (let gx = -43; gx <= 43; gx++) for (let gz = -43; gz <= 43; gz++) {
+    const seed = hash(gx * 13.7, gz * 9.3);
+    if (seed < -.22) continue;
+    const x = gx * 2.05 + hash(gx + 91, gz - 17) * .9;
+    const z = gz * 2.05 + hash(gx - 31, gz + 63) * .9;
+    const ground = heightAt(x, z);
+    if (ground < -0.5 || ground > 25) continue;
+    const slopeX = heightAt(x + 1, z) - heightAt(x - 1, z);
+    const slopeZ = heightAt(x, z + 1) - heightAt(x, z - 1);
+    if (Math.hypot(slopeX, slopeZ) > 2.3) continue;
+    const roadZ = 5 + Math.sin(x * .035) * 15 + Math.sin(x * .105) * 3.2 + Math.sin(x * .19) * 1.1;
+    const riverZ = 5 + Math.sin(x * .025) * 8 + Math.sin(x * .045) * 2 + 8;
+    if (Math.abs(z - roadZ) < 4.8 || Math.abs(z - riverZ) < 5.2) continue;
+    // Leave irregular clearings so the forest feels natural rather than a grid.
+    const clearing = noise(x * .075 + 70, z * .075 - 40);
+    if (clearing < -.48) continue;
+    const scale = .78 + (seed + 1) * .28;
+    const trunkHeight = 1.5 * scale, crownHeight = (4.4 + (seed + 1) * 1.4) * scale;
+    addTrunk(trunks, x, ground, z, .16 * scale, trunkHeight);
+    addPineLayer(crowns, x, ground + trunkHeight * .55, z, .95 * scale, crownHeight * .58, 5);
+    addPineLayer(crowns, x, ground + trunkHeight * .55 + crownHeight * .27, z, .72 * scale, crownHeight * .55, 5);
+    addPineLayer(crowns, x, ground + trunkHeight * .55 + crownHeight * .52, z, .48 * scale, crownHeight * .48, 5);
+    count++;
+  }
+  return { trunks, crowns, count };
+}
+const forestData = buildForest();
+const trunkMesh = createMesh(forestData.trunks);
+const canopyMesh = createMesh(forestData.crowns);
 gl.enable(gl.DEPTH_TEST);
 gl.enable(gl.CULL_FACE);
 gl.useProgram(program);
@@ -227,8 +301,10 @@ const vpLocation = gl.getUniformLocation(program, "uViewProjection");
 const sunLocation = gl.getUniformLocation(program, "uSun");
 const tintLocation = gl.getUniformLocation(program, "uTint");
 const cameraLocation = gl.getUniformLocation(program, "uCameraPosition");
+const flatLocation = gl.getUniformLocation(program, "uFlatColor");
 gl.uniform3f(sunLocation, -.45, .8, .35);
 gl.uniform3f(tintLocation, 1, 1, 1);
+gl.uniform1f(flatLocation, 0);
 let previous = 0;
 function frame(time: number): void {
   const dt = Math.min((time - previous) / 1000, .04); previous = time;
@@ -253,6 +329,14 @@ function frame(time: number): void {
   gl!.bindVertexArray(roadMesh.vao);
   gl!.uniform3f(tintLocation, .43, .39, .31);
   gl!.drawElements(gl!.TRIANGLES, roadMesh.count, gl!.UNSIGNED_INT, 0);
+  gl!.uniform1f(flatLocation, 1);
+  gl!.bindVertexArray(trunkMesh.vao);
+  gl!.uniform3f(tintLocation, .27, .19, .12);
+  gl!.drawElements(gl!.TRIANGLES, trunkMesh.count, gl!.UNSIGNED_INT, 0);
+  gl!.bindVertexArray(canopyMesh.vao);
+  gl!.uniform3f(tintLocation, .055, .19, .095);
+  gl!.drawElements(gl!.TRIANGLES, canopyMesh.count, gl!.UNSIGNED_INT, 0);
+  gl!.uniform1f(flatLocation, 0);
   gl!.enable(gl!.CULL_FACE);
   gl!.bindVertexArray(vao);
   gl!.uniform3f(tintLocation, 1, 1, 1);
@@ -265,5 +349,5 @@ function resize(): void {
 }
 window.addEventListener("resize", resize);
 resize();
-statusEl.textContent = "3D mountains · winding road · river · WebGL 2";
+statusEl.textContent = `3D mountains · pine forest (${forestData.count} trees) · road · river · WebGL 2`;
 requestAnimationFrame(frame);
