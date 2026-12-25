@@ -890,7 +890,8 @@ function frame(time: number): void {
     dragonPosition[1] = 105;
     dragonVerticalSpeed = Math.min(0, dragonVerticalSpeed);
   }
-  if (flightReadout) flightReadout.textContent = `SPEED ${Math.round(Math.abs(dragonSpeed) * 3.6)} · ALT ${Math.round(dragonPosition[1])} m`;
+  const heightAboveGround = Math.max(0, dragonPosition[1] - heightAt(dragonPosition[0], dragonPosition[2]));
+  if (flightReadout) flightReadout.textContent = `SPEED ${Math.round(Math.abs(dragonSpeed) * 3.6)} · ALT ${Math.round(heightAboveGround)} m`;
   if (followDragon) {
     const speedRatio = Math.min(1, Math.abs(dragonSpeed) / 36);
     const followDistance = 7.8 + speedRatio * 2.2;
