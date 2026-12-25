@@ -726,14 +726,15 @@ function frame(time: number): void {
   const pitchInput = Math.max(-1, Math.min(1,
     flightStickY + Number(keys.has("r")) - Number(keys.has("f"))));
   const boosting = keys.has("dragonBoost") || keys.has(" ");
-  const maxSpeed = boosting ? 34 : 22;
+  const maxSpeed = boosting ? 36 : 23;
   const targetSpeed = throttleInput > 0 ? maxSpeed : 0;
-  const acceleration = throttleInput < 0 ? 4.8 : throttleInput > 0 ? 1.35 : 0.34;
+  const acceleration = throttleInput < 0 ? 6.2 : throttleInput > 0 ? (boosting ? 1.75 : 1.5) : 0.48;
   dragonSpeed += (targetSpeed - dragonSpeed) * (1 - Math.exp(-dt * acceleration));
+  if (boosting && throttleInput > 0) dragonSpeed = Math.min(maxSpeed, dragonSpeed + dt * 1.8);
   // Flight model: the dragon travels along the direction its nose is pointing.
   // Braking slows it smoothly; releasing the controls preserves some glide momentum.
-  const speedFactor = .28 + Math.min(1, dragonSpeed / 18) * .92;
-  dragonYaw += steer * speedFactor * dt * 1.35;
+  const speedFactor = .18 + Math.min(1, dragonSpeed / 20) * 1.02;
+  dragonYaw += steer * speedFactor * dt * 1.42;
   const desiredPitch = pitchInput * .68;
   dragonPitch += (desiredPitch - dragonPitch) * (1 - Math.exp(-dt * 2.15));
   dragonBank += ((-steer * Math.min(0.9, dragonSpeed / 16) * .82) - dragonBank) * (1 - Math.exp(-dt * 3.1));
@@ -766,8 +767,11 @@ function frame(time: number): void {
   camera[2] += (-Math.cos(yaw) * forward + Math.sin(yaw) * side) * dt * 18;
   camera[1] += (Number(keys.has(" ")) - Number(keys.has("shift"))) * dt * 12;
   if (followDragon) {
-    const desired: Vec3 = [dragonPosition[0] - Math.sin(dragonYaw) * 17, dragonPosition[1] + 7.5, dragonPosition[2] + Math.cos(dragonYaw) * 17];
-    const blend = 1 - Math.exp(-dt * 2.8);
+    const speedRatio = Math.min(1, dragonSpeed / 36);
+    const followDistance = 16 + speedRatio * 7;
+    const followHeight = 6.5 + speedRatio * 2.2 + Math.max(0, dragonPitch) * 2.0;
+    const desired: Vec3 = [dragonPosition[0] - Math.sin(dragonYaw) * followDistance, dragonPosition[1] + followHeight, dragonPosition[2] + Math.cos(dragonYaw) * followDistance];
+    const blend = 1 - Math.exp(-dt * (2.1 + speedRatio * 1.0));
     camera[0] += (desired[0] - camera[0]) * blend;
     camera[1] += (desired[1] - camera[1]) * blend;
     camera[2] += (desired[2] - camera[2]) * blend;
@@ -778,7 +782,8 @@ function frame(time: number): void {
     ? [dragonPosition[0], dragonPosition[1] + 1.2, dragonPosition[2]]
     : [camera[0] + Math.sin(yaw) * Math.cos(pitch), camera[1] + Math.sin(pitch), camera[2] - Math.cos(yaw) * Math.cos(pitch)];
   const aspect = canvas.width / Math.max(1, canvas.height);
-  const matrix = multiply(perspective(Math.PI / 3, aspect, .1, 500), lookAt(camera, target));
+  const speedFov = Math.min(0.12, Math.max(0, dragonSpeed / 36) * 0.12);
+  const matrix = multiply(perspective(Math.PI / 3 + speedFov, aspect, .1, 500), lookAt(camera, target));
   gl!.uniformMatrix4fv(vpLocation, false, new Float32Array(matrix));
   gl!.uniform3f(cameraLocation, camera[0], camera[1], camera[2]);
   const sunPhase = time * 0.000025;
