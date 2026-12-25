@@ -624,18 +624,39 @@ function multiply(a: number[], b: number[]): number[] {
 
 let camera: Vec3 = [0, 17, 62], yaw = 0, pitch = -.16;
 const keys = new Set<string>();
-window.addEventListener("keydown", e => keys.add(e.key.toLowerCase()));
+window.addEventListener("keydown", e => {
+  const key = e.key.toLowerCase();
+  if (["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"," "].includes(key)) e.preventDefault();
+  keys.add(key);
+});
 window.addEventListener("keyup", e => keys.delete(e.key.toLowerCase()));
+window.addEventListener("blur", () => keys.clear());
+
+// Desktop: click the game to capture the mouse; mouse movement then controls
+// the shared look/flight heading. Dragging remains available without pointer lock.
 let dragging = false, lastX = 0, lastY = 0;
-canvas.addEventListener("pointerdown", e => { dragging = true; lastX = e.clientX; lastY = e.clientY; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener("click", () => {
+  if (window.matchMedia("(pointer: fine)").matches && document.pointerLockElement !== canvas) {
+    canvas.requestPointerLock?.();
+  }
+});
+canvas.addEventListener("pointerdown", e => {
+  if (e.pointerType === "touch" || document.pointerLockElement !== canvas) {
+    dragging = true; lastX = e.clientX; lastY = e.clientY;
+    if (e.pointerType === "touch") canvas.setPointerCapture(e.pointerId);
+  }
+});
 canvas.addEventListener("pointerup", () => dragging = false);
 canvas.addEventListener("pointercancel", () => dragging = false);
-canvas.addEventListener("pointermove", e => {
-  if (!dragging) return;
-  yaw -= (e.clientX - lastX) * .004;
-  pitch = Math.max(-1.15, Math.min(.35, pitch - (e.clientY - lastY) * .003));
+document.addEventListener("mousemove", e => {
+  if (document.pointerLockElement !== canvas && !dragging) return;
+  const dx = document.pointerLockElement === canvas ? e.movementX : e.clientX - lastX;
+  const dy = document.pointerLockElement === canvas ? e.movementY : e.clientY - lastY;
+  yaw -= dx * .0027;
+  pitch = Math.max(-.62, Math.min(.58, pitch - dy * .0023));
   lastX = e.clientX; lastY = e.clientY;
 });
+document.addEventListener("pointerlockchange", () => { dragging = false; });
 const touchButtons = document.querySelectorAll<HTMLButtonElement>("[data-move]");
 touchButtons.forEach(button => {
   const key = button.dataset.move!;
@@ -718,39 +739,39 @@ gl.uniform1f(flatLocation, 0);
 let previous = 0;
 function frame(time: number): void {
   const dt = Math.min((time - previous) / 1000, .04); previous = time;
-  const throttleInput = Number(keys.has("dragonAccelerate") || keys.has("i") || keys.has("w") || keys.has("arrowup")) -
-    Number(keys.has("dragonBrake") || keys.has("k") || keys.has("s") || keys.has("arrowdown"));
+  const throttleInput = Number(keys.has("dragonAccelerate") || keys.has("w") || keys.has("arrowup")) -
+    Number(keys.has("dragonBrake") || keys.has("s") || keys.has("arrowdown"));
   const steer = Math.max(-1, Math.min(1,
-    flightStickX + Number(keys.has("dragonRight") || keys.has("l") || keys.has("d")) -
-    Number(keys.has("dragonLeft") || keys.has("j") || keys.has("a"))));
-  const pitchInput = Math.max(-1, Math.min(1,
-    flightStickY + Number(keys.has("r")) - Number(keys.has("f"))));
+    flightStickX + Number(keys.has("d") || keys.has("arrowright") || keys.has("l")) -
+    Number(keys.has("a") || keys.has("arrowleft") || keys.has("j"))));
+  const pitchInput = Math.max(-1, Math.min(1, flightStickY));
   const boosting = keys.has("dragonBoost") || keys.has(" ");
-  const maxSpeed = boosting ? 36 : 23;
-  const targetSpeed = throttleInput > 0 ? maxSpeed : 0;
-  const acceleration = throttleInput < 0 ? 6.2 : throttleInput > 0 ? (boosting ? 1.75 : 1.5) : 0.48;
+  const maxForwardSpeed = boosting ? 36 : 23;
+  const targetSpeed = throttleInput > 0 ? maxForwardSpeed : throttleInput < 0 ? -12 : 0;
+  const acceleration = throttleInput === 0 ? .62 : throttleInput < 0 ? 5.2 : (boosting ? 2.1 : 1.8);
   dragonSpeed += (targetSpeed - dragonSpeed) * (1 - Math.exp(-dt * acceleration));
-  if (boosting && throttleInput > 0) dragonSpeed = Math.min(maxSpeed, dragonSpeed + dt * 1.8);
-  // Flight model: the dragon travels along the direction its nose is pointing.
-  // Braking slows it smoothly; releasing the controls preserves some glide momentum.
-  const speedFactor = .18 + Math.min(1, dragonSpeed / 20) * 1.02;
-  dragonYaw += steer * speedFactor * dt * 1.42;
-  const desiredPitch = pitchInput * .68;
-  dragonPitch += (desiredPitch - dragonPitch) * (1 - Math.exp(-dt * 2.15));
-  dragonBank += ((-steer * Math.min(0.9, dragonSpeed / 16) * .82) - dragonBank) * (1 - Math.exp(-dt * 3.1));
 
+  // WASD and mouse share one heading. A/D turns the intended heading;
+  // mouse-look can aim freely, and the dragon smoothly aligns to that aim.
+  const turnRate = 1.05 + Math.min(1, Math.abs(dragonSpeed) / 20) * .9;
+  yaw += steer * turnRate * dt;
+  if (Math.abs(pitchInput) > .04) pitch = Math.max(-.62, Math.min(.58, pitch + pitchInput * dt * 1.15));
+  const headingError = Math.atan2(Math.sin(yaw - dragonYaw), Math.cos(yaw - dragonYaw));
+  dragonYaw += headingError * (1 - Math.exp(-dt * 7.5));
+  const desiredPitch = pitch;
+  dragonPitch += (desiredPitch - dragonPitch) * (1 - Math.exp(-dt * 4.5));
+  dragonBank += ((-steer * Math.min(.72, Math.abs(dragonSpeed) / 18) * .72) - dragonBank) * (1 - Math.exp(-dt * 3.2));
+
+  // Forward and reverse both use the dragon's nose direction.
   const forwardX = Math.sin(dragonYaw) * Math.cos(dragonPitch);
   const forwardY = Math.sin(dragonPitch);
   const forwardZ = -Math.cos(dragonYaw) * Math.cos(dragonPitch);
   dragonPosition[0] += forwardX * dragonSpeed * dt;
   dragonPosition[2] += forwardZ * dragonSpeed * dt;
 
-  // Airspeed creates lift; pitch redirects forward momentum into climbing or diving.
-  // At low speed the dragon gradually loses altitude instead of hovering unnaturally.
-  const lift = Math.max(0, dragonSpeed - 3) * 0.19;
-  dragonVerticalSpeed += (forwardY * dragonSpeed + lift - 3.25 - dragonVerticalSpeed * 0.22) * dt;
+  const lift = Math.max(0, Math.abs(dragonSpeed) - 3) * .16;
+  dragonVerticalSpeed += (forwardY * dragonSpeed + lift - 3.0 - dragonVerticalSpeed * .24) * dt;
   dragonPosition[1] += dragonVerticalSpeed * dt;
-
   const groundClearance = heightAt(dragonPosition[0], dragonPosition[2]) + 3.8;
   if (dragonPosition[1] < groundClearance) {
     dragonPosition[1] = groundClearance;
@@ -761,28 +782,33 @@ function frame(time: number): void {
     dragonVerticalSpeed = Math.min(0, dragonVerticalSpeed);
   }
   if (flightReadout) flightReadout.textContent = `SPEED ${Math.round(Math.abs(dragonSpeed) * 3.6)} · ALT ${Math.round(dragonPosition[1])} m`;
-  const forward = Number(keys.has("w") || keys.has("arrowup") || keys.has("forward")) - Number(keys.has("s") || keys.has("arrowdown") || keys.has("back"));
-  const side = Number(keys.has("d") || keys.has("arrowright") || keys.has("right")) - Number(keys.has("a") || keys.has("arrowleft") || keys.has("left"));
-  camera[0] += (Math.sin(yaw) * forward + Math.cos(yaw) * side) * dt * 18;
-  camera[2] += (-Math.cos(yaw) * forward + Math.sin(yaw) * side) * dt * 18;
-  camera[1] += (Number(keys.has(" ")) - Number(keys.has("shift"))) * dt * 12;
+  if (flightReadout) flightReadout.textContent = `SPEED ${Math.round(Math.abs(dragonSpeed) * 3.6)} · ALT ${Math.round(dragonPosition[1])} m`;
   if (followDragon) {
-    const speedRatio = Math.min(1, dragonSpeed / 36);
-    const followDistance = 16 + speedRatio * 7;
-    const followHeight = 6.5 + speedRatio * 2.2 + Math.max(0, dragonPitch) * 2.0;
-    const desired: Vec3 = [dragonPosition[0] - Math.sin(dragonYaw) * followDistance, dragonPosition[1] + followHeight, dragonPosition[2] + Math.cos(dragonYaw) * followDistance];
-    const blend = 1 - Math.exp(-dt * (2.1 + speedRatio * 1.0));
+    const speedRatio = Math.min(1, Math.abs(dragonSpeed) / 36);
+    const followDistance = 15 + speedRatio * 8;
+    const followHeight = 5.8 + speedRatio * 2.8;
+    const desired: Vec3 = [
+      dragonPosition[0] - Math.sin(dragonYaw) * followDistance,
+      dragonPosition[1] + followHeight + Math.sin(dragonPitch) * 3,
+      dragonPosition[2] + Math.cos(dragonYaw) * followDistance
+    ];
+    const blend = 1 - Math.exp(-dt * 4.2);
     camera[0] += (desired[0] - camera[0]) * blend;
     camera[1] += (desired[1] - camera[1]) * blend;
     camera[2] += (desired[2] - camera[2]) * blend;
-    yaw += Math.atan2(Math.sin(dragonYaw - yaw), Math.cos(dragonYaw - yaw)) * blend;
-    pitch += (-0.16 - pitch) * blend;
   }
+  // The camera looks along the same heading and pitch that the dragon is
+  // aligning to, keeping the view, nose and travel direction synchronized.
+  const lookDirection: Vec3 = [
+    Math.sin(yaw) * Math.cos(pitch),
+    Math.sin(pitch),
+    -Math.cos(yaw) * Math.cos(pitch)
+  ];
   const target: Vec3 = followDragon
-    ? [dragonPosition[0], dragonPosition[1] + 1.2, dragonPosition[2]]
-    : [camera[0] + Math.sin(yaw) * Math.cos(pitch), camera[1] + Math.sin(pitch), camera[2] - Math.cos(yaw) * Math.cos(pitch)];
+    ? [dragonPosition[0] + lookDirection[0] * 12, dragonPosition[1] + 1.2 + lookDirection[1] * 12, dragonPosition[2] + lookDirection[2] * 12]
+    : [camera[0] + lookDirection[0], camera[1] + lookDirection[1], camera[2] + lookDirection[2]];
   const aspect = canvas.width / Math.max(1, canvas.height);
-  const speedFov = Math.min(0.12, Math.max(0, dragonSpeed / 36) * 0.12);
+  const speedFov = Math.min(0.12, Math.min(1, Math.abs(dragonSpeed) / 36) * 0.12);
   const matrix = multiply(perspective(Math.PI / 3 + speedFov, aspect, .1, 500), lookAt(camera, target));
   gl!.uniformMatrix4fv(vpLocation, false, new Float32Array(matrix));
   gl!.uniform3f(cameraLocation, camera[0], camera[1], camera[2]);
