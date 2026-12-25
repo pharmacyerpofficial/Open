@@ -400,8 +400,10 @@ function addWingFinger(mesh:MeshData,points:Vec3[],radius:number):void{
 }
 function addDragonWingSurface(mesh: MeshData, side: number): void {
   const rows=36,cols=18,base=mesh.positions.length/3;
-  const root:Vec3=[side*.50,.28,-.08],tip:Vec3=[side*3.88,1.38,.04];
-  const inner:Vec3=[side*.78,-.20,.34],outer:Vec3=[side*3.48,-.76,.56];
+  // Wide horizontal wing: span runs sideways (X), chord runs front-to-back (Z).
+  // Keeping Y nearly level prevents the membrane collapsing into a narrow blade.
+  const root:Vec3=[side*.50,.28,-.52],tip:Vec3=[side*3.88,.34,-.72];
+  const inner:Vec3=[side*.78,.20,.62],outer:Vec3=[side*3.48,-.04,1.02];
   const point=(u:number,v:number):Vec3=>{
     const lx=root[0]+(tip[0]-root[0])*u,ly=root[1]+(tip[1]-root[1])*u,lz=root[2]+(tip[2]-root[2])*u;
     const scallop=Math.pow(Math.max(0,Math.sin(u*Math.PI*5)),1.7)*.16;
@@ -476,21 +478,19 @@ function buildDragon(): { body: MeshData; wings: MeshData; wingRibs: MeshData; h
   for (const side of [-1,1]) {
     // Wings are built in a broad X/Y plane so the membrane is visible from
     // the rear follow camera instead of collapsing into a thin edge-on strip.
-    const root:Vec3=[side*.50,.28,-.08];
-    const shoulder:Vec3=[side*1.28,.58,-.14];
-    const wrist:Vec3=[side*2.55,.92,-.18];
-    const tip:Vec3=[side*3.72,1.42,.04];
-    const outer:Vec3=[side*3.35,-.62,.42];
-    const rear:Vec3=[side*1.78,-.48,.56];
-    const inner:Vec3=[side*.76,-.14,.30];
-    // Curved fan panels form a broad leathery surface with a scalloped trailing edge.
-    const midA:Vec3=[side*1.92,.62,-.13], midB:Vec3=[side*3.08,.88,.02];
-    const midC:Vec3=[side*3.55,.22,.30], midD:Vec3=[side*2.48,-.42,.48];
+    // Finger bones follow the leading edge and fan out across the wide rear chord.
+    const root:Vec3=[side*.50,.28,-.52];
+    const wrist:Vec3=[side*2.55,.31,-.62];
     addDragonWingSurface(wings,side);
-    // Reuse the wrist anchor declared above for the wing finger joints.
-    const ends:Vec3[]=[[side*2.48,.94,-.04],[side*3.12,1.20,0],[side*3.88,1.38,.04],[side*3.72,.18,.34],[side*3.48,-.76,.56]];
-    for(let f=0;f<ends.length;f++){const end=ends[f],mid:Vec3=[side*(2.05+f*.25),.40+(end[1]-.40)*.58,end[2]*.48];addWingFinger(wingRibs,[root,wrist,mid,end],.075-f*.006);}
-    addWingFinger(wingRibs,[root,[side*.94,.24,.08],[side*1.25,-.05,.22],inner],.065);
+    const ends:Vec3[]=[
+      [side*2.48,.25,.30],[side*3.12,.30,.48],[side*3.88,.34,.56],
+      [side*3.72,.08,.82],[side*3.48,-.04,1.02]
+    ];
+    for(let f=0;f<ends.length;f++){
+      const end=ends[f],mid:Vec3=[side*(2.05+f*.25),.30+(end[1]-.30)*.58,-.05+end[2]*.52];
+      addWingFinger(wingRibs,[root,wrist,mid,end],.075-f*.006);
+    }
+    addWingFinger(wingRibs,[root,[side*.94,.25,-.12],[side*1.25,.22,.30],[side*.78,.20,.62]],.065);
   }
   return {body,wings,wingRibs,horns,details,eyes};
 }
