@@ -307,8 +307,8 @@ function addDragonSpike(mesh: MeshData, base: Vec3, tip: Vec3, radius: number): 
     addTreeTriangle(mesh,p1,p2,tip);
   }
 }
-function buildDragon(): { body: MeshData; wings: MeshData; horns: MeshData; details: MeshData; eyes: MeshData } {
-  const body=emptyMesh(), wings=emptyMesh(), horns=emptyMesh(), details=emptyMesh(), eyes=emptyMesh();
+function buildDragon(): { body: MeshData; wings: MeshData; wingRibs: MeshData; horns: MeshData; details: MeshData; eyes: MeshData } {
+  const body=emptyMesh(), wings=emptyMesh(), wingRibs=emptyMesh(), horns=emptyMesh(), details=emptyMesh(), eyes=emptyMesh();
 
   // Muscular torso, deep chest, tapered abdomen and raised shoulder mass.
   addEllipsoid(body,[0,0,0],[.82,.72,1.52],18,12);
@@ -372,17 +372,19 @@ function buildDragon(): { body: MeshData; wings: MeshData; horns: MeshData; deta
     addTreeTriangle(wings,root,tip,outer);
     addTreeTriangle(wings,root,outer,rear);
     addTreeTriangle(wings,root,rear,inner);
-    // Raised spars/fingers are narrow tapered triangles over the membrane.
-    addTreeTriangle(details,root,[side*1.42,.72,-.28],[side*1.52,.61,-.18]);
-    addTreeTriangle(details,root,[side*2.70,.58,-.12],[side*2.78,.47,-.02]);
-    addTreeTriangle(details,root,[side*3.63,.30,.46],[side*3.54,.20,.56]);
-    addTreeTriangle(details,root,[side*3.30,-.14,1.06],[side*3.19,-.24,1.02]);
+    // Raised tapered finger bones sit on top of the membrane and flap with it.
+    addDragonSpike(wingRibs,root,shoulder,.075);
+    addDragonSpike(wingRibs,root,wrist,.062);
+    addDragonSpike(wingRibs,root,tip,.052);
+    addDragonSpike(wingRibs,root,outer,.045);
+    addDragonSpike(wingRibs,root,rear,.055);
   }
-  return {body,wings,horns,details,eyes};
+  return {body,wings,wingRibs,horns,details,eyes};
 }
 const dragonData=buildDragon();
 const dragonBodyMesh=createMesh(dragonData.body);
 const dragonWingMesh=createMesh(dragonData.wings);
+const dragonWingRibMesh=createMesh(dragonData.wingRibs);
 const dragonHornMesh=createMesh(dragonData.horns);
 const dragonDetailMesh=createMesh(dragonData.details);
 const dragonEyeMesh=createMesh(dragonData.eyes);
@@ -869,8 +871,8 @@ function frame(time: number): void {
   if (flightReadout) flightReadout.textContent = `SPEED ${Math.round(Math.abs(dragonSpeed) * 3.6)} · ALT ${Math.round(dragonPosition[1])} m`;
   if (followDragon) {
     const speedRatio = Math.min(1, Math.abs(dragonSpeed) / 36);
-    const followDistance = 15 + speedRatio * 8;
-    const followHeight = 5.8 + speedRatio * 2.8;
+    const followDistance = 9.5 + speedRatio * 3.0;
+    const followHeight = 3.9 + speedRatio * 1.8;
     const desired: Vec3 = [
       dragonPosition[0] - Math.sin(dragonYaw) * followDistance,
       dragonPosition[1] + followHeight + Math.sin(dragonPitch) * 3,
@@ -889,7 +891,7 @@ function frame(time: number): void {
     -Math.cos(yaw) * Math.cos(pitch)
   ];
   const target: Vec3 = followDragon
-    ? [dragonPosition[0] + lookDirection[0] * 12, dragonPosition[1] + 1.2 + lookDirection[1] * 12, dragonPosition[2] + lookDirection[2] * 12]
+    ? [dragonPosition[0] + lookDirection[0] * 8, dragonPosition[1] + 0.8 + lookDirection[1] * 8, dragonPosition[2] + lookDirection[2] * 8]
     : [camera[0] + lookDirection[0], camera[1] + lookDirection[1], camera[2] + lookDirection[2]];
   const aspect = canvas.width / Math.max(1, canvas.height);
   const speedFov = Math.min(0.12, Math.min(1, Math.abs(dragonSpeed) / 36) * 0.12);
@@ -945,7 +947,7 @@ function frame(time: number): void {
   gl!.uniform3f(tintLocation, .27, .19, .12);
   gl!.drawElements(gl!.TRIANGLES, trunkMesh.count, gl!.UNSIGNED_INT, 0);
   gl!.bindVertexArray(canopyMesh.vao);
-  gl!.uniform3f(tintLocation, .055, .19, .095);
+  gl!.uniform3f(tintLocation, .085, .25, .12);
   gl!.drawElements(gl!.TRIANGLES, canopyMesh.count, gl!.UNSIGNED_INT, 0);
   gl!.uniform1f(flatLocation, 1);
   gl!.uniform1f(dragonModeLocation, 1);
@@ -957,6 +959,10 @@ function frame(time: number): void {
   gl!.uniform1f(dragonWingsLocation, 1);
   gl!.uniform3f(tintLocation, .29, .075, .12);
   gl!.drawElements(gl!.TRIANGLES, dragonWingMesh.count, gl!.UNSIGNED_INT, 0);
+  gl!.bindVertexArray(dragonWingRibMesh.vao);
+  gl!.uniform1f(dragonWingsLocation, 1);
+  gl!.uniform3f(tintLocation, .10, .035, .065);
+  gl!.drawElements(gl!.TRIANGLES, dragonWingRibMesh.count, gl!.UNSIGNED_INT, 0);
   gl!.bindVertexArray(dragonDetailMesh.vao);
   gl!.uniform1f(dragonWingsLocation, 0);
   gl!.uniform3f(tintLocation, .035, .12, .085);
