@@ -16,29 +16,21 @@
         <div class="help" id="help">Drag to look · WASD to move</div>
       </section>
       <div class="crosshair" aria-hidden="true"></div>
-      <div class="touch-controls" aria-label="Touch movement controls">
-        <button data-move="forward" aria-label="Move forward">▲</button>
-        <div class="touch-row">
-          <button data-move="left" aria-label="Move left">◀</button>
-          <button data-move="back" aria-label="Move backward">▼</button>
-          <button data-move="right" aria-label="Move right">▶</button>
-        </div>
+      <div id="flight-stick" class="flight-stick" aria-label="Dragon steering and throttle joystick">
+        <div class="stick-ring"></div>
+        <div id="flight-stick-knob" class="stick-knob"></div>
+        <div class="stick-caption">STEER / THROTTLE</div>
       </div>
-      <div class="dragon-controls" aria-label="Dragon flight controls">
+      <div class="dragon-controls" aria-label="Dragon flight actions">
         <div class="dragon-label">DRAGON FLIGHT</div>
         <button id="follow-toggle" type="button" aria-label="Toggle dragon follow camera">FOLLOW OFF</button>
-        <button data-dragon="dragonForward" aria-label="Fly forward">▲</button>
         <div class="dragon-row">
-          <button data-dragon="dragonLeft" aria-label="Turn dragon left">◀</button>
-          <button data-dragon="dragonBack" aria-label="Fly backward">▼</button>
-          <button data-dragon="dragonRight" aria-label="Turn dragon right">▶</button>
+          <button data-dragon="dragonUp" aria-label="Climb">UP</button>
+          <button data-dragon="dragonDown" aria-label="Dive">DOWN</button>
         </div>
-        <div class="dragon-row">
-          <button data-dragon="dragonUp" aria-label="Fly higher">＋</button>
-          <button data-dragon="dragonDown" aria-label="Fly lower">－</button>
-        </div>
+        <button data-dragon="dragonBoost" aria-label="Boost speed" class="boost-button">BOOST</button>
       </div>
-      <div class="look-hint">Drag to look · Left controls move camera · Right controls fly dragon</div>
+      <div class="look-hint">Drag to look · Left stick steers / throttle · Right buttons climb, dive and boost</div>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
