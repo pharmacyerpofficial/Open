@@ -632,6 +632,15 @@ touchButtons.forEach(button => {
   const release = () => keys.delete(key);
   button.addEventListener("pointerup", release); button.addEventListener("pointercancel", release); button.addEventListener("lostpointercapture", release);
 });
+const dragonButtons = document.querySelectorAll<HTMLButtonElement>("[data-dragon]");
+dragonButtons.forEach(button => {
+  const key = button.dataset.dragon!;
+  button.addEventListener("pointerdown", e => { e.preventDefault(); keys.add(key); button.setPointerCapture(e.pointerId); });
+  const release = () => keys.delete(key);
+  button.addEventListener("pointerup", release);
+  button.addEventListener("pointercancel", release);
+  button.addEventListener("lostpointercapture", release);
+});
 const vpLocation = gl.getUniformLocation(program, "uViewProjection");
 const sunLocation = gl.getUniformLocation(program, "uSun");
 const tintLocation = gl.getUniformLocation(program, "uTint");
@@ -744,5 +753,5 @@ function resize(): void {
 }
 window.addEventListener("resize", resize);
 resize();
-statusEl.textContent = `3D mountains · pine forest (${forestData.count} trees) · rocky slopes · ${villageData.settlements} villages / ${villageData.houses} houses · terrace farms · footpaths · road bridge · waterfall · river · WebGL 2`;
+statusEl.textContent = `Flying dragon · touch controls / IJKL + R/F · 3D mountains · pine forest (${forestData.count} trees) · rocky slopes · ${villageData.settlements} villages / ${villageData.houses} houses · terrace farms · footpaths · road bridge · waterfall · river · WebGL 2`;
 requestAnimationFrame(frame);
