@@ -42,8 +42,10 @@ void main() {
     p = vec3(p.x, p.y * cp - p.z * sp, p.y * sp + p.z * cp);
     n = vec3(n.x, n.y * cp - n.z * sp, n.y * sp + n.z * cp);
     float c = cos(uDragonYaw), si = sin(uDragonYaw);
-    p = vec3(c * p.x + si * p.z, p.y, -si * p.x + c * p.z) + uDragonPosition;
-    n = vec3(c * n.x + si * n.z, n.y, -si * n.x + c * n.z);
+    // The dragon model faces local -Z. Use the matching yaw convention
+    // so positive steering turns both its nose and travel direction to the right.
+    p = vec3(c * p.x - si * p.z, p.y, si * p.x + c * p.z) + uDragonPosition;
+    n = vec3(c * n.x - si * n.z, n.y, si * n.x + c * n.z);
   }
   vNormal = n;
   vPosition = p;
