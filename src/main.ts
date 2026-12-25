@@ -381,6 +381,34 @@ function buildDragonBodyLoft(): MeshData {
   return mesh;
 }
 
+// Subdivided, gently cambered wing membrane with continuous vertex normals.
+function addDragonWingSurface(mesh: MeshData, side: number): void {
+  const rows=28,cols=12,base=mesh.positions.length/3;
+  const root:Vec3=[side*.50,.28,-.08],tip:Vec3=[side*3.72,1.42,.04];
+  const inner:Vec3=[side*.76,-.14,.30],outer:Vec3=[side*3.35,-.62,.42];
+  const point=(u:number,v:number):Vec3=>{
+    const lx=root[0]+(tip[0]-root[0])*u,ly=root[1]+(tip[1]-root[1])*u,lz=root[2]+(tip[2]-root[2])*u;
+    const tx=inner[0]+(outer[0]-inner[0])*u,ty=inner[1]+(outer[1]-inner[1])*u,tz=inner[2]+(outer[2]-inner[2])*u;
+    const chord=Math.pow(Math.sin(Math.PI*u),.45);
+    return [lx+(tx-lx)*v,ly+(ty-ly)*v+Math.sin(Math.PI*v)*chord*.12,
+      lz+(tz-lz)*v+Math.sin(Math.PI*v)*chord*.20+Math.sin(Math.PI*u)*.08];
+  };
+  for(let r=0;r<=rows;r++)for(let c=0;c<=cols;c++){
+    const u=r/rows,v=c/cols,p=point(u,v),pu=point(Math.min(1,u+.002),v),pv=point(u,Math.min(1,v+.002));
+    const ax=pu[0]-p[0],ay=pu[1]-p[1],az=pu[2]-p[2],bx=pv[0]-p[0],by=pv[1]-p[1],bz=pv[2]-p[2];
+    let nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;
+    if(side<0){nx=-nx;ny=-ny;nz=-nz;}
+    const len=Math.hypot(nx,ny,nz)||1;
+    mesh.positions.push(...p);mesh.normals.push(nx/len,ny/len,nz/len);
+  }
+  const stride=cols+1;
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const a=base+r*stride+c,b=a+stride;
+    if(side>0)mesh.indices.push(a,b,a+1,a+1,b,b+1);
+    else mesh.indices.push(a,a+1,b,a+1,b+1,b);
+  }
+}
+
 function buildDragon(): { body: MeshData; wings: MeshData; wingRibs: MeshData; horns: MeshData; details: MeshData; eyes: MeshData } {
   const body=emptyMesh(), wings=emptyMesh(), wingRibs=emptyMesh(), horns=emptyMesh(), details=emptyMesh(), eyes=emptyMesh();
 
@@ -442,17 +470,7 @@ function buildDragon(): { body: MeshData; wings: MeshData; wingRibs: MeshData; h
     // Curved fan panels form a broad leathery surface with a scalloped trailing edge.
     const midA:Vec3=[side*1.92,.62,-.13], midB:Vec3=[side*3.08,.88,.02];
     const midC:Vec3=[side*3.55,.22,.30], midD:Vec3=[side*2.48,-.42,.48];
-    addTreeTriangle(wings,root,shoulder,midA);
-    addTreeTriangle(wings,shoulder,wrist,midA);
-    addTreeTriangle(wings,midA,wrist,midB);
-    addTreeTriangle(wings,wrist,tip,midB);
-    addTreeTriangle(wings,midB,tip,midC);
-    addTreeTriangle(wings,tip,outer,midC);
-    addTreeTriangle(wings,midC,outer,rear);
-    addTreeTriangle(wings,midC,rear,midD);
-    addTreeTriangle(wings,midD,rear,inner);
-    addTreeTriangle(wings,root,midA,inner);
-    addTreeTriangle(wings,midA,midD,inner);
+    addDragonWingSurface(wings,side);
     // Raised tapered finger bones sit on top of the membrane and flap with it.
     addDragonSpike(wingRibs,root,shoulder,.075);
     addDragonSpike(wingRibs,root,wrist,.062);
