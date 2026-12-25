@@ -788,7 +788,6 @@ function frame(time: number): void {
     dragonVerticalSpeed = Math.min(0, dragonVerticalSpeed);
   }
   if (flightReadout) flightReadout.textContent = `SPEED ${Math.round(Math.abs(dragonSpeed) * 3.6)} · ALT ${Math.round(dragonPosition[1])} m`;
-  if (flightReadout) flightReadout.textContent = `SPEED ${Math.round(Math.abs(dragonSpeed) * 3.6)} · ALT ${Math.round(dragonPosition[1])} m`;
   if (followDragon) {
     const speedRatio = Math.min(1, Math.abs(dragonSpeed) / 36);
     const followDistance = 15 + speedRatio * 8;
