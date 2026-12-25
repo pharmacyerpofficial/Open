@@ -30,6 +30,8 @@ void main() {
   vec3 n = aNormal;
   vDragon = uDragonMode;
   if (uDragonMode > 0.5) {
+    // Slightly larger silhouette keeps the creature readable on phone screens.
+    p *= 1.18;
     if (uDragonWings > 0.5) {
       // Rotate each whole wing from its shoulder, then flex the outer membrane.
       float side = sign(p.x);
@@ -38,13 +40,16 @@ void main() {
       float wingPower = sin(uTime * wingRate);
       wingPower = sign(wingPower) * pow(abs(wingPower), 0.72);
       float flap = wingPower * mix(0.42, 0.88, speedBlend);
-      vec2 wing = vec2(p.x - side * 0.48, p.y - 0.28);
-      float angle = side * flap;
-      p.x = side * 0.48 + wing.x * cos(angle) - wing.y * sin(angle);
-      p.y = 0.28 + wing.x * sin(angle) + wing.y * cos(angle);
-      float outer = smoothstep(1.15, 3.55, abs(p.x));
-      p.y += outer * sin(uTime * wingRate + 1.05) * 0.17;
-      p.z += outer * cos(uTime * wingRate + 0.55) * 0.15;
+      // Flap around the shoulder's X axis: lift and fold the membrane through
+      // Y/Z, like a real wing stroke, rather than twisting it flat in its own plane.
+      float wingY = p.y - 0.28;
+      float wingZ = p.z + 0.08;
+      float angle = flap;
+      p.y = 0.28 + wingY * cos(angle) - wingZ * sin(angle);
+      p.z = -0.08 + wingY * sin(angle) + wingZ * cos(angle);
+      float outer = smoothstep(1.0, 3.65, abs(p.x));
+      p.y += outer * sin(uTime * wingRate + 1.05) * 0.13;
+      p.z += outer * cos(uTime * wingRate + 0.55) * 0.12;
     } else {
       // A living spine-to-tail wave, plus a small breathing motion in the chest.
       float tail = max(0.0, p.z - 0.48);
@@ -362,16 +367,18 @@ function buildDragon(): { body: MeshData; wings: MeshData; wingRibs: MeshData; h
 
   // Broad bat wings: continuous fan membranes with visible finger supports.
   for (const side of [-1,1]) {
-    const root:Vec3=[side*.48,.28,-.08];
-    const shoulder:Vec3=[side*1.35,.66,-.25];
-    const wrist:Vec3=[side*2.65,.52,-.12];
-    const tip:Vec3=[side*3.62,.28,.48];
-    const outer:Vec3=[side*3.28,-.18,1.08];
-    const rear:Vec3=[side*1.65,-.28,1.20];
-    const inner:Vec3=[side*.72,-.08,.78];
-    // Smaller overlapping fan panels give the wing membrane a curved, scalloped edge.
-    const midA:Vec3=[side*1.92,.57,-.20], midB:Vec3=[side*2.98,.39,.16];
-    const midC:Vec3=[side*3.48,.02,.78], midD:Vec3=[side*2.42,-.23,1.14];
+    // Wings are built in a broad X/Y plane so the membrane is visible from
+    // the rear follow camera instead of collapsing into a thin edge-on strip.
+    const root:Vec3=[side*.50,.28,-.08];
+    const shoulder:Vec3=[side*1.28,.58,-.14];
+    const wrist:Vec3=[side*2.55,.92,-.18];
+    const tip:Vec3=[side*3.72,1.42,.04];
+    const outer:Vec3=[side*3.35,-.62,.42];
+    const rear:Vec3=[side*1.78,-.48,.56];
+    const inner:Vec3=[side*.76,-.14,.30];
+    // Curved fan panels form a broad leathery surface with a scalloped trailing edge.
+    const midA:Vec3=[side*1.92,.62,-.13], midB:Vec3=[side*3.08,.88,.02];
+    const midC:Vec3=[side*3.55,.22,.30], midD:Vec3=[side*2.48,-.42,.48];
     addTreeTriangle(wings,root,shoulder,midA);
     addTreeTriangle(wings,shoulder,wrist,midA);
     addTreeTriangle(wings,midA,wrist,midB);
@@ -886,8 +893,8 @@ function frame(time: number): void {
   if (flightReadout) flightReadout.textContent = `SPEED ${Math.round(Math.abs(dragonSpeed) * 3.6)} · ALT ${Math.round(dragonPosition[1])} m`;
   if (followDragon) {
     const speedRatio = Math.min(1, Math.abs(dragonSpeed) / 36);
-    const followDistance = 9.5 + speedRatio * 3.0;
-    const followHeight = 3.9 + speedRatio * 1.8;
+    const followDistance = 7.8 + speedRatio * 2.2;
+    const followHeight = 5.4 + speedRatio * 1.6;
     const desired: Vec3 = [
       dragonPosition[0] - Math.sin(dragonYaw) * followDistance,
       dragonPosition[1] + followHeight + Math.sin(dragonPitch) * 3,
@@ -906,7 +913,7 @@ function frame(time: number): void {
     -Math.cos(yaw) * Math.cos(pitch)
   ];
   const target: Vec3 = followDragon
-    ? [dragonPosition[0] + lookDirection[0] * 8, dragonPosition[1] + 0.8 + lookDirection[1] * 8, dragonPosition[2] + lookDirection[2] * 8]
+    ? [dragonPosition[0] + lookDirection[0] * 5.5, dragonPosition[1] + 1.0 + lookDirection[1] * 5.5, dragonPosition[2] + lookDirection[2] * 5.5]
     : [camera[0] + lookDirection[0], camera[1] + lookDirection[1], camera[2] + lookDirection[2]];
   const aspect = canvas.width / Math.max(1, canvas.height);
   const speedFov = Math.min(0.12, Math.min(1, Math.abs(dragonSpeed) / 36) * 0.12);
