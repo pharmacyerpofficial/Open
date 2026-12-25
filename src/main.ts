@@ -335,20 +335,60 @@ function addDragonSpike(mesh: MeshData, base: Vec3, tip: Vec3, radius: number): 
     addTreeTriangle(mesh,p1,p2,tip);
   }
 }
+// A continuous sculpted body surface: one connected loft from muzzle through
+// skull, neck, chest, abdomen and tapering tail (not stacked primitive blobs).
+function buildDragonBodyLoft(): MeshData {
+  type Section = [number, number, number, number]; // z, radiusX, radiusY, centerY
+  const sections: Section[] = [
+    [-2.78,.035,.045,.14],[-2.68,.22,.15,.15],[-2.48,.39,.27,.17],
+    [-2.20,.48,.36,.20],[-1.98,.43,.34,.22],[-1.72,.32,.31,.20],
+    [-1.48,.34,.37,.16],[-1.18,.43,.48,.10],[-.82,.57,.59,.03],
+    [-.42,.72,.69,0],[0,.78,.70,-.02],[.42,.65,.57,-.02],
+    [.82,.48,.43,0],[1.20,.34,.32,.02],[1.62,.26,.25,.04],
+    [2.02,.21,.20,.06],[2.42,.15,.15,.08],[2.82,.095,.10,.10],
+    [3.18,.045,.055,.12],[3.42,.008,.012,.12]
+  ];
+  const mesh=emptyMesh(), segments=36, steps=sections.length*3;
+  const sample=(t:number,k:number):number=>{
+    const x=Math.max(0,Math.min(sections.length-1,t));
+    const i=Math.floor(x), f=x-i;
+    const p0=sections[Math.max(0,i-1)][k],p1=sections[i][k];
+    const p2=sections[Math.min(sections.length-1,i+1)][k],p3=sections[Math.min(sections.length-1,i+2)][k];
+    return .5*((2*p1)+(-p0+p2)*f+(2*p0-5*p1+4*p2-p3)*f*f+(-p0+3*p1-3*p2+p3)*f*f*f);
+  };
+  for(let j=0;j<=steps;j++){
+    const t=(sections.length-1)*j/steps;
+    const z=sample(t,0),rx=Math.max(.006,sample(t,1)),ry=Math.max(.008,sample(t,2)),cy=sample(t,3);
+    const before=Math.max(0,t-.015),after=Math.min(sections.length-1,t+.015);
+    const dz=Math.max(.001,sample(after,0)-sample(before,0));
+    const drx=(sample(after,1)-sample(before,1))/dz;
+    const dry=(sample(after,2)-sample(before,2))/dz;
+    const dcy=(sample(after,3)-sample(before,3))/dz;
+    for(let i=0;i<=segments;i++){
+      const a=i/segments*Math.PI*2,c=Math.cos(a),sn=Math.sin(a);
+      mesh.positions.push(rx*c,cy+ry*sn,z);
+      // Cross-section tangent crossed with longitudinal tangent gives smooth outward normals.
+      let nx=ry*c,ny=-ry*dry*sn-rx*dcy*c,nz=-ry*drx*sn;
+      const len=Math.hypot(nx,ny,nz)||1;
+      mesh.normals.push(nx/len,ny/len,nz/len);
+    }
+  }
+  const stride=segments+1;
+  for(let j=0;j<steps;j++)for(let i=0;i<segments;i++){
+    const a=j*stride+i,b=a+stride;
+    mesh.indices.push(a,a+1,b,a+1,b+1,b);
+  }
+  return mesh;
+}
+
 function buildDragon(): { body: MeshData; wings: MeshData; wingRibs: MeshData; horns: MeshData; details: MeshData; eyes: MeshData } {
   const body=emptyMesh(), wings=emptyMesh(), wingRibs=emptyMesh(), horns=emptyMesh(), details=emptyMesh(), eyes=emptyMesh();
 
-  // Muscular torso, deep chest, tapered abdomen and raised shoulder mass.
-  addSmoothDragonEllipsoid(body,[0,0,0],[.82,.72,1.52],18,12);
-  addSmoothDragonEllipsoid(body,[0,-.24,-.28],[.68,.48,.92],14,9);
-  addSmoothDragonEllipsoid(body,[0,.24,-.88],[.57,.58,.72],18,12);
-  addSmoothDragonEllipsoid(body,[0,-.02,-.72],[.66,.39,.72],16,10);
-  addSmoothDragonEllipsoid(body,[0,.30,-1.63],[.38,.40,.54],16,10);
-  // Curved neck and a broad, unmistakable dragon head facing local -Z.
-  addSmoothDragonEllipsoid(body,[0,.22,-1.42],[.43,.46,.70],14,9);
-  addSmoothDragonEllipsoid(body,[0,.34,-1.94],[.56,.43,.57],16,10);
-  addSmoothDragonEllipsoid(body,[0,.16,-2.30],[.43,.23,.48],14,8);
-  addSmoothDragonEllipsoid(body,[0,-.02,-2.18],[.42,.15,.38],12,7);
+  // One continuous, smooth sculpted silhouette from nose to tail.
+  const bodyLoft=buildDragonBodyLoft();
+  body.positions.push(...bodyLoft.positions);
+  body.normals.push(...bodyLoft.normals);
+  body.indices.push(...bodyLoft.indices);
 
   // Jaw ridge, cheek plates, brows, nostrils and expressive amber eyes.
   for (const side of [-1,1]) {
