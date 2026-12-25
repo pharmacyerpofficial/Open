@@ -20,6 +20,7 @@ uniform float uDragonPitch;
 uniform float uDragonBank;
 uniform float uDragonMode;
 uniform float uDragonWings;
+uniform float uDragonSpeed;
 uniform float uTime;
 out vec3 vNormal;
 out vec3 vPosition;
@@ -32,20 +33,28 @@ void main() {
     if (uDragonWings > 0.5) {
       // Rotate each whole wing from its shoulder, then flex the outer membrane.
       float side = sign(p.x);
-      float flap = sin(uTime * 5.35) * 0.78;
+      float speedBlend = smoothstep(1.0, 22.0, abs(uDragonSpeed));
+      float wingRate = mix(3.35, 6.1, speedBlend);
+      float wingPower = sin(uTime * wingRate);
+      wingPower = sign(wingPower) * pow(abs(wingPower), 0.72);
+      float flap = wingPower * mix(0.42, 0.88, speedBlend);
       vec2 wing = vec2(p.x - side * 0.48, p.y - 0.28);
       float angle = side * flap;
       p.x = side * 0.48 + wing.x * cos(angle) - wing.y * sin(angle);
       p.y = 0.28 + wing.x * sin(angle) + wing.y * cos(angle);
       float outer = smoothstep(1.15, 3.55, abs(p.x));
-      p.y += outer * sin(uTime * 5.35 + 1.05) * 0.14;
-      p.z += outer * cos(uTime * 5.35 + 0.55) * 0.13;
+      p.y += outer * sin(uTime * wingRate + 1.05) * 0.17;
+      p.z += outer * cos(uTime * wingRate + 0.55) * 0.15;
     } else {
       // A living spine-to-tail wave, plus a small breathing motion in the chest.
       float tail = max(0.0, p.z - 0.48);
       p.x += sin(uTime * 2.55 + p.z * 1.55) * tail * 0.075;
       p.y += sin(uTime * 2.55 + p.z * 1.55) * tail * 0.035;
-      p.y += sin(uTime * 2.1) * max(0.0, 0.9 - abs(p.z)) * 0.018;
+      p.y += sin(uTime * 2.1) * max(0.0, 0.9 - abs(p.z)) * 0.026;
+      if (p.y < -0.35 && abs(p.x) > 0.36) {
+        p.z += sin(uTime * 5.0 + p.z * 2.0) * 0.075;
+        p.y += abs(sin(uTime * 5.0 + p.z * 2.0)) * 0.035;
+      }
     }
     // Bank around the forward axis, then pitch the body before yawing into world space.
     float cb = cos(uDragonBank), sb = sin(uDragonBank);
@@ -788,6 +797,7 @@ const dragonPitchLocation = gl.getUniformLocation(program, "uDragonPitch");
 const dragonBankLocation = gl.getUniformLocation(program, "uDragonBank");
 const dragonModeLocation = gl.getUniformLocation(program, "uDragonMode");
 const dragonWingsLocation = gl.getUniformLocation(program, "uDragonWings");
+const dragonSpeedLocation = gl.getUniformLocation(program, "uDragonSpeed");
 let dragonPosition: Vec3 = [0, heightAt(0, 34) + 9, 34];
 let dragonYaw = 0;
 let dragonSpeed = 0;
@@ -894,6 +904,7 @@ function frame(time: number): void {
   gl!.uniform1f(dragonYawLocation, dragonYaw);
   gl!.uniform1f(dragonPitchLocation, dragonPitch);
   gl!.uniform1f(dragonBankLocation, dragonBank);
+  gl!.uniform1f(dragonSpeedLocation, dragonSpeed);
   gl!.viewport(0, 0, canvas.width, canvas.height);
   gl!.clearColor(.55, .73, .81, 1);
   gl!.clear(gl!.COLOR_BUFFER_BIT | gl!.DEPTH_BUFFER_BIT);
@@ -940,15 +951,15 @@ function frame(time: number): void {
   gl!.uniform1f(dragonModeLocation, 1);
   gl!.uniform1f(dragonWingsLocation, 0);
   gl!.bindVertexArray(dragonBodyMesh.vao);
-  gl!.uniform3f(tintLocation, .12, .30, .22);
+  gl!.uniform3f(tintLocation, .075, .31, .20);
   gl!.drawElements(gl!.TRIANGLES, dragonBodyMesh.count, gl!.UNSIGNED_INT, 0);
   gl!.bindVertexArray(dragonWingMesh.vao);
   gl!.uniform1f(dragonWingsLocation, 1);
-  gl!.uniform3f(tintLocation, .30, .12, .16);
+  gl!.uniform3f(tintLocation, .29, .075, .12);
   gl!.drawElements(gl!.TRIANGLES, dragonWingMesh.count, gl!.UNSIGNED_INT, 0);
   gl!.bindVertexArray(dragonDetailMesh.vao);
   gl!.uniform1f(dragonWingsLocation, 0);
-  gl!.uniform3f(tintLocation, .055, .16, .12);
+  gl!.uniform3f(tintLocation, .035, .12, .085);
   gl!.drawElements(gl!.TRIANGLES, dragonDetailMesh.count, gl!.UNSIGNED_INT, 0);
   gl!.bindVertexArray(dragonHornMesh.vao);
   gl!.uniform1f(dragonWingsLocation, 0);
