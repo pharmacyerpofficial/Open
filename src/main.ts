@@ -42,14 +42,17 @@ void main() {
       float flap = wingPower * mix(0.42, 0.88, speedBlend);
       // Flap around the shoulder's X axis: lift and fold the membrane through
       // Y/Z, like a real wing stroke, rather than twisting it flat in its own plane.
+      float angle = -side * flap;
       float wingY = p.y - 0.28;
       float wingZ = p.z + 0.08;
-      float angle = flap;
       p.y = 0.28 + wingY * cos(angle) - wingZ * sin(angle);
       p.z = -0.08 + wingY * sin(angle) + wingZ * cos(angle);
-      float outer = smoothstep(1.0, 3.65, abs(p.x));
-      p.y += outer * sin(uTime * wingRate + 1.05) * 0.13;
-      p.z += outer * cos(uTime * wingRate + 0.55) * 0.12;
+      n = vec3(n.x,n.y*cos(angle)-n.z*sin(angle),n.y*sin(angle)+n.z*cos(angle));
+      float outer = smoothstep(0.85,3.75,abs(p.x));
+      float flex = outer*sin(uTime*wingRate+1.05)*0.18;
+      p.y += flex;
+      p.z += outer*cos(uTime*wingRate+0.55)*0.16;
+      n = normalize(n+vec3(0.0,-flex*0.22,outer*0.08));
     } else {
       // A living spine-to-tail wave, plus a small breathing motion in the chest.
       float tail = max(0.0, p.z - 0.48);
@@ -382,16 +385,29 @@ function buildDragonBodyLoft(): MeshData {
 }
 
 // Subdivided, gently cambered wing membrane with continuous vertex normals.
+function addWingFinger(mesh:MeshData,points:Vec3[],radius:number):void{
+  const sides=8,base=mesh.positions.length/3;
+  for(let j=0;j<points.length;j++){
+    const p=points[j],prev=points[Math.max(0,j-1)],next=points[Math.min(points.length-1,j+1)];
+    let tx=next[0]-prev[0],ty=next[1]-prev[1],tz=next[2]-prev[2],tl=Math.hypot(tx,ty,tz)||1;
+    tx/=tl;ty/=tl;tz/=tl;
+    let ax=-tz,az=tx,al=Math.hypot(ax,az)||1;ax/=al;az/=al;
+    const bx=ty*az,by=tz*ax-tx*az,bz=-ty*ax;
+    const taper=radius*(1-.72*j/(points.length-1));
+    for(let k=0;k<=sides;k++){const a=k/sides*Math.PI*2,c=Math.cos(a),sn=Math.sin(a),nx=ax*c+bx*sn,ny=by*sn,nz=az*c+bz*sn;mesh.positions.push(p[0]+nx*taper,p[1]+ny*taper,p[2]+nz*taper);mesh.normals.push(nx,ny,nz);}
+  }
+  for(let j=0;j<points.length-1;j++)for(let k=0;k<sides;k++){const a=base+j*(sides+1)+k,b=a+sides+1;mesh.indices.push(a,b,a+1,a+1,b,b+1);}
+}
 function addDragonWingSurface(mesh: MeshData, side: number): void {
-  const rows=28,cols=12,base=mesh.positions.length/3;
-  const root:Vec3=[side*.50,.28,-.08],tip:Vec3=[side*3.72,1.42,.04];
-  const inner:Vec3=[side*.76,-.14,.30],outer:Vec3=[side*3.35,-.62,.42];
+  const rows=36,cols=18,base=mesh.positions.length/3;
+  const root:Vec3=[side*.50,.28,-.08],tip:Vec3=[side*3.88,1.38,.04];
+  const inner:Vec3=[side*.78,-.20,.34],outer:Vec3=[side*3.48,-.76,.56];
   const point=(u:number,v:number):Vec3=>{
     const lx=root[0]+(tip[0]-root[0])*u,ly=root[1]+(tip[1]-root[1])*u,lz=root[2]+(tip[2]-root[2])*u;
-    const tx=inner[0]+(outer[0]-inner[0])*u,ty=inner[1]+(outer[1]-inner[1])*u,tz=inner[2]+(outer[2]-inner[2])*u;
-    const chord=Math.pow(Math.sin(Math.PI*u),.45);
-    return [lx+(tx-lx)*v,ly+(ty-ly)*v+Math.sin(Math.PI*v)*chord*.12,
-      lz+(tz-lz)*v+Math.sin(Math.PI*v)*chord*.20+Math.sin(Math.PI*u)*.08];
+    const scallop=Math.pow(Math.max(0,Math.sin(u*Math.PI*5)),1.7)*.16;
+    const tx=inner[0]+(outer[0]-inner[0])*u,ty=inner[1]+(outer[1]-inner[1])*u-scallop,tz=inner[2]+(outer[2]-inner[2])*u;
+    const chord=Math.pow(Math.sin(Math.PI*u),.34);
+    return [lx+(tx-lx)*v,ly+(ty-ly)*v+Math.sin(Math.PI*v)*chord*.18,lz+(tz-lz)*v+Math.sin(Math.PI*v)*chord*.26+Math.sin(Math.PI*u)*.12];
   };
   for(let r=0;r<=rows;r++)for(let c=0;c<=cols;c++){
     const u=r/rows,v=c/cols,p=point(u,v),pu=point(Math.min(1,u+.002),v),pv=point(u,Math.min(1,v+.002));
@@ -471,12 +487,10 @@ function buildDragon(): { body: MeshData; wings: MeshData; wingRibs: MeshData; h
     const midA:Vec3=[side*1.92,.62,-.13], midB:Vec3=[side*3.08,.88,.02];
     const midC:Vec3=[side*3.55,.22,.30], midD:Vec3=[side*2.48,-.42,.48];
     addDragonWingSurface(wings,side);
-    // Raised tapered finger bones sit on top of the membrane and flap with it.
-    addDragonSpike(wingRibs,root,shoulder,.075);
-    addDragonSpike(wingRibs,root,wrist,.062);
-    addDragonSpike(wingRibs,root,tip,.052);
-    addDragonSpike(wingRibs,root,outer,.045);
-    addDragonSpike(wingRibs,root,rear,.055);
+    const wrist:Vec3=[side*1.72,.55,-.10];
+    const ends:Vec3[]=[[side*2.48,.94,-.04],[side*3.12,1.20,0],[side*3.88,1.38,.04],[side*3.72,.18,.34],[side*3.48,-.76,.56]];
+    for(let f=0;f<ends.length;f++){const end=ends[f],mid:Vec3=[side*(2.05+f*.25),.40+(end[1]-.40)*.58,end[2]*.48];addWingFinger(wingRibs,[root,wrist,mid,end],.075-f*.006);}
+    addWingFinger(wingRibs,[root,[side*.94,.24,.08],[side*1.25,-.05,.22],inner],.065);
   }
   return {body,wings,wingRibs,horns,details,eyes};
 }
