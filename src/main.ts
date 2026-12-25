@@ -650,7 +650,7 @@ dragonButtons.forEach(button => {
   button.addEventListener("pointercancel", release);
   button.addEventListener("lostpointercapture", release);
 });
-// Analog left flight stick: horizontal steers, vertical controls throttle/reverse.
+// Analog left flight stick: horizontal steers, vertical pitches the dragon nose.
 const stickBase = document.querySelector<HTMLElement>("#flight-stick");
 const stickKnob = document.querySelector<HTMLElement>("#flight-stick-knob");
 let stickPointer: number | null = null;
@@ -714,43 +714,49 @@ gl.uniform1f(flatLocation, 0);
 let previous = 0;
 function frame(time: number): void {
   const dt = Math.min((time - previous) / 1000, .04); previous = time;
-  const throttle = Math.max(-1, Math.min(1,
-    flightStickY + Number(keys.has("dragonForward") || keys.has("i") || keys.has("w")) -
-    Number(keys.has("dragonBack") || keys.has("k") || keys.has("s"))));
+  const throttleInput = Number(keys.has("dragonAccelerate") || keys.has("i") || keys.has("w") || keys.has("arrowup")) -
+    Number(keys.has("dragonBrake") || keys.has("k") || keys.has("s") || keys.has("arrowdown"));
   const steer = Math.max(-1, Math.min(1,
     flightStickX + Number(keys.has("dragonRight") || keys.has("l") || keys.has("d")) -
     Number(keys.has("dragonLeft") || keys.has("j") || keys.has("a"))));
-  const dragonLift = Number(keys.has("dragonUp") || keys.has("r") || keys.has(" ")) -
-    Number(keys.has("dragonDown") || keys.has("f") || keys.has("shift"));
-  const boosting = keys.has("dragonBoost") || keys.has(" ") && (keys.has("w") || keys.has("arrowup"));
-  const maxSpeed = boosting ? 30 : 19;
-  const targetSpeed = throttle >= 0 ? throttle * maxSpeed : throttle * 7;
-  dragonSpeed += (targetSpeed - dragonSpeed) * (1 - Math.exp(-dt * (throttle === 0 ? 1.7 : 2.8)));
-  // Steering authority grows with speed, like a vehicle; reversing steers the opposite way.
-  const speedFactor = .28 + Math.min(1, Math.abs(dragonSpeed) / 12) * .9;
-  dragonYaw += steer * speedFactor * dt * (dragonSpeed < -0.1 ? -1 : 1) * 1.75;
+  const pitchInput = Math.max(-1, Math.min(1,
+    flightStickY + Number(keys.has("r")) - Number(keys.has("f"))));
+  const boosting = keys.has("dragonBoost") || keys.has(" ");
+  const maxSpeed = boosting ? 34 : 22;
+  const targetSpeed = throttleInput > 0 ? maxSpeed : throttleInput < 0 ? -5 : 0;
+  dragonSpeed += (targetSpeed - dragonSpeed) * (1 - Math.exp(-dt * (throttleInput === 0 ? 0.72 : 1.65)));
+  // Vehicle-like yaw: responsive at low speed, stronger turning as momentum builds.
+  const speedFactor = .32 + Math.min(1, Math.abs(dragonSpeed) / 15) * .82;
+  dragonYaw += steer * speedFactor * dt * (dragonSpeed < -0.1 ? -1 : 1) * 1.55;
   const forwardX = Math.sin(dragonYaw), forwardZ = -Math.cos(dragonYaw);
   dragonPosition[0] += forwardX * dragonSpeed * dt;
   dragonPosition[2] += forwardZ * dragonSpeed * dt;
-  // Lift controls vertical flight; forward speed also provides gentle natural lift.
-  const desiredPitch = Math.max(-.48, Math.min(.48, dragonLift * .42 - throttle * .12));
-  dragonPitch += (desiredPitch - dragonPitch) * (1 - Math.exp(-dt * 3.2));
-  dragonBank += ((-steer * Math.min(0.72, Math.abs(dragonSpeed) / 18) * .72) - dragonBank) * (1 - Math.exp(-dt * 4.5));
-  dragonPosition[1] += (dragonLift * 8 + Math.max(0, dragonSpeed) * Math.sin(dragonPitch) * 2.2) * dt;
-  dragonPosition[1] = Math.max(heightAt(dragonPosition[0], dragonPosition[2]) + 3.5, Math.min(70, dragonPosition[1]));
+  // Pitch controls the nose; momentum turns that pitch into climb or dive.
+  const desiredPitch = pitchInput * .62;
+  dragonPitch += (desiredPitch - dragonPitch) * (1 - Math.exp(-dt * 2.7));
+  dragonBank += ((-steer * Math.min(0.82, Math.abs(dragonSpeed) / 17) * .78) - dragonBank) * (1 - Math.exp(-dt * 3.8));
+  const climbRate = dragonSpeed * Math.sin(dragonPitch) * 1.05 - 0.55;
+  dragonPosition[1] += climbRate * dt;
+  const groundClearance = heightAt(dragonPosition[0], dragonPosition[2]) + 3.8;
+  if (dragonPosition[1] < groundClearance) {
+    dragonPosition[1] = groundClearance;
+    dragonPitch = Math.max(0, dragonPitch);
+    if (dragonSpeed < 0) dragonSpeed = 0;
+  }
+  dragonPosition[1] = Math.min(95, dragonPosition[1]);
   const forward = Number(keys.has("w") || keys.has("arrowup") || keys.has("forward")) - Number(keys.has("s") || keys.has("arrowdown") || keys.has("back"));
   const side = Number(keys.has("d") || keys.has("arrowright") || keys.has("right")) - Number(keys.has("a") || keys.has("arrowleft") || keys.has("left"));
   camera[0] += (Math.sin(yaw) * forward + Math.cos(yaw) * side) * dt * 18;
   camera[2] += (-Math.cos(yaw) * forward + Math.sin(yaw) * side) * dt * 18;
   camera[1] += (Number(keys.has(" ")) - Number(keys.has("shift"))) * dt * 12;
   if (followDragon) {
-    const desired: Vec3 = [dragonPosition[0] - Math.sin(dragonYaw) * 13, dragonPosition[1] + 6.5, dragonPosition[2] + Math.cos(dragonYaw) * 13];
-    const blend = 1 - Math.exp(-dt * 4.5);
+    const desired: Vec3 = [dragonPosition[0] - Math.sin(dragonYaw) * 17, dragonPosition[1] + 7.5, dragonPosition[2] + Math.cos(dragonYaw) * 17];
+    const blend = 1 - Math.exp(-dt * 2.8);
     camera[0] += (desired[0] - camera[0]) * blend;
     camera[1] += (desired[1] - camera[1]) * blend;
     camera[2] += (desired[2] - camera[2]) * blend;
     yaw += Math.atan2(Math.sin(dragonYaw - yaw), Math.cos(dragonYaw - yaw)) * blend;
-    pitch += (-0.20 - pitch) * blend;
+    pitch += (-0.16 - pitch) * blend;
   }
   const target: Vec3 = followDragon
     ? [dragonPosition[0], dragonPosition[1] + 1.2, dragonPosition[2]]
