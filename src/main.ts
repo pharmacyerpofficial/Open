@@ -487,7 +487,7 @@ function buildDragon(): { body: MeshData; wings: MeshData; wingRibs: MeshData; h
     const midA:Vec3=[side*1.92,.62,-.13], midB:Vec3=[side*3.08,.88,.02];
     const midC:Vec3=[side*3.55,.22,.30], midD:Vec3=[side*2.48,-.42,.48];
     addDragonWingSurface(wings,side);
-    const wrist:Vec3=[side*1.72,.55,-.10];
+    // Reuse the wrist anchor declared above for the wing finger joints.
     const ends:Vec3[]=[[side*2.48,.94,-.04],[side*3.12,1.20,0],[side*3.88,1.38,.04],[side*3.72,.18,.34],[side*3.48,-.76,.56]];
     for(let f=0;f<ends.length;f++){const end=ends[f],mid:Vec3=[side*(2.05+f*.25),.40+(end[1]-.40)*.58,end[2]*.48];addWingFinger(wingRibs,[root,wrist,mid,end],.075-f*.006);}
     addWingFinger(wingRibs,[root,[side*.94,.24,.08],[side*1.25,-.05,.22],inner],.065);
