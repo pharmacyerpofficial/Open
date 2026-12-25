@@ -696,7 +696,7 @@ let dragonSpeed = 0;
 let dragonPitch = 0;
 let dragonBank = 0;
 let flightStickX = 0, flightStickY = 0;
-let followDragon = false;
+let followDragon = true;
 const followButton = document.querySelector<HTMLButtonElement>("#follow-toggle");
 followButton?.addEventListener("click", () => {
   followDragon = !followDragon;
