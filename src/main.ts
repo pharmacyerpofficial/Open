@@ -656,6 +656,12 @@ document.addEventListener("mousemove", e => {
   pitch = Math.max(-.62, Math.min(.58, pitch - dy * .0023));
   lastX = e.clientX; lastY = e.clientY;
 });
+canvas.addEventListener("pointermove", e => {
+  if (e.pointerType !== "touch" || !dragging) return;
+  yaw -= (e.clientX - lastX) * .0027;
+  pitch = Math.max(-.62, Math.min(.58, pitch - (e.clientY - lastY) * .0023));
+  lastX = e.clientX; lastY = e.clientY;
+});
 document.addEventListener("pointerlockchange", () => { dragging = false; });
 const touchButtons = document.querySelectorAll<HTMLButtonElement>("[data-move]");
 touchButtons.forEach(button => {
