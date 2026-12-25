@@ -641,6 +641,34 @@ dragonButtons.forEach(button => {
   button.addEventListener("pointercancel", release);
   button.addEventListener("lostpointercapture", release);
 });
+// Analog left flight stick: horizontal steers, vertical controls throttle/reverse.
+const stickBase = document.querySelector<HTMLElement>("#flight-stick");
+const stickKnob = document.querySelector<HTMLElement>("#flight-stick-knob");
+let stickPointer: number | null = null;
+function updateFlightStick(e: PointerEvent): void {
+  if (!stickBase || !stickKnob) return;
+  const rect = stickBase.getBoundingClientRect();
+  const radius = rect.width * .34;
+  const dx = e.clientX - (rect.left + rect.width / 2);
+  const dy = e.clientY - (rect.top + rect.height / 2);
+  const length = Math.hypot(dx,dy) || 1;
+  const scale = Math.min(1, radius / length);
+  flightStickX = dx * scale / radius;
+  flightStickY = -dy * scale / radius;
+  stickKnob.style.transform = `translate(${dx*scale}px, ${dy*scale}px)`;
+}
+stickBase?.addEventListener("pointerdown", e => {
+  e.preventDefault(); stickPointer = e.pointerId; stickBase.setPointerCapture(e.pointerId); updateFlightStick(e);
+});
+stickBase?.addEventListener("pointermove", e => { if (e.pointerId === stickPointer) updateFlightStick(e); });
+const releaseStick = (e: PointerEvent) => {
+  if (e.pointerId !== stickPointer) return;
+  stickPointer = null; flightStickX = 0; flightStickY = 0;
+  if (stickKnob) stickKnob.style.transform = "translate(0, 0)";
+};
+stickBase?.addEventListener("pointerup", releaseStick);
+stickBase?.addEventListener("pointercancel", releaseStick);
+stickBase?.addEventListener("lostpointercapture", releaseStick);
 const vpLocation = gl.getUniformLocation(program, "uViewProjection");
 const sunLocation = gl.getUniformLocation(program, "uSun");
 const tintLocation = gl.getUniformLocation(program, "uTint");
@@ -653,6 +681,10 @@ const dragonModeLocation = gl.getUniformLocation(program, "uDragonMode");
 const dragonWingsLocation = gl.getUniformLocation(program, "uDragonWings");
 let dragonPosition: Vec3 = [0, heightAt(0, 34) + 9, 34];
 let dragonYaw = 0;
+let dragonSpeed = 0;
+let dragonPitch = 0;
+let dragonBank = 0;
+let flightStickX = 0, flightStickY = 0;
 let followDragon = false;
 const followButton = document.querySelector<HTMLButtonElement>("#follow-toggle");
 followButton?.addEventListener("click", () => {
@@ -671,13 +703,29 @@ gl.uniform1f(flatLocation, 0);
 let previous = 0;
 function frame(time: number): void {
   const dt = Math.min((time - previous) / 1000, .04); previous = time;
-  const dragonForward = Number(keys.has("dragonForward") || keys.has("i")) - Number(keys.has("dragonBack") || keys.has("k"));
-  const dragonTurn = Number(keys.has("dragonRight") || keys.has("l")) - Number(keys.has("dragonLeft") || keys.has("j"));
-  const dragonLift = Number(keys.has("dragonUp") || keys.has("r")) - Number(keys.has("dragonDown") || keys.has("f"));
-  dragonYaw += dragonTurn * dt * 1.8;
-  dragonPosition[0] += Math.sin(dragonYaw) * dragonForward * dt * 13;
-  dragonPosition[2] -= Math.cos(dragonYaw) * dragonForward * dt * 13;
-  dragonPosition[1] += dragonLift * dt * 9;
+  const throttle = Math.max(-1, Math.min(1,
+    flightStickY + Number(keys.has("dragonForward") || keys.has("i") || keys.has("w")) -
+    Number(keys.has("dragonBack") || keys.has("k") || keys.has("s"))));
+  const steer = Math.max(-1, Math.min(1,
+    flightStickX + Number(keys.has("dragonRight") || keys.has("l") || keys.has("d")) -
+    Number(keys.has("dragonLeft") || keys.has("j") || keys.has("a"))));
+  const dragonLift = Number(keys.has("dragonUp") || keys.has("r") || keys.has(" ")) -
+    Number(keys.has("dragonDown") || keys.has("f") || keys.has("shift"));
+  const boosting = keys.has("dragonBoost") || keys.has(" ") && (keys.has("w") || keys.has("arrowup"));
+  const maxSpeed = boosting ? 30 : 19;
+  const targetSpeed = throttle >= 0 ? throttle * maxSpeed : throttle * 7;
+  dragonSpeed += (targetSpeed - dragonSpeed) * (1 - Math.exp(-dt * (throttle === 0 ? 1.7 : 2.8)));
+  // Steering authority grows with speed, like a vehicle; reversing steers the opposite way.
+  const speedFactor = .28 + Math.min(1, Math.abs(dragonSpeed) / 12) * .9;
+  dragonYaw += steer * speedFactor * dt * (dragonSpeed < -0.1 ? -1 : 1) * 1.75;
+  const forwardX = Math.sin(dragonYaw), forwardZ = -Math.cos(dragonYaw);
+  dragonPosition[0] += forwardX * dragonSpeed * dt;
+  dragonPosition[2] += forwardZ * dragonSpeed * dt;
+  // Lift controls vertical flight; forward speed also provides gentle natural lift.
+  const desiredPitch = Math.max(-.48, Math.min(.48, dragonLift * .42 - throttle * .12));
+  dragonPitch += (desiredPitch - dragonPitch) * (1 - Math.exp(-dt * 3.2));
+  dragonBank += ((-steer * Math.min(0.72, Math.abs(dragonSpeed) / 18) * .72) - dragonBank) * (1 - Math.exp(-dt * 4.5));
+  dragonPosition[1] += (dragonLift * 8 + Math.max(0, dragonSpeed) * Math.sin(dragonPitch) * 2.2) * dt;
   dragonPosition[1] = Math.max(heightAt(dragonPosition[0], dragonPosition[2]) + 3.5, Math.min(70, dragonPosition[1]));
   const forward = Number(keys.has("w") || keys.has("arrowup") || keys.has("forward")) - Number(keys.has("s") || keys.has("arrowdown") || keys.has("back"));
   const side = Number(keys.has("d") || keys.has("arrowright") || keys.has("right")) - Number(keys.has("a") || keys.has("arrowleft") || keys.has("left"));
@@ -776,5 +824,5 @@ function resize(): void {
 }
 window.addEventListener("resize", resize);
 resize();
-statusEl.textContent = `Flying dragon · touch controls / IJKL + R/F · 3D mountains · pine forest (${forestData.count} trees) · rocky slopes · ${villageData.settlements} villages / ${villageData.houses} houses · terrace farms · footpaths · road bridge · waterfall · river · WebGL 2`;
+statusEl.textContent = `Dragon flight · WASD / joystick · R/F climb · boost · 3D mountains · pine forest (${forestData.count} trees) · rocky slopes · ${villageData.settlements} villages / ${villageData.houses} houses · terrace farms · footpaths · road bridge · waterfall · river · WebGL 2`;
 requestAnimationFrame(frame);
