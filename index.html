@@ -16,21 +16,21 @@
         <div class="help" id="help">Drag to look · WASD to move</div>
       </section>
       <div class="crosshair" aria-hidden="true"></div>
-      <div id="flight-stick" class="flight-stick" aria-label="Dragon steering and throttle joystick">
+      <div id="flight-stick" class="flight-stick" aria-label="Dragon steering and pitch joystick">
         <div class="stick-ring"></div>
         <div id="flight-stick-knob" class="stick-knob"></div>
-        <div class="stick-caption">STEER / THROTTLE</div>
+        <div class="stick-caption">STEER / PITCH</div>
       </div>
       <div class="dragon-controls" aria-label="Dragon flight actions">
         <div class="dragon-label">DRAGON FLIGHT</div>
         <button id="follow-toggle" type="button" aria-label="Toggle dragon follow camera">FOLLOW ON</button>
         <div class="dragon-row">
-          <button data-dragon="dragonUp" aria-label="Climb">UP</button>
-          <button data-dragon="dragonDown" aria-label="Dive">DOWN</button>
+          <button data-dragon="dragonAccelerate" aria-label="Accelerate">GAS</button>
+          <button data-dragon="dragonBrake" aria-label="Brake and reverse">BRAKE</button>
         </div>
         <button data-dragon="dragonBoost" aria-label="Boost speed" class="boost-button">BOOST</button>
       </div>
-      <div class="look-hint">Drag to look · Left stick steers / throttle · Right buttons climb, dive and boost</div>
+      <div class="look-hint">Left stick: steer / pitch · GAS to accelerate · BRAKE to slow · BOOST for max speed</div>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
