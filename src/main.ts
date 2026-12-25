@@ -693,6 +693,7 @@ const dragonWingsLocation = gl.getUniformLocation(program, "uDragonWings");
 let dragonPosition: Vec3 = [0, heightAt(0, 34) + 9, 34];
 let dragonYaw = 0;
 let dragonSpeed = 0;
+let dragonVerticalSpeed = 0;
 let dragonPitch = 0;
 let dragonBank = 0;
 let flightStickX = 0, flightStickY = 0;
@@ -724,27 +725,38 @@ function frame(time: number): void {
     flightStickY + Number(keys.has("r")) - Number(keys.has("f"))));
   const boosting = keys.has("dragonBoost") || keys.has(" ");
   const maxSpeed = boosting ? 34 : 22;
-  const targetSpeed = throttleInput > 0 ? maxSpeed : throttleInput < 0 ? -5 : 0;
-  dragonSpeed += (targetSpeed - dragonSpeed) * (1 - Math.exp(-dt * (throttleInput === 0 ? 0.72 : 1.65)));
-  // Vehicle-like yaw: responsive at low speed, stronger turning as momentum builds.
-  const speedFactor = .32 + Math.min(1, Math.abs(dragonSpeed) / 15) * .82;
-  dragonYaw += steer * speedFactor * dt * (dragonSpeed < -0.1 ? -1 : 1) * 1.55;
-  const forwardX = Math.sin(dragonYaw), forwardZ = -Math.cos(dragonYaw);
+  const targetSpeed = throttleInput > 0 ? maxSpeed : 0;
+  const acceleration = throttleInput < 0 ? 4.8 : throttleInput > 0 ? 1.35 : 0.34;
+  dragonSpeed += (targetSpeed - dragonSpeed) * (1 - Math.exp(-dt * acceleration));
+  // Flight model: the dragon travels along the direction its nose is pointing.
+  // Braking slows it smoothly; releasing the controls preserves some glide momentum.
+  const speedFactor = .28 + Math.min(1, dragonSpeed / 18) * .92;
+  dragonYaw += steer * speedFactor * dt * 1.35;
+  const desiredPitch = pitchInput * .68;
+  dragonPitch += (desiredPitch - dragonPitch) * (1 - Math.exp(-dt * 2.15));
+  dragonBank += ((-steer * Math.min(0.9, dragonSpeed / 16) * .82) - dragonBank) * (1 - Math.exp(-dt * 3.1));
+
+  const forwardX = Math.sin(dragonYaw) * Math.cos(dragonPitch);
+  const forwardY = Math.sin(dragonPitch);
+  const forwardZ = -Math.cos(dragonYaw) * Math.cos(dragonPitch);
   dragonPosition[0] += forwardX * dragonSpeed * dt;
   dragonPosition[2] += forwardZ * dragonSpeed * dt;
-  // Pitch controls the nose; momentum turns that pitch into climb or dive.
-  const desiredPitch = pitchInput * .62;
-  dragonPitch += (desiredPitch - dragonPitch) * (1 - Math.exp(-dt * 2.7));
-  dragonBank += ((-steer * Math.min(0.82, Math.abs(dragonSpeed) / 17) * .78) - dragonBank) * (1 - Math.exp(-dt * 3.8));
-  const climbRate = dragonSpeed * Math.sin(dragonPitch) * 1.05 - 0.55;
-  dragonPosition[1] += climbRate * dt;
+
+  // Airspeed creates lift; pitch redirects forward momentum into climbing or diving.
+  // At low speed the dragon gradually loses altitude instead of hovering unnaturally.
+  const lift = Math.max(0, dragonSpeed - 3) * 0.19;
+  dragonVerticalSpeed += (forwardY * dragonSpeed + lift - 3.25 - dragonVerticalSpeed * 0.22) * dt;
+  dragonPosition[1] += dragonVerticalSpeed * dt;
+
   const groundClearance = heightAt(dragonPosition[0], dragonPosition[2]) + 3.8;
   if (dragonPosition[1] < groundClearance) {
     dragonPosition[1] = groundClearance;
-    dragonPitch = Math.max(0, dragonPitch);
-    if (dragonSpeed < 0) dragonSpeed = 0;
+    dragonVerticalSpeed = Math.max(0, dragonVerticalSpeed);
   }
-  dragonPosition[1] = Math.min(95, dragonPosition[1]);
+  if (dragonPosition[1] > 105) {
+    dragonPosition[1] = 105;
+    dragonVerticalSpeed = Math.min(0, dragonVerticalSpeed);
+  }
   if (flightReadout) flightReadout.textContent = `SPEED ${Math.round(Math.abs(dragonSpeed) * 3.6)} · ALT ${Math.round(dragonPosition[1])} m`;
   const forward = Number(keys.has("w") || keys.has("arrowup") || keys.has("forward")) - Number(keys.has("s") || keys.has("arrowdown") || keys.has("back"));
   const side = Number(keys.has("d") || keys.has("arrowright") || keys.has("right")) - Number(keys.has("a") || keys.has("arrowleft") || keys.has("left"));
