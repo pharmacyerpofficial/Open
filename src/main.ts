@@ -167,15 +167,17 @@ void main() {
   color = mix(color, vec3(0.43, 0.76, 0.91), waterMask * (0.10 + ripple * 0.19));
   color += vec3(0.48, 0.68, 0.72) * waterMask * glint * 0.20;
   if (vDragon > 0.5) {
-    float scaleNoise = noise3(vPosition * 5.8);
-    float broadScale = noise3(vPosition * 1.7);
-    float scalePattern = smoothstep(0.38, 0.72, scaleNoise);
-    vec3 dragonBase = uTint * (0.76 + broadScale * 0.18 + scalePattern * 0.13);
-    float dragonDiffuse = 0.42 + max(dot(n, sunDir), 0.0) * 0.78;
+    // Restrained organic scale variation and soft skin response, avoiding
+    // the high-contrast faceted/plastic look.
+    float scaleNoise = noise3(vPosition * 7.2);
+    float broadScale = noise3(vPosition * 1.25);
+    float scalePattern = smoothstep(0.34, 0.78, scaleNoise);
+    vec3 dragonBase = uTint * (0.88 + broadScale * 0.10 + scalePattern * 0.035);
+    float dragonDiffuse = 0.58 + max(dot(n, sunDir), 0.0) * 0.62;
     vec3 dragonView = normalize(uCameraPosition - vPosition);
-    float dragonRim = pow(1.0 - max(dot(n, dragonView), 0.0), 2.4);
-    float dragonSpec = pow(max(dot(n, normalize(sunDir + dragonView)), 0.0), 36.0) * 0.32;
-    color = dragonBase * dragonDiffuse + vec3(0.20,0.42,0.28) * dragonRim * 0.34 + vec3(1.0,0.78,0.42) * dragonSpec;
+    float dragonRim = pow(1.0 - max(dot(n, dragonView), 0.0), 2.8);
+    float dragonSpec = pow(max(dot(n, normalize(sunDir + dragonView)), 0.0), 48.0) * 0.13;
+    color = dragonBase * dragonDiffuse + vec3(0.20,0.42,0.28) * dragonRim * 0.24 + vec3(1.0,0.83,0.62) * dragonSpec;
   }
   outColor = vec4(color, 1.0);
 }`;
@@ -303,6 +305,27 @@ function addEllipsoid(mesh: MeshData, center: Vec3, radii: Vec3, segments = 10, 
     }
   }
 }
+// Smooth indexed ellipsoids for the dragon. Analytic normals remove the
+// hard triangular facets that made its skin look like molded plastic bricks.
+function addSmoothDragonEllipsoid(mesh: MeshData, center: Vec3, radii: Vec3, segments = 28, rings = 18): void {
+  const base = mesh.positions.length / 3;
+  for (let r = 0; r <= rings; r++) {
+    const phi = -Math.PI / 2 + Math.PI * r / rings;
+    const cp = Math.cos(phi), sp = Math.sin(phi);
+    for (let i = 0; i <= segments; i++) {
+      const theta = i / segments * Math.PI * 2;
+      const ct = Math.cos(theta), st = Math.sin(theta);
+      const nx = cp * ct, ny = sp, nz = cp * st;
+      mesh.positions.push(center[0] + nx * radii[0], center[1] + ny * radii[1], center[2] + nz * radii[2]);
+      const normalLength = Math.hypot(nx / radii[0], ny / radii[1], nz / radii[2]) || 1;
+      mesh.normals.push(nx / radii[0] / normalLength, ny / radii[1] / normalLength, nz / radii[2] / normalLength);
+    }
+  }
+  for (let r = 0; r < rings; r++) for (let i = 0; i < segments; i++) {
+    const a = base + r * (segments + 1) + i, b = a + segments + 1;
+    mesh.indices.push(a, b, a + 1, a + 1, b, b + 1);
+  }
+}
 function addDragonSpike(mesh: MeshData, base: Vec3, tip: Vec3, radius: number): void {
   const sides = 5;
   for (let i=0;i<sides;i++) {
@@ -316,24 +339,24 @@ function buildDragon(): { body: MeshData; wings: MeshData; wingRibs: MeshData; h
   const body=emptyMesh(), wings=emptyMesh(), wingRibs=emptyMesh(), horns=emptyMesh(), details=emptyMesh(), eyes=emptyMesh();
 
   // Muscular torso, deep chest, tapered abdomen and raised shoulder mass.
-  addEllipsoid(body,[0,0,0],[.82,.72,1.52],18,12);
-  addEllipsoid(body,[0,-.24,-.28],[.68,.48,.92],14,9);
-  addEllipsoid(body,[0,.24,-.88],[.57,.58,.72],18,12);
-  addEllipsoid(body,[0,-.02,-.72],[.66,.39,.72],16,10);
-  addEllipsoid(body,[0,.30,-1.63],[.38,.40,.54],16,10);
+  addSmoothDragonEllipsoid(body,[0,0,0],[.82,.72,1.52],18,12);
+  addSmoothDragonEllipsoid(body,[0,-.24,-.28],[.68,.48,.92],14,9);
+  addSmoothDragonEllipsoid(body,[0,.24,-.88],[.57,.58,.72],18,12);
+  addSmoothDragonEllipsoid(body,[0,-.02,-.72],[.66,.39,.72],16,10);
+  addSmoothDragonEllipsoid(body,[0,.30,-1.63],[.38,.40,.54],16,10);
   // Curved neck and a broad, unmistakable dragon head facing local -Z.
-  addEllipsoid(body,[0,.22,-1.42],[.43,.46,.70],14,9);
-  addEllipsoid(body,[0,.34,-1.94],[.56,.43,.57],16,10);
-  addEllipsoid(body,[0,.16,-2.30],[.43,.23,.48],14,8);
-  addEllipsoid(body,[0,-.02,-2.18],[.42,.15,.38],12,7);
+  addSmoothDragonEllipsoid(body,[0,.22,-1.42],[.43,.46,.70],14,9);
+  addSmoothDragonEllipsoid(body,[0,.34,-1.94],[.56,.43,.57],16,10);
+  addSmoothDragonEllipsoid(body,[0,.16,-2.30],[.43,.23,.48],14,8);
+  addSmoothDragonEllipsoid(body,[0,-.02,-2.18],[.42,.15,.38],12,7);
 
   // Jaw ridge, cheek plates, brows, nostrils and expressive amber eyes.
   for (const side of [-1,1]) {
-    addEllipsoid(details,[side*.37,.13,-2.08],[.19,.22,.30],10,7);
-    addEllipsoid(details,[side*.37,.48,-2.19],[.23,.105,.16],10,6);
-    addEllipsoid(eyes,[side*.405,.38,-2.31],[.105,.115,.085],12,8);
-    addEllipsoid(details,[side*.405,.38,-2.385],[.043,.052,.035],8,6);
-    addEllipsoid(details,[side*.22,.22,-2.64],[.055,.04,.045],8,5);
+    addSmoothDragonEllipsoid(details,[side*.37,.13,-2.08],[.19,.22,.30],10,7);
+    addSmoothDragonEllipsoid(details,[side*.37,.48,-2.19],[.23,.105,.16],10,6);
+    addSmoothDragonEllipsoid(eyes,[side*.405,.38,-2.31],[.105,.115,.085],12,8);
+    addSmoothDragonEllipsoid(details,[side*.405,.38,-2.385],[.043,.052,.035],8,6);
+    addSmoothDragonEllipsoid(details,[side*.22,.22,-2.64],[.055,.04,.045],8,5);
     // Two swept-back crown horns.
     addDragonSpike(horns,[side*.30,.61,-2.05],[side*.57,1.12,-2.48],.16);
     addDragonSpike(horns,[side*.43,.52,-1.88],[side*.70,.82,-2.20],.105);
@@ -341,9 +364,9 @@ function buildDragon(): { body: MeshData; wings: MeshData; wingRibs: MeshData; h
 
   // Four articulated-looking limbs with broad paws and hooked claws.
   for (const side of [-1,1]) for (const z of [-.92,.78]) {
-    addEllipsoid(body,[side*.60,-.48,z],[.28,.43,.32],11,7);
-    addEllipsoid(body,[side*.66,-.82,z-.10],[.25,.22,.34],10,7);
-    addEllipsoid(details,[side*.66,-.94,z-.20],[.22,.105,.29],9,6);
+    addSmoothDragonEllipsoid(body,[side*.60,-.48,z],[.28,.43,.32],11,7);
+    addSmoothDragonEllipsoid(body,[side*.66,-.82,z-.10],[.25,.22,.34],10,7);
+    addSmoothDragonEllipsoid(details,[side*.66,-.94,z-.20],[.22,.105,.29],9,6);
     for(let claw=0;claw<3;claw++){
       const spread=(claw-1)*.13;
       addDragonSpike(horns,[side*.66+spread,-.98,z-.38],[side*.66+spread,-1.00,z-.59],.055);
@@ -351,9 +374,9 @@ function buildDragon(): { body: MeshData; wings: MeshData; wingRibs: MeshData; h
   }
 
   // Long segmented tail with a forked, leaf-shaped terminal fin.
-  addEllipsoid(body,[0,-.02,1.36],[.34,.31,.72],12,8);
-  addEllipsoid(body,[0,.02,2.02],[.23,.22,.65],11,7);
-  addEllipsoid(body,[0,.08,2.62],[.13,.14,.55],10,6);
+  addSmoothDragonEllipsoid(body,[0,-.02,1.36],[.34,.31,.72],12,8);
+  addSmoothDragonEllipsoid(body,[0,.02,2.02],[.23,.22,.65],11,7);
+  addSmoothDragonEllipsoid(body,[0,.08,2.62],[.13,.14,.55],10,6);
   addDragonSpike(body,[0,.08,2.92],[0,.10,3.62],.13);
   addTreeTriangle(details,[0,.08,2.85],[.46,.13,3.45],[0,.10,3.70]);
   addTreeTriangle(details,[0,.08,2.85],[-.46,.13,3.45],[0,.10,3.70]);
