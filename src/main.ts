@@ -16,6 +16,8 @@ in vec3 aNormal;
 uniform mat4 uViewProjection;
 uniform vec3 uDragonPosition;
 uniform float uDragonYaw;
+uniform float uDragonPitch;
+uniform float uDragonBank;
 uniform float uDragonMode;
 uniform float uDragonWings;
 uniform float uTime;
@@ -32,6 +34,13 @@ void main() {
     } else {
       p.x += sin(uTime * 3.4 + p.z * 1.2) * max(0.0, p.z - 1.0) * 0.055;
     }
+    // Bank around the forward axis, then pitch the body before yawing into world space.
+    float cb = cos(uDragonBank), sb = sin(uDragonBank);
+    p = vec3(p.x, p.y * cb - p.z * sb, p.y * sb + p.z * cb);
+    n = vec3(n.x, n.y * cb - n.z * sb, n.y * sb + n.z * cb);
+    float cp = cos(uDragonPitch), sp = sin(uDragonPitch);
+    p = vec3(p.x, p.y * cp - p.z * sp, p.y * sp + p.z * cp);
+    n = vec3(n.x, n.y * cp - n.z * sp, n.y * sp + n.z * cp);
     float c = cos(uDragonYaw), si = sin(uDragonYaw);
     p = vec3(c * p.x + si * p.z, p.y, -si * p.x + c * p.z) + uDragonPosition;
     n = vec3(c * n.x + si * n.z, n.y, -si * n.x + c * n.z);
@@ -677,6 +686,8 @@ const flatLocation = gl.getUniformLocation(program, "uFlatColor");
 const timeLocation = gl.getUniformLocation(program, "uTime");
 const dragonPositionLocation = gl.getUniformLocation(program, "uDragonPosition");
 const dragonYawLocation = gl.getUniformLocation(program, "uDragonYaw");
+const dragonPitchLocation = gl.getUniformLocation(program, "uDragonPitch");
+const dragonBankLocation = gl.getUniformLocation(program, "uDragonBank");
 const dragonModeLocation = gl.getUniformLocation(program, "uDragonMode");
 const dragonWingsLocation = gl.getUniformLocation(program, "uDragonWings");
 let dragonPosition: Vec3 = [0, heightAt(0, 34) + 9, 34];
@@ -754,6 +765,8 @@ function frame(time: number): void {
   gl!.uniform1f(timeLocation, time * 0.001);
   gl!.uniform3f(dragonPositionLocation, dragonPosition[0], dragonPosition[1], dragonPosition[2]);
   gl!.uniform1f(dragonYawLocation, dragonYaw);
+  gl!.uniform1f(dragonPitchLocation, dragonPitch);
+  gl!.uniform1f(dragonBankLocation, dragonBank);
   gl!.viewport(0, 0, canvas.width, canvas.height);
   gl!.clearColor(.55, .73, .81, 1);
   gl!.clear(gl!.COLOR_BUFFER_BIT | gl!.DEPTH_BUFFER_BIT);
