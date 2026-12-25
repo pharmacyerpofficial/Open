@@ -57,13 +57,21 @@ body{height:100dvh;min-height:0;overflow:hidden}
  #game>.footer{padding:5px 7px}
 }
 
+
+/* Keep the canvas and token layer locked to the same square at every viewport size. */
+.board-wrap{position:relative;min-width:0;min-height:0}
+.board-stage{position:relative;width:min(100%,100dvh);aspect-ratio:1;max-width:100%;max-height:100%;flex:0 1 auto;margin:auto}
+.board-stage #board{display:block;width:100%;height:100%;max-width:none;max-height:none;aspect-ratio:1}
+.board-stage .tokens{position:absolute;inset:0;width:100%;height:100%}
+@media (orientation:portrait){.board-stage{width:min(100%,calc(100dvh - 255px));max-height:100%}}
+@media (orientation:landscape){.board-stage{width:min(100%,calc(100dvh - 90px));max-height:100%}}
 </style></head>
 <body><main class="app">
 <header class="top"><div class="brand">LUDO <span>BATTLE</span></div><div class="tag">LOCAL MULTIPLAYER</div></header>
 <section class="panel setup" id="setup"><h1>Choose your battle</h1><p>Pass the device and take turns. First to bring all 4 tokens home wins.</p><div class="choices"><button data-count="2">2 Players</button><button data-count="3">3 Players</button><button data-count="4" class="active">4 Players</button></div><p style="margin:13px 0 0"><button class="action primary" id="start">START GAME</button></p></section>
 <section id="game" class="hidden">
 <div class="panel status"><div><div class="turn" id="turn">Red's turn</div><div class="sub" id="hint">Roll the dice to begin.</div></div><div class="dice-wrap"><div class="dice" id="dice">⚄</div><button class="action primary" id="roll">ROLL</button></div></div>
-<div class="panel board-wrap"><canvas id="board" width="750" height="750"></canvas><div class="tokens" id="tokens"></div></div>
+<div class="panel board-wrap"><div class="board-stage"><canvas id="board" width="750" height="750"></canvas><div class="tokens" id="tokens"></div></div></div>
 <div class="panel"><div class="players" id="players"></div></div>
 <div class="panel footer"><div class="message" id="message">Roll the dice. You need a 6 to leave your base.</div><button class="action" id="new">NEW GAME</button></div>
 </section><div class="rules" id="rules">A six releases a token • Safe squares protect • Exact roll to finish</div>
@@ -79,7 +87,7 @@ const starts=[0,13,26,39];
 const lanes=[[[7,1],[7,2],[7,3],[7,4],[7,5],[7,6]],[[1,7],[2,7],[3,7],[4,7],[5,7],[6,7]],[[7,13],[7,12],[7,11],[7,10],[7,9],[7,8]],[[13,7],[12,7],[11,7],[10,7],[9,7],[8,7]]];
 const bases=[[[2,2],[4,2],[2,4],[4,4]],[[10,2],[12,2],[10,4],[12,4]],[[10,10],[12,10],[10,12],[12,12]],[[2,10],[4,10],[2,12],[4,12]]];
 const safe=new Set([0,8,13,21,26,34,39,47]);
-let count=4,players=[],turn=0,roll=null,finished=false,selected=null;
+let count=4,players=[],turn=0,roll=null,finished=false,selected=null,moving=false;
 const $=id=>document.getElementById(id), canvas=$('board'),ctx=canvas.getContext('2d');
 function newPlayers(){players=Array.from({length:count},(_,i)=>({color:i,tokens:Array(4).fill(-1)}));turn=0;roll=null;finished=false;selected=null}
 function cellCenter(x,y){return [(x+.5)*50,(y+.5)*50]}
@@ -122,7 +130,7 @@ function render(){
  $('turn').style.color=hex[turn];
  $('hint').textContent=roll===null?'Roll the dice to begin.':roll+' rolled — choose a highlighted token.';
  $('dice').textContent=roll===null?'⚄':['','⚀','⚁','⚂','⚃','⚄','⚅'][roll];
- $('roll').disabled=finished||roll!==null;$('roll').textContent=roll===null?'ROLL':'WAIT';
+ $('roll').disabled=finished||roll!==null||moving;$('roll').textContent=roll===null?'ROLL':'WAIT';
  $('message').textContent=finished?names[turn]+' wins the battle! 🎉':roll===null?'Roll the dice. You need a 6 to leave your base.':movable().length?'Choose one of the highlighted tokens.':'No legal move. Your turn will pass.';
  $('players').innerHTML=players.map((p,i)=>'<div class="player '+(i===turn&&!finished?'current':'')+'"><span><i class="dot" style="background:'+hex[i]+'"></i>'+names[i]+'</span><b>'+p.tokens.filter(x=>x===57).length+'/4 home</b></div>').join('');
  renderTokens();
@@ -133,13 +141,14 @@ function movable(){
 }
 function nextTurn(){roll=null;selected=null;turn=(turn+1)%count;render()}
 function choose(p,t){
- if(finished||p!==turn||roll===null)return;
+ if(finished||moving||p!==turn||roll===null)return;
  if(!movable().some(o=>o.t===t))return;
  selected={p,t};moveToken(p,t);
 }
 function moveToken(p,t){
- const old=players[p].tokens[t],steps=old===-1?1:roll;
- let dest=old===-1?0:old+roll;
+ const old=players[p].tokens[t],rolled=roll,steps=old===-1?1:rolled;
+ moving=true;roll=null;render();
+ let dest=old===-1?0:old+rolled;
  if(old===-1)dest=0;
  const tokenEls=[...$('tokens').children];const el=tokenEls[p*4+t];
  if(el)el.classList.add('moving');
@@ -147,7 +156,7 @@ function moveToken(p,t){
   n++;let progress=old===-1?0:old+n;
   if(progress>57)progress=57;
   players[p].tokens[t]=progress;renderTokens();
-  if(n>=steps){clearInterval(timer);players[p].tokens[t]=dest;capture(p,t);roll=null;selected=null;
+  if(n>=steps){clearInterval(timer);players[p].tokens[t]=dest;capture(p,t);moving=false;selected=null;
    if(players[p].tokens.every(x=>x===57)){finished=true;render();return}
    if(dest===57){$('message').textContent='Token reached home!';}
    // six or capture grants another roll
@@ -165,9 +174,9 @@ function capture(p,t){
  if(captured)$('message').textContent='Captured an opponent! Their token returns to base.';
 }
 function rollDice(){
- if(finished||roll!==null)return;
+ if(finished||moving||roll!==null)return;
  const d=$('dice');d.classList.remove('rolling');void d.offsetWidth;d.classList.add('rolling');
- setTimeout(()=>{roll=1+Math.floor(Math.random()*6);lastRoll=roll;render();if(!movable().length){setTimeout(nextTurn,850)}},420);
+ setTimeout(()=>{roll=1+Math.floor(Math.random()*6);lastRoll=roll;render();if(!movable().length){setTimeout(()=>{roll=null;if(lastRoll!==6)turn=(turn+1)%count;render()},850)}},420);
 }
 document.querySelectorAll('[data-count]').forEach(b=>b.onclick=()=>{count=Number(b.dataset.count);document.querySelectorAll('[data-count]').forEach(x=>x.classList.toggle('active',x===b))});
 $('start').onclick=()=>{$('setup').classList.add('hidden');$('game').classList.remove('hidden');$('rules').classList.add('hidden');newPlayers();draw();render()};
