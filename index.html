@@ -24,7 +24,20 @@
           <button data-move="right" aria-label="Move right">▶</button>
         </div>
       </div>
-      <div class="look-hint">Touch and drag to look around</div>
+      <div class="dragon-controls" aria-label="Dragon flight controls">
+        <div class="dragon-label">DRAGON FLIGHT</div>
+        <button data-dragon="dragonForward" aria-label="Fly forward">▲</button>
+        <div class="dragon-row">
+          <button data-dragon="dragonLeft" aria-label="Turn dragon left">◀</button>
+          <button data-dragon="dragonBack" aria-label="Fly backward">▼</button>
+          <button data-dragon="dragonRight" aria-label="Turn dragon right">▶</button>
+        </div>
+        <div class="dragon-row">
+          <button data-dragon="dragonUp" aria-label="Fly higher">＋</button>
+          <button data-dragon="dragonDown" aria-label="Fly lower">－</button>
+        </div>
+      </div>
+      <div class="look-hint">Drag to look · Left controls move camera · Right controls fly dragon</div>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
