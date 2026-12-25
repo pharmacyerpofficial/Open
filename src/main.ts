@@ -23,16 +23,29 @@ uniform float uDragonWings;
 uniform float uTime;
 out vec3 vNormal;
 out vec3 vPosition;
+out float vDragon;
 void main() {
   vec3 p = aPosition;
   vec3 n = aNormal;
+  vDragon = uDragonMode;
   if (uDragonMode > 0.5) {
     if (uDragonWings > 0.5) {
-      float flap = sin(uTime * 7.0) * 0.78;
-      p.y += abs(p.x) * flap;
-      p.z += abs(p.x) * cos(uTime * 7.0) * 0.16;
+      // Rotate each whole wing from its shoulder, then flex the outer membrane.
+      float side = sign(p.x);
+      float flap = sin(uTime * 5.35) * 0.78;
+      vec2 wing = vec2(p.x - side * 0.48, p.y - 0.28);
+      float angle = side * flap;
+      p.x = side * 0.48 + wing.x * cos(angle) - wing.y * sin(angle);
+      p.y = 0.28 + wing.x * sin(angle) + wing.y * cos(angle);
+      float outer = smoothstep(1.15, 3.55, abs(p.x));
+      p.y += outer * sin(uTime * 5.35 + 1.05) * 0.14;
+      p.z += outer * cos(uTime * 5.35 + 0.55) * 0.13;
     } else {
-      p.x += sin(uTime * 3.4 + p.z * 1.2) * max(0.0, p.z - 1.0) * 0.055;
+      // A living spine-to-tail wave, plus a small breathing motion in the chest.
+      float tail = max(0.0, p.z - 0.48);
+      p.x += sin(uTime * 2.55 + p.z * 1.55) * tail * 0.075;
+      p.y += sin(uTime * 2.55 + p.z * 1.55) * tail * 0.035;
+      p.y += sin(uTime * 2.1) * max(0.0, 0.9 - abs(p.z)) * 0.018;
     }
     // Bank around the forward axis, then pitch the body before yawing into world space.
     float cb = cos(uDragonBank), sb = sin(uDragonBank);
@@ -56,6 +69,7 @@ const fragmentShader = `#version 300 es
 precision highp float;
 in vec3 vNormal;
 in vec3 vPosition;
+in float vDragon;
 uniform vec3 uSun;
 uniform vec3 uTint;
 uniform vec3 uCameraPosition;
@@ -138,6 +152,17 @@ void main() {
   float glint = pow(max(0.0, sin(waterUV.x * 3.4 + waterUV.y * 1.6 + uTime * 2.4)), 16.0);
   color = mix(color, vec3(0.43, 0.76, 0.91), waterMask * (0.10 + ripple * 0.19));
   color += vec3(0.48, 0.68, 0.72) * waterMask * glint * 0.20;
+  if (vDragon > 0.5) {
+    float scaleNoise = noise3(vPosition * 5.8);
+    float broadScale = noise3(vPosition * 1.7);
+    float scalePattern = smoothstep(0.38, 0.72, scaleNoise);
+    vec3 dragonBase = uTint * (0.76 + broadScale * 0.18 + scalePattern * 0.13);
+    float dragonDiffuse = 0.42 + max(dot(n, sunDir), 0.0) * 0.78;
+    vec3 dragonView = normalize(uCameraPosition - vPosition);
+    float dragonRim = pow(1.0 - max(dot(n, dragonView), 0.0), 2.4);
+    float dragonSpec = pow(max(dot(n, normalize(sunDir + dragonView)), 0.0), 36.0) * 0.32;
+    color = dragonBase * dragonDiffuse + vec3(0.20,0.42,0.28) * dragonRim * 0.34 + vec3(1.0,0.78,0.42) * dragonSpec;
+  }
   outColor = vec4(color, 1.0);
 }`;
 
@@ -273,41 +298,85 @@ function addDragonSpike(mesh: MeshData, base: Vec3, tip: Vec3, radius: number): 
     addTreeTriangle(mesh,p1,p2,tip);
   }
 }
-function buildDragon(): { body: MeshData; wings: MeshData; horns: MeshData } {
-  const body=emptyMesh(), wings=emptyMesh(), horns=emptyMesh();
-  addEllipsoid(body,[0,0,0],[.78,.68,1.65],12,8);
-  addEllipsoid(body,[0,.12,-1.38],[.43,.43,.82],10,7);
-  addEllipsoid(body,[0,.2,-2.05],[.53,.42,.65],10,7);
-  addEllipsoid(body,[0,-.08,-2.55],[.38,.2,.48],9,6);
-  // Four sturdy legs and small claws.
-  for (const side of [-1,1]) for (const z of [-.92,.92]) {
-    addEllipsoid(body,[side*.52,-.62,z],[.22,.48,.25],8,6);
-    addEllipsoid(body,[side*.56,-.94,z-.08],[.24,.14,.29],8,5);
-  }
-  // Long tapered tail, assembled from overlapping tapered ellipsoids.
-  addEllipsoid(body,[0,-.02,1.65],[.36,.34,.78],9,6);
-  addEllipsoid(body,[0,.08,2.35],[.20,.21,.62],8,5);
-  addDragonSpike(body,[0,.1,2.75],[0,.18,3.55],.22);
-  // Broad bat-like wings: separate mesh so the vertex shader can flap them.
+function buildDragon(): { body: MeshData; wings: MeshData; horns: MeshData; details: MeshData; eyes: MeshData } {
+  const body=emptyMesh(), wings=emptyMesh(), horns=emptyMesh(), details=emptyMesh(), eyes=emptyMesh();
+
+  // Muscular torso, deep chest, tapered abdomen and raised shoulder mass.
+  addEllipsoid(body,[0,0,0],[.82,.72,1.52],18,12);
+  addEllipsoid(body,[0,-.24,-.28],[.68,.48,.92],14,9);
+  addEllipsoid(body,[0,.24,-.88],[.57,.58,.72],14,10);
+  // Curved neck and a broad, unmistakable dragon head facing local -Z.
+  addEllipsoid(body,[0,.22,-1.42],[.43,.46,.70],14,9);
+  addEllipsoid(body,[0,.34,-1.94],[.56,.43,.57],16,10);
+  addEllipsoid(body,[0,.16,-2.30],[.43,.23,.48],14,8);
+  addEllipsoid(body,[0,-.02,-2.18],[.42,.15,.38],12,7);
+
+  // Jaw ridge, cheek plates, brows, nostrils and expressive amber eyes.
   for (const side of [-1,1]) {
-    const root: Vec3=[side*.48,.28,-.05];
-    const tip: Vec3=[side*3.25,.64,.15];
-    const outer: Vec3=[side*2.45,-.02,1.25];
-    const rear: Vec3=[side*.95,-.18,.95];
+    addEllipsoid(details,[side*.37,.13,-2.08],[.19,.22,.30],10,7);
+    addEllipsoid(details,[side*.37,.48,-2.19],[.23,.105,.16],10,6);
+    addEllipsoid(eyes,[side*.405,.38,-2.31],[.105,.115,.085],12,8);
+    addEllipsoid(details,[side*.405,.38,-2.385],[.043,.052,.035],8,6);
+    addEllipsoid(details,[side*.22,.22,-2.64],[.055,.04,.045],8,5);
+    // Two swept-back crown horns.
+    addDragonSpike(horns,[side*.30,.61,-2.05],[side*.57,1.12,-2.48],.16);
+    addDragonSpike(horns,[side*.43,.52,-1.88],[side*.70,.82,-2.20],.105);
+  }
+
+  // Four articulated-looking limbs with broad paws and hooked claws.
+  for (const side of [-1,1]) for (const z of [-.92,.78]) {
+    addEllipsoid(body,[side*.60,-.48,z],[.28,.43,.32],11,7);
+    addEllipsoid(body,[side*.66,-.82,z-.10],[.25,.22,.34],10,7);
+    addEllipsoid(details,[side*.66,-.94,z-.20],[.22,.105,.29],9,6);
+    for(let claw=0;claw<3;claw++){
+      const spread=(claw-1)*.13;
+      addDragonSpike(horns,[side*.66+spread,-.98,z-.38],[side*.66+spread,-1.00,z-.59],.055);
+    }
+  }
+
+  // Long segmented tail with a forked, leaf-shaped terminal fin.
+  addEllipsoid(body,[0,-.02,1.36],[.34,.31,.72],12,8);
+  addEllipsoid(body,[0,.02,2.02],[.23,.22,.65],11,7);
+  addEllipsoid(body,[0,.08,2.62],[.13,.14,.55],10,6);
+  addDragonSpike(body,[0,.08,2.92],[0,.10,3.62],.13);
+  addTreeTriangle(details,[0,.08,2.85],[.46,.13,3.45],[0,.10,3.70]);
+  addTreeTriangle(details,[0,.08,2.85],[-.46,.13,3.45],[0,.10,3.70]);
+
+  // A row of swept dorsal spines gives the back and tail a readable silhouette.
+  for(let i=0;i<11;i++){
+    const z=-1.05+i*.37;
+    const h=.34+(i<4?.08:0);
+    addDragonSpike(horns,[0,.52,z],[0,.52+h,z+.16],.105-i*.004);
+  }
+
+  // Broad bat wings: continuous fan membranes with visible finger supports.
+  for (const side of [-1,1]) {
+    const root:Vec3=[side*.48,.28,-.08];
+    const shoulder:Vec3=[side*1.35,.66,-.25];
+    const wrist:Vec3=[side*2.65,.52,-.12];
+    const tip:Vec3=[side*3.62,.28,.48];
+    const outer:Vec3=[side*3.28,-.18,1.08];
+    const rear:Vec3=[side*1.65,-.28,1.20];
+    const inner:Vec3=[side*.72,-.08,.78];
+    addTreeTriangle(wings,root,shoulder,wrist);
+    addTreeTriangle(wings,root,wrist,tip);
     addTreeTriangle(wings,root,tip,outer);
     addTreeTriangle(wings,root,outer,rear);
-    addTreeTriangle(wings,root,rear,[side*.72,.05,.48]);
-    // Raised wing fingers give the silhouette a dragon-like structure.
-    addTreeTriangle(wings,root,tip,[side*1.7,.02,.52]);
-    addTreeTriangle(wings,[side*1.7,.02,.52],tip,outer);
-    addDragonSpike(horns,[side*.29,.48,-2.25],[side*.52,1.0,-2.5],.13);
+    addTreeTriangle(wings,root,rear,inner);
+    // Raised spars/fingers are narrow tapered triangles over the membrane.
+    addTreeTriangle(details,root,[side*1.42,.72,-.28],[side*1.52,.61,-.18]);
+    addTreeTriangle(details,root,[side*2.70,.58,-.12],[side*2.78,.47,-.02]);
+    addTreeTriangle(details,root,[side*3.63,.30,.46],[side*3.54,.20,.56]);
+    addTreeTriangle(details,root,[side*3.30,-.14,1.06],[side*3.19,-.24,1.02]);
   }
-  return {body,wings,horns};
+  return {body,wings,horns,details,eyes};
 }
 const dragonData=buildDragon();
 const dragonBodyMesh=createMesh(dragonData.body);
 const dragonWingMesh=createMesh(dragonData.wings);
 const dragonHornMesh=createMesh(dragonData.horns);
+const dragonDetailMesh=createMesh(dragonData.details);
+const dragonEyeMesh=createMesh(dragonData.eyes);
 
 const vao = gl.createVertexArray()!;
 gl.bindVertexArray(vao);
@@ -877,10 +946,17 @@ function frame(time: number): void {
   gl!.uniform1f(dragonWingsLocation, 1);
   gl!.uniform3f(tintLocation, .30, .12, .16);
   gl!.drawElements(gl!.TRIANGLES, dragonWingMesh.count, gl!.UNSIGNED_INT, 0);
+  gl!.bindVertexArray(dragonDetailMesh.vao);
+  gl!.uniform1f(dragonWingsLocation, 0);
+  gl!.uniform3f(tintLocation, .055, .16, .12);
+  gl!.drawElements(gl!.TRIANGLES, dragonDetailMesh.count, gl!.UNSIGNED_INT, 0);
   gl!.bindVertexArray(dragonHornMesh.vao);
   gl!.uniform1f(dragonWingsLocation, 0);
   gl!.uniform3f(tintLocation, .78, .57, .20);
   gl!.drawElements(gl!.TRIANGLES, dragonHornMesh.count, gl!.UNSIGNED_INT, 0);
+  gl!.bindVertexArray(dragonEyeMesh.vao);
+  gl!.uniform3f(tintLocation, .96, .48, .08);
+  gl!.drawElements(gl!.TRIANGLES, dragonEyeMesh.count, gl!.UNSIGNED_INT, 0);
   gl!.uniform1f(dragonModeLocation, 0);
   gl!.uniform1f(flatLocation, 0);
   gl!.enable(gl!.CULL_FACE);
