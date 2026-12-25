@@ -313,7 +313,9 @@ function buildDragon(): { body: MeshData; wings: MeshData; wingRibs: MeshData; h
   // Muscular torso, deep chest, tapered abdomen and raised shoulder mass.
   addEllipsoid(body,[0,0,0],[.82,.72,1.52],18,12);
   addEllipsoid(body,[0,-.24,-.28],[.68,.48,.92],14,9);
-  addEllipsoid(body,[0,.24,-.88],[.57,.58,.72],14,10);
+  addEllipsoid(body,[0,.24,-.88],[.57,.58,.72],18,12);
+  addEllipsoid(body,[0,-.02,-.72],[.66,.39,.72],16,10);
+  addEllipsoid(body,[0,.30,-1.63],[.38,.40,.54],16,10);
   // Curved neck and a broad, unmistakable dragon head facing local -Z.
   addEllipsoid(body,[0,.22,-1.42],[.43,.46,.70],14,9);
   addEllipsoid(body,[0,.34,-1.94],[.56,.43,.57],16,10);
@@ -367,11 +369,20 @@ function buildDragon(): { body: MeshData; wings: MeshData; wingRibs: MeshData; h
     const outer:Vec3=[side*3.28,-.18,1.08];
     const rear:Vec3=[side*1.65,-.28,1.20];
     const inner:Vec3=[side*.72,-.08,.78];
-    addTreeTriangle(wings,root,shoulder,wrist);
-    addTreeTriangle(wings,root,wrist,tip);
-    addTreeTriangle(wings,root,tip,outer);
-    addTreeTriangle(wings,root,outer,rear);
-    addTreeTriangle(wings,root,rear,inner);
+    // Smaller overlapping fan panels give the wing membrane a curved, scalloped edge.
+    const midA:Vec3=[side*1.92,.57,-.20], midB:Vec3=[side*2.98,.39,.16];
+    const midC:Vec3=[side*3.48,.02,.78], midD:Vec3=[side*2.42,-.23,1.14];
+    addTreeTriangle(wings,root,shoulder,midA);
+    addTreeTriangle(wings,shoulder,wrist,midA);
+    addTreeTriangle(wings,midA,wrist,midB);
+    addTreeTriangle(wings,wrist,tip,midB);
+    addTreeTriangle(wings,midB,tip,midC);
+    addTreeTriangle(wings,tip,outer,midC);
+    addTreeTriangle(wings,midC,outer,rear);
+    addTreeTriangle(wings,midC,rear,midD);
+    addTreeTriangle(wings,midD,rear,inner);
+    addTreeTriangle(wings,root,midA,inner);
+    addTreeTriangle(wings,midA,midD,inner);
     // Raised tapered finger bones sit on top of the membrane and flap with it.
     addDragonSpike(wingRibs,root,shoulder,.075);
     addDragonSpike(wingRibs,root,wrist,.062);
@@ -706,7 +717,7 @@ let camera: Vec3 = [0, 17, 62], yaw = 0, pitch = -.16;
 const keys = new Set<string>();
 window.addEventListener("keydown", e => {
   const key = e.key.toLowerCase();
-  if (["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"," "].includes(key)) e.preventDefault();
+  if (["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright","r","f"," "].includes(key)) e.preventDefault();
   keys.add(key);
 });
 window.addEventListener("keyup", e => keys.delete(e.key.toLowerCase()));
@@ -832,6 +843,7 @@ function frame(time: number): void {
     flightStickX + Number(keys.has("d") || keys.has("arrowright") || keys.has("l")) -
     Number(keys.has("a") || keys.has("arrowleft") || keys.has("j"))));
   const pitchInput = Math.max(-1, Math.min(1, flightStickY));
+  const altitudeInput = Number(keys.has("r") || keys.has("dragonClimb")) - Number(keys.has("f") || keys.has("dragonDescend"));
   const boosting = keys.has("dragonBoost") || keys.has(" ");
   const maxForwardSpeed = boosting ? 36 : 23;
   const targetSpeed = throttleInput > 0 ? maxForwardSpeed : throttleInput < 0 ? -12 : 0;
@@ -856,8 +868,11 @@ function frame(time: number): void {
   dragonPosition[0] += forwardX * dragonSpeed * dt;
   dragonPosition[2] += forwardZ * dragonSpeed * dt;
 
+  // Flapping lift sustains flight at speed; R/F (or touch buttons) add direct climb/descent thrust.
   const lift = Math.max(0, Math.abs(dragonSpeed) - 3) * .16;
-  dragonVerticalSpeed += (forwardY * dragonSpeed + lift - 3.0 - dragonVerticalSpeed * .24) * dt;
+  const climbThrust = altitudeInput > 0 ? 11.5 : altitudeInput < 0 ? -8.5 : 0;
+  dragonVerticalSpeed += (forwardY * dragonSpeed + lift + climbThrust - 3.0 - dragonVerticalSpeed * .82) * dt;
+  dragonVerticalSpeed = Math.max(-13, Math.min(15, dragonVerticalSpeed));
   dragonPosition[1] += dragonVerticalSpeed * dt;
   const groundClearance = heightAt(dragonPosition[0], dragonPosition[2]) + 3.8;
   if (dragonPosition[1] < groundClearance) {
