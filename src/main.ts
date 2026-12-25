@@ -40,19 +40,19 @@ void main() {
       float wingPower = sin(uTime * wingRate);
       wingPower = sign(wingPower) * pow(abs(wingPower), 0.72);
       float flap = wingPower * mix(0.42, 0.88, speedBlend);
-      // Flap around the shoulder's X axis: lift and fold the membrane through
-      // Y/Z, like a real wing stroke, rather than twisting it flat in its own plane.
-      float angle = -side * flap;
+      // True bird-like flap: rotate each sideways wing up/down in the X/Y
+      // plane around its shoulder. The mirrored sign makes both tips rise/fall together.
+      float angle = side * flap;
+      float wingX = p.x - side * 0.50;
       float wingY = p.y - 0.28;
-      float wingZ = p.z + 0.08;
-      p.y = 0.28 + wingY * cos(angle) - wingZ * sin(angle);
-      p.z = -0.08 + wingY * sin(angle) + wingZ * cos(angle);
-      n = vec3(n.x,n.y*cos(angle)-n.z*sin(angle),n.y*sin(angle)+n.z*cos(angle));
+      p.x = side * 0.50 + wingX * cos(angle) - wingY * sin(angle);
+      p.y = 0.28 + wingX * sin(angle) + wingY * cos(angle);
+      n = vec3(n.x*cos(angle)-n.y*sin(angle),n.x*sin(angle)+n.y*cos(angle),n.z);
       float outer = smoothstep(0.85,3.75,abs(p.x));
-      float flex = outer*sin(uTime*wingRate+1.05)*0.18;
+      float flex = outer*sin(uTime*wingRate+1.05)*0.20;
       p.y += flex;
-      p.z += outer*cos(uTime*wingRate+0.55)*0.16;
-      n = normalize(n+vec3(0.0,-flex*0.22,outer*0.08));
+      p.z += outer*cos(uTime*wingRate+0.55)*0.10;
+      n = normalize(n+vec3(-flex*0.12,0.0,outer*0.06));
     } else {
       // A living spine-to-tail wave, plus a small breathing motion in the chest.
       float tail = max(0.0, p.z - 0.48);
