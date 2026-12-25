@@ -14,12 +14,31 @@ const vertexShader = `#version 300 es
 in vec3 aPosition;
 in vec3 aNormal;
 uniform mat4 uViewProjection;
+uniform vec3 uDragonPosition;
+uniform float uDragonYaw;
+uniform float uDragonMode;
+uniform float uDragonWings;
+uniform float uTime;
 out vec3 vNormal;
 out vec3 vPosition;
 void main() {
-  vNormal = aNormal;
-  vPosition = aPosition;
-  gl_Position = uViewProjection * vec4(aPosition, 1.0);
+  vec3 p = aPosition;
+  vec3 n = aNormal;
+  if (uDragonMode > 0.5) {
+    if (uDragonWings > 0.5) {
+      float flap = sin(uTime * 7.0) * 0.78;
+      p.y += abs(p.x) * flap;
+      p.z += abs(p.x) * cos(uTime * 7.0) * 0.16;
+    } else {
+      p.x += sin(uTime * 3.4 + p.z * 1.2) * max(0.0, p.z - 1.0) * 0.055;
+    }
+    float c = cos(uDragonYaw), si = sin(uDragonYaw);
+    p = vec3(c * p.x + si * p.z, p.y, -si * p.x + c * p.z) + uDragonPosition;
+    n = vec3(c * n.x + si * n.z, n.y, -si * n.x + c * n.z);
+  }
+  vNormal = n;
+  vPosition = p;
+  gl_Position = uViewProjection * vec4(p, 1.0);
 }`;
 
 const fragmentShader = `#version 300 es
@@ -217,6 +236,67 @@ function createMesh(data: { positions: number[]; normals: number[]; indices: num
   gl!.bufferData(gl!.ELEMENT_ARRAY_BUFFER, new Uint32Array(data.indices), gl!.STATIC_DRAW);
   return { vao: meshVao, count: data.indices.length };
 }
+
+function addEllipsoid(mesh: MeshData, center: Vec3, radii: Vec3, segments = 10, rings = 7): void {
+  for (let r = 0; r < rings; r++) {
+    const p0 = -Math.PI / 2 + Math.PI * r / rings;
+    const p1 = -Math.PI / 2 + Math.PI * (r + 1) / rings;
+    for (let i = 0; i < segments; i++) {
+      const a0 = i / segments * Math.PI * 2, a1 = (i + 1) / segments * Math.PI * 2;
+      const point = (p: number, a: number): Vec3 => [
+        center[0] + Math.cos(p) * Math.cos(a) * radii[0],
+        center[1] + Math.sin(p) * radii[1],
+        center[2] + Math.cos(p) * Math.sin(a) * radii[2]
+      ];
+      addTreeTriangle(mesh, point(p0,a0), point(p1,a0), point(p1,a1));
+      addTreeTriangle(mesh, point(p0,a0), point(p1,a1), point(p0,a1));
+    }
+  }
+}
+function addDragonSpike(mesh: MeshData, base: Vec3, tip: Vec3, radius: number): void {
+  const sides = 5;
+  for (let i=0;i<sides;i++) {
+    const a=i/sides*Math.PI*2, b=(i+1)/sides*Math.PI*2;
+    const p1: Vec3=[base[0]+Math.cos(a)*radius,base[1],base[2]+Math.sin(a)*radius];
+    const p2: Vec3=[base[0]+Math.cos(b)*radius,base[1],base[2]+Math.sin(b)*radius];
+    addTreeTriangle(mesh,p1,p2,tip);
+  }
+}
+function buildDragon(): { body: MeshData; wings: MeshData; horns: MeshData } {
+  const body=emptyMesh(), wings=emptyMesh(), horns=emptyMesh();
+  addEllipsoid(body,[0,0,0],[.78,.68,1.65],12,8);
+  addEllipsoid(body,[0,.12,-1.38],[.43,.43,.82],10,7);
+  addEllipsoid(body,[0,.2,-2.05],[.53,.42,.65],10,7);
+  addEllipsoid(body,[0,-.08,-2.55],[.38,.2,.48],9,6);
+  // Four sturdy legs and small claws.
+  for (const side of [-1,1]) for (const z of [-.92,.92]) {
+    addEllipsoid(body,[side*.52,-.62,z],[.22,.48,.25],8,6);
+    addEllipsoid(body,[side*.56,-.94,z-.08],[.24,.14,.29],8,5);
+  }
+  // Long tapered tail, assembled from overlapping tapered ellipsoids.
+  addEllipsoid(body,[0,-.02,1.65],[.36,.34,.78],9,6);
+  addEllipsoid(body,[0,.08,2.35],[.20,.21,.62],8,5);
+  addDragonSpike(body,[0,.1,2.75],[0,.18,3.55],.22);
+  // Broad bat-like wings: separate mesh so the vertex shader can flap them.
+  for (const side of [-1,1]) {
+    const root: Vec3=[side*.48,.28,-.05];
+    const tip: Vec3=[side*3.25,.64,.15];
+    const outer: Vec3=[side*2.45,-.02,1.25];
+    const rear: Vec3=[side*.95,-.18,.95];
+    addTreeTriangle(wings,root,tip,outer);
+    addTreeTriangle(wings,root,outer,rear);
+    addTreeTriangle(wings,root,rear,[side*.72,.05,.48]);
+    // Raised wing fingers give the silhouette a dragon-like structure.
+    addTreeTriangle(wings,root,tip,[side*1.7,.02,.52]);
+    addTreeTriangle(wings,[side*1.7,.02,.52],tip,outer);
+    addDragonSpike(horns,[side*.29,.48,-2.25],[side*.52,1.0,-2.5],.13);
+  }
+  return {body,wings,horns};
+}
+const dragonData=buildDragon();
+const dragonBodyMesh=createMesh(dragonData.body);
+const dragonWingMesh=createMesh(dragonData.wings);
+const dragonHornMesh=createMesh(dragonData.horns);
 
 const vao = gl.createVertexArray()!;
 gl.bindVertexArray(vao);
@@ -558,12 +638,26 @@ const tintLocation = gl.getUniformLocation(program, "uTint");
 const cameraLocation = gl.getUniformLocation(program, "uCameraPosition");
 const flatLocation = gl.getUniformLocation(program, "uFlatColor");
 const timeLocation = gl.getUniformLocation(program, "uTime");
+const dragonPositionLocation = gl.getUniformLocation(program, "uDragonPosition");
+const dragonYawLocation = gl.getUniformLocation(program, "uDragonYaw");
+const dragonModeLocation = gl.getUniformLocation(program, "uDragonMode");
+const dragonWingsLocation = gl.getUniformLocation(program, "uDragonWings");
+let dragonPosition: Vec3 = [0, heightAt(0, 34) + 9, 34];
+let dragonYaw = 0;
 gl.uniform3f(sunLocation, -.45, .8, .35);
 gl.uniform3f(tintLocation, 1, 1, 1);
 gl.uniform1f(flatLocation, 0);
 let previous = 0;
 function frame(time: number): void {
   const dt = Math.min((time - previous) / 1000, .04); previous = time;
+  const dragonForward = Number(keys.has("dragonForward") || keys.has("i")) - Number(keys.has("dragonBack") || keys.has("k"));
+  const dragonTurn = Number(keys.has("dragonRight") || keys.has("l")) - Number(keys.has("dragonLeft") || keys.has("j"));
+  const dragonLift = Number(keys.has("dragonUp") || keys.has("r")) - Number(keys.has("dragonDown") || keys.has("f"));
+  dragonYaw += dragonTurn * dt * 1.8;
+  dragonPosition[0] += Math.sin(dragonYaw) * dragonForward * dt * 13;
+  dragonPosition[2] -= Math.cos(dragonYaw) * dragonForward * dt * 13;
+  dragonPosition[1] += dragonLift * dt * 9;
+  dragonPosition[1] = Math.max(heightAt(dragonPosition[0], dragonPosition[2]) + 3.5, Math.min(70, dragonPosition[1]));
   const forward = Number(keys.has("w") || keys.has("arrowup") || keys.has("forward")) - Number(keys.has("s") || keys.has("arrowdown") || keys.has("back"));
   const side = Number(keys.has("d") || keys.has("arrowright") || keys.has("right")) - Number(keys.has("a") || keys.has("arrowleft") || keys.has("left"));
   camera[0] += (Math.sin(yaw) * forward + Math.cos(yaw) * side) * dt * 18;
@@ -578,6 +672,8 @@ function frame(time: number): void {
   gl!.uniform3f(sunLocation, -0.45 + Math.sin(sunPhase) * 0.12,
     0.78 + Math.cos(sunPhase) * 0.08, 0.35);
   gl!.uniform1f(timeLocation, time * 0.001);
+  gl!.uniform3f(dragonPositionLocation, dragonPosition[0], dragonPosition[1], dragonPosition[2]);
+  gl!.uniform1f(dragonYawLocation, dragonYaw);
   gl!.viewport(0, 0, canvas.width, canvas.height);
   gl!.clearColor(.55, .73, .81, 1);
   gl!.clear(gl!.COLOR_BUFFER_BIT | gl!.DEPTH_BUFFER_BIT);
@@ -620,6 +716,21 @@ function frame(time: number): void {
   gl!.bindVertexArray(canopyMesh.vao);
   gl!.uniform3f(tintLocation, .055, .19, .095);
   gl!.drawElements(gl!.TRIANGLES, canopyMesh.count, gl!.UNSIGNED_INT, 0);
+  gl!.uniform1f(flatLocation, 1);
+  gl!.uniform1f(dragonModeLocation, 1);
+  gl!.uniform1f(dragonWingsLocation, 0);
+  gl!.bindVertexArray(dragonBodyMesh.vao);
+  gl!.uniform3f(tintLocation, .12, .30, .22);
+  gl!.drawElements(gl!.TRIANGLES, dragonBodyMesh.count, gl!.UNSIGNED_INT, 0);
+  gl!.bindVertexArray(dragonWingMesh.vao);
+  gl!.uniform1f(dragonWingsLocation, 1);
+  gl!.uniform3f(tintLocation, .30, .12, .16);
+  gl!.drawElements(gl!.TRIANGLES, dragonWingMesh.count, gl!.UNSIGNED_INT, 0);
+  gl!.bindVertexArray(dragonHornMesh.vao);
+  gl!.uniform1f(dragonWingsLocation, 0);
+  gl!.uniform3f(tintLocation, .78, .57, .20);
+  gl!.drawElements(gl!.TRIANGLES, dragonHornMesh.count, gl!.UNSIGNED_INT, 0);
+  gl!.uniform1f(dragonModeLocation, 0);
   gl!.uniform1f(flatLocation, 0);
   gl!.enable(gl!.CULL_FACE);
   gl!.bindVertexArray(vao);
