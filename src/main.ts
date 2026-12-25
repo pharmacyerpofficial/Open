@@ -653,6 +653,18 @@ const dragonModeLocation = gl.getUniformLocation(program, "uDragonMode");
 const dragonWingsLocation = gl.getUniformLocation(program, "uDragonWings");
 let dragonPosition: Vec3 = [0, heightAt(0, 34) + 9, 34];
 let dragonYaw = 0;
+let followDragon = false;
+const followButton = document.querySelector<HTMLButtonElement>("#follow-toggle");
+followButton?.addEventListener("click", () => {
+  followDragon = !followDragon;
+  followButton.textContent = followDragon ? "FOLLOW ON" : "FOLLOW OFF";
+});
+window.addEventListener("keydown", e => {
+  if (e.key.toLowerCase() === "c" && !e.repeat) {
+    followDragon = !followDragon;
+    if (followButton) followButton.textContent = followDragon ? "FOLLOW ON" : "FOLLOW OFF";
+  }
+});
 gl.uniform3f(sunLocation, -.45, .8, .35);
 gl.uniform3f(tintLocation, 1, 1, 1);
 gl.uniform1f(flatLocation, 0);
@@ -672,7 +684,18 @@ function frame(time: number): void {
   camera[0] += (Math.sin(yaw) * forward + Math.cos(yaw) * side) * dt * 18;
   camera[2] += (-Math.cos(yaw) * forward + Math.sin(yaw) * side) * dt * 18;
   camera[1] += (Number(keys.has(" ")) - Number(keys.has("shift"))) * dt * 12;
-  const target: Vec3 = [camera[0] + Math.sin(yaw) * Math.cos(pitch), camera[1] + Math.sin(pitch), camera[2] - Math.cos(yaw) * Math.cos(pitch)];
+  if (followDragon) {
+    const desired: Vec3 = [dragonPosition[0] - Math.sin(dragonYaw) * 13, dragonPosition[1] + 6.5, dragonPosition[2] + Math.cos(dragonYaw) * 13];
+    const blend = 1 - Math.exp(-dt * 4.5);
+    camera[0] += (desired[0] - camera[0]) * blend;
+    camera[1] += (desired[1] - camera[1]) * blend;
+    camera[2] += (desired[2] - camera[2]) * blend;
+    yaw += Math.atan2(Math.sin(dragonYaw - yaw), Math.cos(dragonYaw - yaw)) * blend;
+    pitch += (-0.20 - pitch) * blend;
+  }
+  const target: Vec3 = followDragon
+    ? [dragonPosition[0], dragonPosition[1] + 1.2, dragonPosition[2]]
+    : [camera[0] + Math.sin(yaw) * Math.cos(pitch), camera[1] + Math.sin(pitch), camera[2] - Math.cos(yaw) * Math.cos(pitch)];
   const aspect = canvas.width / Math.max(1, canvas.height);
   const matrix = multiply(perspective(Math.PI / 3, aspect, .1, 500), lookAt(camera, target));
   gl!.uniformMatrix4fv(vpLocation, false, new Float32Array(matrix));
