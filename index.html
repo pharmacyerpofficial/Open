@@ -12,6 +12,51 @@
 #board{width:100%;aspect-ratio:1;display:block;border-radius:13px;background:#f6f1e8;box-shadow:0 10px 26px #0005;touch-action:manipulation}.board-wrap{position:relative}.tokens{position:absolute;inset:0;pointer-events:none}.token{position:absolute;width:6.05%;height:6.05%;border-radius:50%;border:2px solid #ffffffd9;box-shadow:inset -3px -5px 0 #0003,inset 2px 3px 0 #ffffff9c,0 4px 6px #0006;transform:translate(-50%,-50%);display:grid;place-items:center;color:#fff;font-weight:1000;font-size:clamp(9px,2.3vw,15px);text-shadow:0 1px 2px #0008;pointer-events:auto;cursor:pointer;transition:left .22s ease,top .22s ease,transform .18s;z-index:2}.token:after{content:"";position:absolute;width:34%;height:20%;border-radius:50%;background:#ffffff66;top:15%;left:22%;transform:rotate(-30deg)}.token.selected{outline:3px solid #fff;outline-offset:3px;animation:pulse .8s infinite alternate}.token.moving{animation:bounce .22s infinite alternate}@keyframes pulse{to{transform:translate(-50%,-50%) scale(1.13)}}@keyframes bounce{to{transform:translate(-50%,-62%) scale(1.08)}}.red{background:linear-gradient(145deg,#ff7777,#bd172e)}.green{background:linear-gradient(145deg,#8df58b,#16833f)}.yellow{background:linear-gradient(145deg,#fff18a,#d69b08)}.blue{background:linear-gradient(145deg,#8bd5ff,#1766c5)}
 .footer{display:flex;gap:9px;align-items:center;justify-content:space-between}.message{font-size:13px;color:#d7e0ed;min-height:20px;flex:1}.action{padding:11px 15px;cursor:pointer}.action:disabled{opacity:.4;cursor:not-allowed}.players{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.player{padding:10px;border-radius:12px;background:#ffffff0a;border:1px solid #ffffff12;font-size:12px;display:flex;justify-content:space-between;align-items:center}.player.current{border-color:var(--gold);background:#ffd16616}.dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:7px}.rules{font-size:11px;color:#9eacc0;text-align:center;margin-top:12px}
 @media(min-width:600px){.app{padding-top:24px}.panel{padding:16px}}
+
+/* Responsive game viewport: keep the complete board visible on phones and tablets. */
+html,body{width:100%;height:100%;min-height:0}
+body{height:100dvh;min-height:0;overflow:hidden}
+.app{width:100%;max-width:1100px;height:100dvh;min-height:0;padding:10px 12px;display:flex;flex-direction:column;overflow:hidden}
+.top{flex:0 0 auto;margin-bottom:8px}
+#game{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+#game.hidden{display:none!important}
+#game>.panel{margin:0;flex:0 0 auto}
+#game>.board-wrap{flex:1 1 auto;min-height:0;min-width:0;padding:7px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.board-wrap #board{width:auto;height:auto;max-width:100%;max-height:100%;aspect-ratio:1;flex:0 1 auto}
+.board-wrap .tokens{inset:0}
+#game>.status{padding:8px 12px}
+#game>.players{padding:7px}
+#game>.footer{padding:8px 10px}
+.players{grid-template-columns:repeat(4,minmax(0,1fr))}
+.player{padding:7px 8px;min-width:0}
+.rules{flex:0 0 auto;margin-top:5px}
+@media (orientation:portrait){
+ .app{padding:8px 9px}
+ #game>.board-wrap{width:100%}
+ .board-wrap #board{width:min(100%,calc(100dvh - 265px));height:auto;max-height:100%}
+ .players{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (orientation:landscape){
+ .app{max-width:none;padding:8px 12px}
+ .top{margin-bottom:5px}
+ #game{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,290px);grid-template-rows:auto minmax(0,1fr) auto;column-gap:10px;row-gap:8px}
+ #game>.status{grid-column:2;grid-row:1}
+ #game>.board-wrap{grid-column:1;grid-row:1 / span 3;width:100%;height:100%}
+ #game>.players{grid-column:2;grid-row:2;align-content:start}
+ #game>.footer{grid-column:2;grid-row:3;align-self:end}
+ .board-wrap #board{width:auto;height:auto;max-width:100%;max-height:100%}
+ .players{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-height:520px) and (orientation:landscape){
+ .app{padding:4px 8px}
+ .top{display:none}
+ #game{grid-template-columns:minmax(0,1fr) 220px;gap:5px}
+ #game>.status{padding:5px 8px}
+ .dice{width:42px;height:42px;font-size:27px}
+ .player{padding:5px}
+ #game>.footer{padding:5px 7px}
+}
+
 </style></head>
 <body><main class="app">
 <header class="top"><div class="brand">LUDO <span>BATTLE</span></div><div class="tag">LOCAL MULTIPLAYER</div></header>
