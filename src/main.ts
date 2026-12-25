@@ -698,6 +698,7 @@ let dragonBank = 0;
 let flightStickX = 0, flightStickY = 0;
 let followDragon = true;
 const followButton = document.querySelector<HTMLButtonElement>("#follow-toggle");
+const flightReadout = document.querySelector<HTMLElement>("#flight-readout");
 followButton?.addEventListener("click", () => {
   followDragon = !followDragon;
   followButton.textContent = followDragon ? "FOLLOW ON" : "FOLLOW OFF";
@@ -744,6 +745,7 @@ function frame(time: number): void {
     if (dragonSpeed < 0) dragonSpeed = 0;
   }
   dragonPosition[1] = Math.min(95, dragonPosition[1]);
+  if (flightReadout) flightReadout.textContent = `SPEED ${Math.round(Math.abs(dragonSpeed) * 3.6)} · ALT ${Math.round(dragonPosition[1])} m`;
   const forward = Number(keys.has("w") || keys.has("arrowup") || keys.has("forward")) - Number(keys.has("s") || keys.has("arrowdown") || keys.has("back"));
   const side = Number(keys.has("d") || keys.has("arrowright") || keys.has("right")) - Number(keys.has("a") || keys.has("arrowleft") || keys.has("left"));
   camera[0] += (Math.sin(yaw) * forward + Math.cos(yaw) * side) * dt * 18;
