@@ -52,7 +52,7 @@ const BASES=[[[2,2],[4,2],[2,4],[4,4]],[[10,2],[12,2],[10,4],[12,4]],[[10,10],[1
 const SAFE=new Set([1,9,14,22,27,35,40,48]);
 const STAR_COLORS=new Map([[1,COLORS[1]],[14,COLORS[0]],[27,COLORS[3]],[40,COLORS[2]]]);
 const world=document.querySelector('#world');
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fc9d5);scene.fog=new THREE.Fog(0x9fc9d5,28,58);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x263b39);scene.fog=new THREE.Fog(0x263b39,34,76);
 const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.1,100);camera.position.set(17,20,21);camera.lookAt(0,0,0);
 const IS_MOBILE=matchMedia('(max-width: 900px), (pointer: coarse)').matches;const renderer=new THREE.WebGLRenderer({antialias:!IS_MOBILE,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,IS_MOBILE?1.2:1.75));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;world.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xe8f6ff,0x526343,2.35));
@@ -63,7 +63,7 @@ const grass=mat(0x477d3d),grass2=mat(0x78a957),pathmat=mat(0xece5d4),stone=mat(0
 const boxGeometryCache=new Map(),sphereGeometryCache=new Map();function box(w,h,d,m,x,y,z,parent=scene){const key=[w,h,d].join(':');if(!boxGeometryCache.has(key))boxGeometryCache.set(key,new THREE.BoxGeometry(w,h,d));const o=new THREE.Mesh(boxGeometryCache.get(key),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
 function sphere(r,m,x,y,z,parent=scene){const key=String(r);if(!sphereGeometryCache.has(key))sphereGeometryCache.set(key,new THREE.SphereGeometry(r,12,8));const o=new THREE.Mesh(sphereGeometryCache.get(key),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
 function posCell(x,y){return new THREE.Vector3(x-7,0,y-7)}
-// Floating grassy island with a layered earth/stone edge.
+// Stone arena floor and perimeter: trees now stand on continuous ground.\nconst arenaFloor=new THREE.Mesh(new THREE.PlaneGeometry(42,42),mat(0x35413d,.96));arenaFloor.rotation.x=-Math.PI/2;arenaFloor.position.y=-.14;arenaFloor.receiveShadow=true;scene.add(arenaFloor);\nconst arenaRing=new THREE.Mesh(new THREE.TorusGeometry(12.1,.22,12,96),mat(0x9b8058,.55,.18));arenaRing.rotation.x=Math.PI/2;arenaRing.position.y=-.02;scene.add(arenaRing);\nconst arenaWallMat=mat(0x59645d,.9),arenaTrim=mat(0xb08a55,.55,.22);\nfor(let i=0;i<32;i++){const a=i/32*Math.PI*2,x=Math.cos(a)*12.5,z=Math.sin(a)*12.5;box(.62,2.6,.62,arenaWallMat,x,1.18,z).castShadow=true;box(.82,.18,.82,arenaTrim,x,2.55,z).castShadow=true;}\n// Floating grassy island with a layered earth/stone edge.
 function roundedSlab(w,d,h,r,material,y){const sh=new THREE.Shape();sh.moveTo(-w/2+r,-d/2);sh.lineTo(w/2-r,-d/2);sh.quadraticCurveTo(w/2,-d/2,w/2,-d/2+r);sh.lineTo(w/2,d/2-r);sh.quadraticCurveTo(w/2,d/2,w/2-r,d/2);sh.lineTo(-w/2+r,d/2);sh.quadraticCurveTo(-w/2,d/2,-w/2,d/2-r);sh.lineTo(-w/2,-d/2+r);sh.quadraticCurveTo(-w/2,-d/2,-w/2+r,-d/2);const geo=new THREE.ExtrudeGeometry(sh,{depth:h,bevelEnabled:true,bevelSegments:5,steps:1,bevelSize:.075,bevelThickness:.075,curveSegments:12});geo.translate(0,0,-h/2);const mesh=new THREE.Mesh(geo,material);mesh.rotation.x=-Math.PI/2;mesh.position.y=y;mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);return mesh}
 roundedSlab(18,18,.8,.95,mat(0x493f32),-.72);roundedSlab(17.95,17.95,.22,.9,mat(0x8a7450),-.2);roundedSlab(17.8,17.8,.22,.82,grass,-.03);
 const ground=box(17.6,.08,17.6,grass2,0,-.05,0);ground.receiveShadow=true;
@@ -87,7 +87,7 @@ wedges.forEach(([x,z],i)=>box(1.28,.12,1.28,centerColors[i],x,.49,z));
 const homeText=sphere(.22,mat(0xfff3c8),0,.65,0);homeText.scale.set(1,.18,1);
 // Decorative miniature trees and rocks around the arena.
 const trunk=mat(0x6a452b),leafMats=[mat(0x28633b),mat(0x347b43),mat(0x4d914d)];
-function tree(x,z,s=1){box(.18*s,.7*s,.18*s,trunk,x,.25*s,z);for(let j=0;j<3;j++){const crown=new THREE.Mesh(new THREE.ConeGeometry((.55-j*.09)*s,.8*s,7),leafMats[(j+Math.floor(x+z+20))%3]);crown.position.set(x,.72*s+j*.38*s,z);crown.castShadow=true;scene.add(crown)}}
+function tree(x,z,s=1){const base=-.105*s;const stem=box(.18*s,.7*s,.18*s,trunk,x,base+.35*s,z);stem.castShadow=true;for(let j=0;j<3;j++){const crown=new THREE.Mesh(new THREE.ConeGeometry((.55-j*.09)*s,.8*s,7),leafMats[(Math.abs(Math.floor(x+z+20))+j)%3]);crown.position.set(x,base+.82*s+j*.38*s,z);crown.castShadow=true;scene.add(crown)}}
 for(let i=0;i<(IS_MOBILE?26:36);i++){const a=i/42*Math.PI*2,r=9.4+(i%3)*.35;tree(Math.cos(a)*r,Math.sin(a)*r,.75+(i%4)*.09)}
 for(let i=0;i<(IS_MOBILE?12:20);i++){const x=(Math.random()-.5)*15,z=(Math.random()-.5)*15;if(Math.abs(x)>7||Math.abs(z)>7) sphere(.18,stone,x,.05,z)}
 // Tiny fence posts around the colored gardens.
