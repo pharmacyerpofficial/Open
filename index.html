@@ -294,6 +294,34 @@ function rollDice(){
  requestAnimationFrame(tick);
 }
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();const v=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));const dist=Math.max(9/v,9/(v*camera.aspect))*1.02;const dir=new THREE.Vector3(17,20,21).normalize();camera.position.copy(dir.multiplyScalar(dist));camera.lookAt(0,0,0);}addEventListener('resize',resize);resize();
+const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+function setPointerRay(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-(e.clientY-r.top)/r.height*2+1;raycaster.setFromCamera(pointer,camera);}
+renderer.domElement.addEventListener('pointerdown',e=>{
+ if(dieDragging||!players.length)return;
+ setPointerRay(e);
+ const dieHits=dieGroup.visible?raycaster.intersectObject(dieGroup,true):[];
+ if(dieHits.length&&dice===null&&!rolling&&!gameOver&&!dieThrowing){
+  e.preventDefault();dieDragging=true;diePointerId=e.pointerId;dieDragVelocity.set(0,0,0);dieDragSampleTime=performance.now();
+  renderer.domElement.setPointerCapture(e.pointerId);document.querySelector('#message').textContent='Drag the die and release to throw!';return;
+ }
+ const tokenHits=raycaster.intersectObjects(tokenMeshes.filter(g=>g.visible).flatMap(g=>[g,...g.children]),true);
+ if(tokenHits.length){let obj=tokenHits[0].object;while(obj&&obj.userData.tokenIndex===undefined&&obj.parent)obj=obj.parent;if(obj&&obj.userData.tokenIndex!==undefined&&players[turn]?.color===obj.userData.color)moveToken(obj.userData.tokenIndex);}
+});
+renderer.domElement.addEventListener('pointermove',e=>{
+ if(!dieDragging||e.pointerId!==diePointerId)return;
+ e.preventDefault();setPointerRay(e);
+ const hit=new THREE.Vector3();
+ if(raycaster.ray.intersectPlane(boardPlane,hit)){
+  const now=performance.now(),dt=Math.max(.008,(now-dieDragSampleTime)/1000);
+  const x=THREE.MathUtils.clamp(hit.x,-7.1,7.1),z=THREE.MathUtils.clamp(hit.z,-7.1,7.1);
+  dieDragVelocity.set((x-dieGroup.position.x)/dt,0,(z-dieGroup.position.z)/dt);
+  if(dieDragVelocity.length()>6)dieDragVelocity.setLength(6);
+  dieDragSampleTime=now;dieGroup.position.set(x,1.12,z);
+ }
+});
+function finishDieDrag(e){if(!dieDragging||e.pointerId!==diePointerId)return;e.preventDefault();dieDragging=false;diePointerId=null;rollDice();}
+renderer.domElement.addEventListener('pointerup',finishDieDrag);
+renderer.domElement.addEventListener('pointercancel',finishDieDrag);
 const activePointers=new Map();let gesture=null;function clampZoom(){const d=camera.position.length();camera.position.setLength(THREE.MathUtils.clamp(d,15,58));camera.lookAt(0,0,0)}function pointerDistance(){const p=[...activePointers.values()];return Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)}renderer.domElement.addEventListener('pointerdown',e=>{if(dieDragging)return;renderer.domElement.setPointerCapture(e.pointerId);activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(activePointers.size===1)gesture={kind:'drag',x:e.clientX,y:e.clientY,az:camera.position.x,el:camera.position.z};else if(activePointers.size===2)gesture={kind:'pinch',distance:pointerDistance(),cameraDistance:camera.position.length()};});renderer.domElement.addEventListener('pointermove',e=>{if(dieDragging||!activePointers.has(e.pointerId))return;activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(activePointers.size>=2&&gesture?.kind==='pinch'){const d=pointerDistance(),next=gesture.cameraDistance*(gesture.distance/Math.max(1,d));camera.position.setLength(THREE.MathUtils.clamp(next,15,58));camera.lookAt(0,0,0)}else if(activePointers.size===1&&gesture?.kind==='drag'){const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;camera.position.x=gesture.az+dx*.018;camera.position.z=gesture.el+dy*.018;camera.lookAt(0,0,0)}});function endPointer(e){activePointers.delete(e.pointerId);gesture=activePointers.size===1?{kind:'drag',...(()=>{const p=[...activePointers.values()][0];return{x:p.x,y:p.y,az:camera.position.x,el:camera.position.z}})()}:null}renderer.domElement.addEventListener('pointerup',endPointer);renderer.domElement.addEventListener('pointercancel',endPointer);renderer.domElement.addEventListener('wheel',e=>{camera.position.multiplyScalar(e.deltaY>0?1.08:.92);clampZoom()},{passive:true});
 let lastFrame=0;function animate(now=0){requestAnimationFrame(animate);const frameInterval=IS_MOBILE?1000/30:1000/50;if(now-lastFrame<frameInterval)return;const delta=Math.min((now-lastFrame)/1000,.05);lastFrame=now;const time=now*.001;tokenMeshes.forEach((g,i)=>{if(!g.visible)return;const target=g.userData.target;if(target){g.position.x=THREE.MathUtils.damp(g.position.x,target.x,12,delta);g.position.z=THREE.MathUtils.damp(g.position.z,target.z,12,delta);}const walking=!!g.userData.walking;const phase=time*11+i*.7;g.position.y=.18+(walking?Math.abs(Math.sin(phase))*.045:Math.sin(time*3+i)*.012);if(g.userData.legs){g.userData.legs.forEach((leg,k)=>{leg.rotation.x=THREE.MathUtils.damp(leg.rotation.x,walking?Math.sin(phase+k*Math.PI)*.58:0,walking?14:8,delta);});g.userData.arms.forEach((arm,k)=>{const swing=walking?Math.sin(phase+k*Math.PI)*.42:0;arm.rotation.x=THREE.MathUtils.damp(arm.rotation.x,swing,walking?14:8,delta);});}g.rotation.y=THREE.MathUtils.damp(g.rotation.y,g.userData.legal?Math.sin(time*2+i)*.12:0,7,delta);const pulse=g.userData.legal?1+.06*Math.sin(time*7):1;g.scale.set(.5*pulse,.75*pulse,.5*pulse);});renderer.render(scene,camera)}document.querySelectorAll('[data-count]').forEach(b=>b.onclick=()=>{count=+b.dataset.count;document.querySelectorAll('[data-count]').forEach(x=>x.classList.toggle('active',x===b))});
 document.querySelector('#start').onclick=()=>{makePlayers();document.querySelector('#setup').classList.add('hidden');document.querySelector('#roll').disabled=false;document.querySelector('#message').textContent='A six gets a token out of its base.';markLegal()};
