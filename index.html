@@ -254,12 +254,13 @@ function rollDice(){
  const velocity=new THREE.Vector3(dieDragVelocity.x*.42,1.8+swipeSpeed*.16,dieDragVelocity.z*.42);
  if(velocity.length()>3)velocity.setLength(3);
  // Strong, visible angular velocity on all three axes. Swipe direction adds a little roll bias.
+ // Randomize a full 3D tumble axis so the same starting face is not favored.
  const spin=new THREE.Vector3(
-  (Math.random()-.5)*(7.5+swipeSpeed*2.2)+dieDragVelocity.z*.9,
-  (Math.random()-.5)*(4.5+swipeSpeed*1.2),
-  (Math.random()-.5)*(7.5+swipeSpeed*2.2)-dieDragVelocity.x*.9
+  (Math.random()-.5)*(12+swipeSpeed*2.5)+dieDragVelocity.z*1.15,
+  (Math.random()-.5)*(10+swipeSpeed*2),
+  (Math.random()-.5)*(12+swipeSpeed*2.5)-dieDragVelocity.x*1.15
  );
- if(spin.length()<7)spin.setLength(7);
+ if(spin.length()<8)spin.setLength(8+Math.random()*2);
  let previous=performance.now(),accumulator=0,elapsed=0,quietTime=0,contactTime=0;
  function supportRadius(){localUp.copy(up).applyQuaternion(dieGroup.quaternion.clone().invert());return half*(Math.abs(localUp.x)+Math.abs(localUp.y)+Math.abs(localUp.z));}
  dieGroup.position.y=Math.max(dieGroup.position.y,floorAt(dieGroup.position.x,dieGroup.position.z)+supportRadius()+.02);
