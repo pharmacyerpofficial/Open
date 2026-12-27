@@ -193,6 +193,7 @@ const steelDark=new THREE.MeshStandardMaterial({color:0x52616b,metalness:.75,rou
 const leather=new THREE.MeshStandardMaterial({color:0x38251c,roughness:.9});
 const eyeWhite=new THREE.MeshStandardMaterial({color:0xffe8cf,roughness:.5});
 const eyeDark=new THREE.MeshStandardMaterial({color:0x211813,roughness:.42});
+const irisMat=new THREE.MeshStandardMaterial({color:0x287c9c,roughness:.3,metalness:.04});
 function makeToken(color,index){
  const g=new THREE.Group(),arms=[],legs=[];
  const mesh=(geo,material,parent,x=0,y=0,z=0)=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m};
@@ -217,49 +218,59 @@ function makeToken(color,index){
   ellipsoid(g,skinLight,side*.19,.91,0,.085,.09,.09);
  }
  ellipsoid(g,skinMat,0,.39,.015,.16,.08,.12);
+ // Oversized head rig: larger facial silhouette gives the warrior a readable toy-like cartoon style.
+ const headRoot=new THREE.Group();headRoot.position.y=-.22;headRoot.scale.set(1.2,1.2,1.2);g.add(headRoot);
  // Neck and sculpted head with a defined jaw.
- link(g,[0,1.08,0],[0,1.23,0],.075,.07,skinMat);
- ellipsoid(g,skinMat,0,1.34,0,.151,.19,.132);
- ellipsoid(g,skinLight,0,1.255,.025,.125,.105,.115);
+ link(headRoot,[0,1.08,0],[0,1.23,0],.075,.07,skinMat);
+ ellipsoid(headRoot,skinMat,0,1.34,0,.151,.19,.132);
+ ellipsoid(headRoot,skinLight,0,1.255,.025,.125,.105,.115);
  for(const side of [-1,1]){
-  ellipsoid(g,skinMat,side*.105,1.31,.025,.052,.065,.064);
-  ellipsoid(g,skinShadow,side*.061,1.365,.112,.043,.025,.016);
-  ellipsoid(g,eyeWhite,side*.061,1.36,.127,.027,.014,.009);
-  ellipsoid(g,eyeDark,side*.061,1.36,.135,.012,.013,.006);
-  const brow=mesh(new THREE.CapsuleGeometry(.018,.067,5,12),hairMat,g,side*.061,1.397,.126);brow.rotation.z=side*.18;
+  ellipsoid(headRoot,skinMat,side*.105,1.31,.025,.052,.065,.064);
+  // Deep eye socket, oversized whites, colored iris, pupil and catchlight.
+  ellipsoid(headRoot,skinShadow,side*.066,1.365,.112,.052,.043,.022);
+  ellipsoid(headRoot,eyeWhite,side*.066,1.36,.132,.041,.034,.018);
+  const iris=mesh(new THREE.SphereGeometry(.023,20,16),irisMat,headRoot,side*.066,1.357,.148);iris.scale.set(.82,1.05,.42);
+  ellipsoid(headRoot,eyeDark,side*.066,1.357,.157,.012,.018,.008);
+  ellipsoid(headRoot,toothMat,side*.057,1.37,.164,.007,.008,.004);
+  const brow=mesh(new THREE.CapsuleGeometry(.026,.075,5,12),hairMat,headRoot,side*.066,1.412,.132);brow.rotation.z=side*.2;
  }
- ellipsoid(g,skinLight,0,1.325,.14,.018,.044,.025);
- // Open, friendly battle grin with a readable dark mouth and tiny teeth.
- ellipsoid(g,skinShadow,0,1.255,.116,.067,.035,.027);
- ellipsoid(g,toothMat,0,1.267,.139,.046,.009,.008);
+ // Big rounded nose and cheek pads make the face readable at mobile board scale.
+ ellipsoid(headRoot,skinLight,0,1.322,.155,.045,.052,.045);
+ ellipsoid(headRoot,skinShadow,-.018,1.296,.183,.012,.009,.008);
+ ellipsoid(headRoot,skinShadow,.018,1.296,.183,.012,.009,.008);
+ for(const side of [-1,1])ellipsoid(headRoot,skinLight,side*.105,1.285,.075,.052,.052,.04);
+ // Wide curved battle grin with visible teeth.
+ ellipsoid(headRoot,skinShadow,0,1.245,.135,.083,.041,.026);
+ ellipsoid(headRoot,toothMat,0,1.263,.158,.061,.012,.008);
+ ellipsoid(headRoot,skinLight,0,1.215,.142,.064,.018,.018);
  // Broad cartoon ears with warm inner-ear shadows.
  for(const side of [-1,1]){
-  ellipsoid(g,skinLight,side*.151,1.335,0,.045,.064,.039);
-  ellipsoid(g,skinShadow,side*.166,1.338,.019,.014,.032,.012);
+  ellipsoid(headRoot,skinLight,side*.151,1.335,0,.045,.064,.039);
+  ellipsoid(headRoot,skinShadow,side*.166,1.338,.019,.014,.032,.012);
  }
  // Hair cap and swept locks create an unmistakable rugged silhouette.
- ellipsoid(g,hairMat,0,1.475,-.025,.16,.095,.145);
+ ellipsoid(headRoot,hairMat,0,1.475,-.025,.16,.095,.145);
  // Layered golden locks: a chunky swept crest, side curls and bright sculpted ridges.
  for(let k=-2;k<=2;k++){
-  const tuft=mesh(new THREE.ConeGeometry(.058,.24+(2-Math.abs(k))*.025,10),k%2?hairLight:hairMat,g,k*.061,1.51,-.055);
+  const tuft=mesh(new THREE.ConeGeometry(.058,.24+(2-Math.abs(k))*.025,10),k%2?hairLight:hairMat,headRoot,k*.061,1.51,-.055);
   tuft.rotation.z=-.48;tuft.rotation.x=-.18;
-  const lock=ellipsoid(g,k%2?hairLight:hairShadow,k*.052,1.48,.078,.052,.075,.045);
+  const lock=ellipsoid(headRoot,k%2?hairLight:hairShadow,k*.052,1.48,.078,.052,.075,.045);
   lock.rotation.z=-.35;
  }
- const swept=mesh(new THREE.ConeGeometry(.09,.28,12),hairLight,g,.035,1.56,.015);
+ const swept=mesh(new THREE.ConeGeometry(.09,.28,12),hairLight,headRoot,.035,1.56,.015);
  swept.rotation.z=-.72;swept.rotation.x=-.3;
  for(const side of [-1,1]){
-  const curl=ellipsoid(g,hairMat,side*.145,1.405,.012,.045,.085,.052);curl.rotation.z=side*.35;
+  const curl=ellipsoid(headRoot,hairMat,side*.145,1.405,.012,.045,.085,.052);curl.rotation.z=side*.35;
  }
  for(const side of [-1,1]){
-  const sideLock=mesh(new THREE.CapsuleGeometry(.042,.13,5,12),hairMat,g,side*.135,1.36,.005);sideLock.rotation.z=side*.12;
+  const sideLock=mesh(new THREE.CapsuleGeometry(.042,.13,5,12),hairMat,headRoot,side*.135,1.36,.005);sideLock.rotation.z=side*.12;
   // Full beard follows the jaw and tapers to a strong point.
-  ellipsoid(g,beardMat,side*.045,1.19,.093,.065,.09,.06);
-  const moustache=mesh(new THREE.CapsuleGeometry(.026,.065,5,10),beardMat,g,side*.034,1.265,.145);moustache.rotation.z=side*.25;
+  ellipsoid(headRoot,beardMat,side*.045,1.19,.093,.065,.09,.06);
+  const moustache=mesh(new THREE.CapsuleGeometry(.026,.065,5,10),beardMat,headRoot,side*.034,1.265,.145);moustache.rotation.z=side*.25;
  }
  const beardShape=new THREE.Shape();beardShape.moveTo(-.095,0);beardShape.quadraticCurveTo(-.11,.13,-.06,.18);beardShape.quadraticCurveTo(0,.22,.06,.18);beardShape.quadraticCurveTo(.11,.13,.095,0);beardShape.quadraticCurveTo(.02,-.11,0,-.16);beardShape.quadraticCurveTo(-.02,-.11,-.095,0);
  const beardGeo=new THREE.ExtrudeGeometry(beardShape,{depth:.045,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.018,bevelThickness:.025,curveSegments:12});
- const beard=mesh(beardGeo,beardMat,g,0,1.13,.11);beard.scale.set(.82,.78,.8);
+ const beard=mesh(beardGeo,beardMat,headRoot,0,1.13,.11);beard.scale.set(.82,.78,.8);
  // Chunky leather belt and front buckle give the bare torso a finished silhouette.
  const belt=mesh(new THREE.CylinderGeometry(.164,.17,.105,32,1,true),leather,g,0,.355,0);
  belt.scale.set(1,.9,.78);
