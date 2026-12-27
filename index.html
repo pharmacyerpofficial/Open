@@ -249,15 +249,20 @@ function makeToken(color,index){
  const headRoot=new THREE.Group();headRoot.position.y=-.22;headRoot.scale.set(1.035,1.035,1.035);g.add(headRoot);
  // Neck and sculpted head with a defined jaw.
  link(headRoot,[0,1.08,0],[0,1.23,0],.052,.05,skinMat);
- const faceGeo=new THREE.SphereGeometry(1,64,48);
+ const faceGeo=new THREE.SphereGeometry(1,96,64);
  const facePos=faceGeo.attributes.position;
  for(let v=0;v<facePos.count;v++){
   const x=facePos.getX(v),y=facePos.getY(v),z=facePos.getZ(v);
-  const jaw=THREE.MathUtils.smoothstep(y,-.72,-.08);
-  const cheek=Math.exp(-Math.pow((y+.12)/.34,2))*.055;
-  const width=.78+.22*jaw+cheek;
-  const forehead=1+.035*THREE.MathUtils.smoothstep(y,.15,.85);
-  facePos.setXYZ(v,x*.151*width,y*.19,z*.132*forehead);
+  const jaw=THREE.MathUtils.smoothstep(y,-.78,-.02);
+  const cheek=Math.exp(-Math.pow((y+.2)/.32,2))*.035;
+  const width=.79+.21*jaw+cheek;
+  const forehead=1+.025*THREE.MathUtils.smoothstep(y,.12,.85);
+  const front=Math.max(0,z);
+  const noseBridge=.027*Math.exp(-Math.pow(x/.027,2))*Math.exp(-Math.pow((y-.02)/.34,2))*front;
+  const noseTip=.043*Math.exp(-Math.pow(x/.039,2))*Math.exp(-Math.pow((y+.13)/.085,2))*front;
+  const cheekVolume=.012*Math.exp(-Math.pow((Math.abs(x)-.58)/.24,2))*Math.exp(-Math.pow((y+.22)/.2,2))*front;
+  const chin=.008*Math.exp(-Math.pow(y+.68,2)/.06)*front;
+  facePos.setXYZ(v,x*.151*width,y*.19,z*.132*forehead+noseBridge+noseTip+cheekVolume+chin);
  }
  faceGeo.computeVertexNormals();
  mesh(faceGeo,skinMat,headRoot,0,1.34,0);
@@ -276,7 +281,7 @@ function makeToken(color,index){
    new THREE.Vector3(side*.07,1.438,.139),
    new THREE.Vector3(side*.025,1.414,.139)
   );
-  mesh(new THREE.TubeGeometry(browCurve,16,.009,8,false),hairShadow,headRoot);
+  mesh(new THREE.TubeGeometry(browCurve,20,.011,10,false),hairShadow,headRoot);
  }
  // Subtle upper lids and cheekbone transitions create a cleaner, contemporary face.
  for(const side of [-1,1]){
@@ -285,7 +290,7 @@ function makeToken(color,index){
    new THREE.Vector3(side*.066,1.394,.151),
    new THREE.Vector3(side*.027,1.365,.135)
   );
-  mesh(new THREE.TubeGeometry(lidCurve,18,.006,8,false),skinMat,headRoot);
+  mesh(new THREE.TubeGeometry(lidCurve,20,.0065,8,false),skinMat,headRoot);
   const cheekCurve=new THREE.QuadraticBezierCurve3(
    new THREE.Vector3(side*.035,1.285,.118),
    new THREE.Vector3(side*.085,1.265,.132),
@@ -294,10 +299,14 @@ function makeToken(color,index){
   mesh(new THREE.TubeGeometry(cheekCurve,16,.0045,6,false),skinLight,headRoot);
  }
  // Big rounded nose and cheek pads make the face readable at mobile board scale.
- ellipsoid(headRoot,skinLight,0,1.322,.155,.045,.052,.045);
- ellipsoid(headRoot,skinShadow,-.018,1.296,.183,.012,.009,.008);
- ellipsoid(headRoot,skinShadow,.018,1.296,.183,.012,.009,.008);
- for(const side of [-1,1])ellipsoid(headRoot,skinLight,side*.105,1.285,.075,.052,.052,.04);
+ // Small integrated nose tip and nostril shadows finish the sculpted bridge.
+ ellipsoid(headRoot,skinLight,0,1.321,.171,.027,.025,.024);
+ ellipsoid(headRoot,skinShadow,-.017,1.302,.181,.007,.005,.004);
+ ellipsoid(headRoot,skinShadow,.017,1.302,.181,.007,.005,.004);
+ for(const side of [-1,1]){
+  const cheekPad=ellipsoid(headRoot,skinLight,side*.105,1.286,.076,.038,.036,.024);
+  cheekPad.rotation.z=side*.18;
+ }
  // Defined mouth with a restrained confident expression; avoid the primitive oversized grin.
  const mouthCurve=new THREE.QuadraticBezierCurve3(
   new THREE.Vector3(-.061,1.244,.151),
@@ -419,7 +428,9 @@ function makeToken(color,index){
  // Subtle natural skin details: collarbone arcs and a soft navel, not exaggerated muscles.
  for(const side of [-1,1]){
   const clavicle=new THREE.QuadraticBezierCurve3(new THREE.Vector3(0,1.005,.075),new THREE.Vector3(side*.075,1.025,.09),new THREE.Vector3(side*.14,.99,.045));
-  mesh(new THREE.TubeGeometry(clavicle,14,.006,6,false),skinLight,g);
+  mesh(new THREE.TubeGeometry(clavicle,18,.0045,7,false),skinLight,g);
+  const shoulderBlend=ellipsoid(g,skinLight,side*.132,.965,.035,.031,.024,.055);
+  shoulderBlend.rotation.z=side*.22;
  }
  ellipsoid(g,skinShadow,0,.49,.132,.009,.012,.006);
 
@@ -466,8 +477,11 @@ function makeToken(color,index){
  const swords=[];
  function makeSword(arm,side){
   const sword=new THREE.Group();sword.position.set(side*.025,-.49,.08);sword.rotation.z=side*.055;arm.add(sword);
-  mesh(new THREE.CylinderGeometry(.021,.026,.16,12),leather,sword,0,-.015,0);
-  for(let r=0;r<3;r++)mesh(new THREE.TorusGeometry(.024,.006,6,12),steelDark,sword,0,-.045+r*.035,0);
+  mesh(new THREE.CylinderGeometry(.019,.024,.16,16),leather,sword,0,-.015,0);
+  for(let r=0;r<5;r++){
+   const wrap=mesh(new THREE.TorusGeometry(.021,.0035,7,16),wrapMat,sword,0,-.075+r*.03,.001);
+   wrap.rotation.x=Math.PI/2;
+  }
   ellipsoid(sword,steel,0,-.105,0,.032,.032,.032);
   const guard=mesh(new THREE.BoxGeometry(.2,.035,.052),steelDark,sword,0,.075,0);guard.rotation.z=side*.04;
   const bladeShape=new THREE.Shape();
