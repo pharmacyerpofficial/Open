@@ -104,7 +104,7 @@ function buildDiePips(){
   {value:3,n:[1,0,0],u:[0,0,-1],v:[0,1,0]},
   {value:4,n:[-1,0,0],u:[0,0,1],v:[0,1,0]}
  ];
- for(const face of faces){const n=new THREE.Vector3(...face.n),u=new THREE.Vector3(...face.u),v=new THREE.Vector3(...face.v);for(const [a,b] of dieDotPatterns[face.value]){const p=new THREE.Mesh(pipGeo,pipMat);p.position.copy(n).multiplyScalar(.366).addScaledVector(u,a*.17).addScaledVector(v,b*.17);p.castShadow=true;diePips.add(p);}}
+ for(const face of faces){const n=new THREE.Vector3(...face.n),u=new THREE.Vector3(...face.u),v=new THREE.Vector3(...face.v);for(const [a,b] of dieDotPatterns[face.value]){const p=new THREE.Mesh(pipGeo,pipMat);p.position.copy(n).multiplyScalar(.414).addScaledVector(u,a*.17).addScaledVector(v,b*.17);p.castShadow=true;diePips.add(p);}}
 }
 function setDieFace(value){diePips.visible=true;dieGroup.userData.topValue=value;}
 buildDiePips();
