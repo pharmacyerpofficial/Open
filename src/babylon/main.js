@@ -2,7 +2,7 @@ import "@babylonjs/loaders/glTF";
 import {
   ArcRotateCamera, Color3, Color4, DirectionalLight, Engine, HemisphericLight,
   MeshBuilder, PBRMaterial, Scene, ShadowGenerator, StandardMaterial, Vector3,
-  SceneLoader
+  SceneLoader, TransformNode
 } from "@babylonjs/core";
 
 const canvas = document.querySelector("#renderCanvas");
@@ -153,21 +153,9 @@ box("finish-gold-ring", 2.65, 0.1, 2.65, 0, 0.48, 0, mats.gold);
 const centerOffsets = [[-0.65,-0.65],[0.65,-0.65],[0.65,0.65],[-0.65,0.65]];
 centerOffsets.forEach(([x,z], i) => box("finish-quadrant", 1.25, 0.1, 1.25, x, 0.58, z, playerMats[i]));
 
-// A first-pass 3D token rig placeholder. The GLB loader below replaces this when an asset is supplied.
-const tokenRoots = [];
-function makePlaceholderWarrior(player, index, x, z) {
-  const root = new (scene.getEngine().constructor === Engine ? (awaitNotUsed => class {}) : (awaitNotUsed => class {}))();
-  return root;
-}
-function createToken(player, index, x, z) {
-  const root = new (globalThis.BABYLON?.TransformNode || class {})();
-  return root;
-}
-
 // Create simple lightweight token groups using mesh parenting.
 function createTokenGroup(player, index, x, z) {
-  const root = MeshBuilder.CreateBox("warrior-root", { width: 0.001, height: 0.001, depth: 0.001 }, scene);
-  root.isVisible = false;
+  const root = new TransformNode("warrior-root-" + player + "-" + index, scene);
   root.position.set(x, 0.62, z);
   const body = MeshBuilder.CreateCapsule("warrior-body", { height: 1.05, radius: 0.29, tessellation: 16 }, scene);
   body.position.y = 0.68;
@@ -199,17 +187,26 @@ bases.forEach(({cx,cz,color}) => pads.forEach(([dx,dz], i) => {
   createTokenGroup(color, i, cx + dx * 1.05, cz + dz * 1.05);
 }));
 
-// Import a production character asset without making the game depend on its presence yet.
-// Put a licensed, rigged warrior at public/assets/warrior.glb to activate this path.
+// Import one licensed, rigged GLB and instantiate it for every token.
 async function loadWarriorAsset() {
   try {
-    const result = await SceneLoader.ImportMeshAsync("", "/assets/", "warrior.glb", scene);
-    result.meshes.forEach(mesh => {
-      mesh.isVisible = true;
-      if (mesh.getTotalVertices() > 0) shadows.addShadowCaster(mesh);
+    const container = await SceneLoader.LoadAssetContainerAsync("/assets/", "warrior.glb", scene);
+    tokenRoots.forEach((placeholder, i) => {
+      const instance = container.instantiateModelsToScene(name => name + "-token-" + i, true);
+      const player = Math.floor(i / 4);
+      const padIndex = i % 4;
+      const base = bases[player];
+      const [dx, dz] = pads[padIndex];
+      const root = instance.rootNodes[0];
+      root.position = new Vector3(base.cx + dx * 1.05, 0.62, base.cz + dz * 1.05);
+      root.scaling = new Vector3(0.72, 0.72, 0.72);
+      placeholder.setEnabled(false);
+      instance.animationGroups.forEach(group => group.start(true));
+      instance.rootNodes.forEach(node => {
+        if (node.getChildMeshes) node.getChildMeshes().forEach(mesh => shadows.addShadowCaster(mesh));
+      });
     });
-    result.animationGroups.forEach(group => group.start(true));
-    status.textContent = "Babylon.js ready · GLB warrior asset loaded · " + (mobile ? "mobile profile" : "high quality profile");
+    status.textContent = "Babylon.js ready · 16 rigged GLB warriors instantiated · " + (mobile ? "mobile profile" : "high quality profile");
   } catch {
     status.textContent = "Babylon.js scene ready · GLB warrior slot prepared · placeholder warriors active";
   }
