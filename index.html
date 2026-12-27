@@ -278,25 +278,41 @@ function makeToken(color,index){
   ellipsoid(headRoot,skinLight,side*.151,1.335,0,.045,.064,.039);
   ellipsoid(headRoot,skinShadow,side*.166,1.338,.019,.014,.032,.012);
  }
- // Hair cap and swept locks create an unmistakable rugged silhouette.
- ellipsoid(headRoot,hairMat,0,1.475,-.025,.16,.095,.145);
- // Layered golden locks: a chunky swept crest, side curls and bright sculpted ridges.
- for(let k=-2;k<=2;k++){
-  const tuft=mesh(new THREE.ConeGeometry(.058,.24+(2-Math.abs(k))*.025,10),k%2?hairLight:hairMat,headRoot,k*.061,1.51,-.055);
-  tuft.rotation.z=-.48;tuft.rotation.x=-.18;
-  const lock=ellipsoid(headRoot,k%2?hairLight:hairShadow,k*.052,1.48,.078,.052,.075,.045);
-  lock.rotation.z=-.35;
+ // Sculpted hair cap and swept crest. Use continuous curved volumes rather than stacked cones.
+ const capGeo=new THREE.SphereGeometry(1,64,40);
+ const capPos=capGeo.attributes.position;
+ for(let v=0;v<capPos.count;v++){
+  const x=capPos.getX(v),y=capPos.getY(v),z=capPos.getZ(v);
+  const front=Math.max(0,z),sweep=Math.max(0,y);
+  capPos.setXYZ(v,x*.158*(1+.08*sweep),y*.105+.018*front,z*.142);
  }
- const swept=mesh(new THREE.ConeGeometry(.09,.28,12),hairLight,headRoot,.035,1.56,.015);
- swept.rotation.z=-.72;swept.rotation.x=-.3;
- // Fine raised hair ridges catch the arena light and make the swept crest feel sculpted.
- for(let strand=-2;strand<=2;strand++){
-  const curve=new THREE.QuadraticBezierCurve3(
-   new THREE.Vector3(strand*.027,1.49,.105),
-   new THREE.Vector3(strand*.032,1.57,.085),
-   new THREE.Vector3(.035+strand*.012,1.64,.025)
-  );
-  mesh(new THREE.TubeGeometry(curve,12,.006,6,false),strand%2?hairShadow:hairLight,headRoot);
+ capGeo.computeVertexNormals();
+ mesh(capGeo,hairMat,headRoot,0,1.47,-.025);
+ // Custom tapered tube follows a smooth swept curve; each ring changes radius for a natural lock tip.
+ const sculptLock=(points,radius,material)=>{
+  const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));
+  const divisions=32, sides=12, frames=curve.computeFrenetFrames(divisions,false),verts=[],normals=[],indices=[];
+  for(let i=0;i<=divisions;i++){
+   const t=i/divisions,center=curve.getPointAt(t);
+   const taper=Math.pow(Math.max(.025,Math.sin(Math.PI*(.08+.84*t))),.55);
+   const r=radius*taper*(1-.28*t);
+   for(let j=0;j<=sides;j++){
+    const ang=j/sides*Math.PI*2;
+    const normal=frames.normals[i].clone().multiplyScalar(Math.cos(ang)).addScaledVector(frames.binormals[i],Math.sin(ang));
+    const p=center.clone().addScaledVector(normal,r);
+    verts.push(p.x,p.y,p.z);normals.push(normal.x,normal.y,normal.z);
+    if(i<divisions&&j<sides){const n=i*(sides+1)+j;indices.push(n,n+sides+1,n+1,n+1,n+sides+1,n+sides+2);}
+   }
+  }
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));geo.setIndex(indices);
+  mesh(geo,material,headRoot);
+ };
+ // Swept-back central crest and side locks frame the face without primitive spikes.
+ sculptLock([[-.105,1.505,.025],[-.075,1.565,.045],[-.005,1.615,.018],[.085,1.59,-.025]],.052,hairLight);
+ sculptLock([[-.12,1.48,.005],[-.16,1.53,-.025],[-.12,1.585,-.07],[-.045,1.60,-.105]],.043,hairMat);
+ sculptLock([[.105,1.49,.015],[.145,1.54,-.025],[.12,1.585,-.075],[.055,1.60,-.11]],.043,hairMat);
+ for(let side of [-1,1]){
+  sculptLock([[side*.135,1.43,.005],[side*.16,1.39,.035],[side*.145,1.34,.045]],.035,hairMat);
  }
  for(const side of [-1,1]){
   const curl=ellipsoid(headRoot,hairMat,side*.145,1.405,.012,.045,.085,.052);curl.rotation.z=side*.35;
