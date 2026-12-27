@@ -126,6 +126,22 @@ const trunk=mat(0x704326),leafMats=[mat(0x28743b,.9),mat(0x3b9146,.88),mat(0x65a
 function tree(x,z,s=1){const base=-.105*s;const stem=new THREE.Mesh(new THREE.CylinderGeometry(.105*s,.19*s,.92*s,7),trunk);stem.position.set(x,base+.46*s,z);stem.castShadow=true;stem.receiveShadow=true;scene.add(stem);const tone=leafMats[Math.abs(Math.floor(x*3+z*5))%3];for(let k=0;k<3;k++){const tier=new THREE.Mesh(new THREE.ConeGeometry((.66-k*.105)*s,(.92-k*.08)*s,7,2),tone);tier.position.set(x,base+(1.02+k*.39)*s,z);tier.rotation.y=(k%2)*.22;tier.castShadow=true;tier.receiveShadow=true;scene.add(tier);}const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.23*s,1),leafHighlight);crown.position.set(x-.17*s,base+1.82*s,z+.12*s);crown.scale.set(1,.72,.9);crown.castShadow=false;scene.add(crown)}
 for(let i=0;i<(IS_MOBILE?26:36);i++){const a=i/42*Math.PI*2,r=9.4+(i%3)*.35;tree(Math.cos(a)*r,Math.sin(a)*r,.75+(i%4)*.09)}
 for(let i=0;i<(IS_MOBILE?12:20);i++){const x=(Math.random()-.5)*15,z=(Math.random()-.5)*15;if(Math.abs(x)>7||Math.abs(z)>7) sphere(.18,stone,x,.05,z)}
+// Full tournament amphitheatre: tiered seating, crowd silhouettes, grandstand pillars and perimeter lighting.
+const standStone=mat(0x625f55,.88),standGold=mat(0xb18b4e,.52,.22),seatMats=[mat(0x8e493c,.82),mat(0x345c72,.82),mat(0x8c713c,.82),mat(0x48664b,.82)];
+for(let row=0;row<4;row++){const radius=15+row*1.05,level=-.02+row*.34;const terrace=new THREE.Mesh(new THREE.TorusGeometry(radius,.48,6,128),standStone);terrace.scale.y=.72;terrace.position.y=level;terrace.receiveShadow=true;scene.add(terrace);const goldLine=new THREE.Mesh(new THREE.TorusGeometry(radius-.38,.035,5,128),standGold);goldLine.scale.y=.72;goldLine.position.y=level+.31;scene.add(goldLine);}
+const seatGeo=new THREE.BoxGeometry(.72,.32,.48),seatInstances=new THREE.InstancedMesh(seatGeo,seatMats[0],4*96),seatDummy=new THREE.Object3D();let seatCount=0;
+for(let row=0;row<4;row++){const radius=15+row*1.05,y=.35+row*.34;for(let i=0;i<96;i++){const a=i/96*Math.PI*2;seatDummy.position.set(Math.cos(a)*radius,y,Math.sin(a)*radius);seatDummy.rotation.set(0,-a+Math.PI/2,0);seatDummy.updateMatrix();seatInstances.setMatrixAt(seatCount,seatDummy.matrix);seatInstances.setColorAt(seatCount,new THREE.Color([0x8e493c,0x345c72,0x8c713c,0x48664b][(i+row*7)%4]));seatCount++;}}
+seatInstances.count=seatCount;seatInstances.instanceMatrix.needsUpdate=true;seatInstances.castShadow=!IS_MOBILE;scene.add(seatInstances);
+const crowdGeo=new THREE.SphereGeometry(.105,6,5),crowdMat=mat(0xd8b88a,.95),crowd=new THREE.InstancedMesh(crowdGeo,crowdMat,4*96),crowdDummy=new THREE.Object3D();
+for(let row=0;row<4;row++)for(let i=0;i<96;i++){const a=i/96*Math.PI*2,radius=15+row*1.05;crowdDummy.position.set(Math.cos(a)*radius,.67+row*.34,Math.sin(a)*radius);crowdDummy.scale.set(.8,1.35,.8);crowdDummy.updateMatrix();crowd.setMatrixAt(row*96+i,crowdDummy.matrix);crowd.setColorAt(row*96+i,new THREE.Color([0xd6b28a,0x8caa9a,0xb77f72,0x8799b8][(i*3+row)%4]));}
+crowd.instanceMatrix.needsUpdate=true;scene.add(crowd);
+// Square stone skirt and gold coping conceal the exposed board slab edge.
+const skirtStone=mat(0x514b40,.82),skirtTrim=mat(0xc19a57,.48,.3);
+for(const z of [-9.02,9.02]){box(18.35,1.18,.34,skirtStone,0,-.72,z);box(18.55,.12,.48,skirtTrim,0,-.13,z);box(18.35,.1,.38,standStone,0,-1.29,z);}
+for(const x of [-9.02,9.02]){box(.34,1.18,18.35,skirtStone,x,-.72,0);box(.48,.12,18.55,skirtTrim,x,-.13,0);box(.38,.1,18.35,standStone,x,-1.29,0);}
+for(const [x,z] of [[-9.05,-9.05],[9.05,-9.05],[-9.05,9.05],[9.05,9.05]]){const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.38,.48,1.65,8),standStone);pillar.position.set(x,-.25,z);pillar.castShadow=!IS_MOBILE;scene.add(pillar);const cap=new THREE.Mesh(new THREE.CylinderGeometry(.53,.53,.16,8),standGold);cap.position.set(x,.61,z);scene.add(cap);}
+for(let i=0;i<24;i++){const a=i/24*Math.PI*2,x=Math.cos(a)*22,z=Math.sin(a)*22;const col=new THREE.Mesh(new THREE.CylinderGeometry(.22,.3,3.1,8),standStone);col.position.set(x,1.42,z);col.castShadow=!IS_MOBILE;scene.add(col);const capital=new THREE.Mesh(new THREE.CylinderGeometry(.38,.32,.22,8),standGold);capital.position.set(x,3.08,z);scene.add(capital);if(i%2===0){const flame=new THREE.Mesh(new THREE.ConeGeometry(.16,.48,7),flameMat);flame.position.set(x,3.48,z);scene.add(flame);}}
+const outerFloor=new THREE.Mesh(new THREE.PlaneGeometry(58,58),mat(0x303d37,.98));outerFloor.rotation.x=-Math.PI/2;outerFloor.position.y=-1.34;outerFloor.receiveShadow=true;scene.add(outerFloor);
 // Consolidate the completed static arena before creating dynamic dice and warriors.
 batchStaticScene();
 // Tiny fence posts around the colored gardens.
@@ -665,9 +681,9 @@ renderer.domElement.addEventListener('pointermove',e=>{if(!dieDragging||e.pointe
  let cameraRadius=THREE.MathUtils.clamp(initialSpherical.radius,13,42);
  let cameraTheta=initialSpherical.theta;
  // Keep the camera above the board: never allow an underside/back-of-board view.
- let cameraPhi=THREE.MathUtils.clamp(initialSpherical.phi,THREE.MathUtils.degToRad(28),THREE.MathUtils.degToRad(78));
+ let cameraPhi=THREE.MathUtils.clamp(initialSpherical.phi,THREE.MathUtils.degToRad(30),THREE.MathUtils.degToRad(70));
  const MIN_CAMERA_DISTANCE=15,MAX_CAMERA_DISTANCE=36;
- const MIN_CAMERA_PHI=THREE.MathUtils.degToRad(28),MAX_CAMERA_PHI=THREE.MathUtils.degToRad(78);
+ const MIN_CAMERA_PHI=THREE.MathUtils.degToRad(30),MAX_CAMERA_PHI=THREE.MathUtils.degToRad(70);
  function updateOrbitCamera(){cameraRadius=THREE.MathUtils.clamp(cameraRadius,MIN_CAMERA_DISTANCE,MAX_CAMERA_DISTANCE);cameraPhi=THREE.MathUtils.clamp(cameraPhi,MIN_CAMERA_PHI,MAX_CAMERA_PHI);camera.position.setFromSpherical(new THREE.Spherical(cameraRadius,cameraPhi,cameraTheta)).add(cameraTarget);camera.lookAt(cameraTarget);}
  updateOrbitCamera();
  function pointerDistance(){const p=[...activePointers.values()];return Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);}
