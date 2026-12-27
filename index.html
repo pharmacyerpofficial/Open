@@ -178,17 +178,17 @@ function showDieDebug(data,force=false){if(!dieDebugEnabled)return;const now=per
 
 let dieDragging=false,diePointerId=null,dieHome=new THREE.Vector3(0,1.04,0),dieMoveTarget=new THREE.Vector3(),dieMoveActive=false,dieThrowing=false,dieInitialized=false;const boardPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);function placeTurnDie(){dieGroup.visible=!!players.length&&!gameOver;if(!dieGroup.visible)return;dieHome.set(0,1.04,0);if(!dieInitialized){dieGroup.position.copy(dieHome);dieInitialized=true;}dieGroup.scale.setScalar(.94);dieCube.material=[dieMaterial,dieEdgeMaterial];setDieFace(dice||lastRoll||5);}
 const tokenMaterial=COLORS.map(c=>new THREE.MeshPhysicalMaterial({color:c,roughness:.32,metalness:.03,clearcoat:.32}));
-const skinMat=new THREE.MeshPhysicalMaterial({color:0xb97850,roughness:.72,clearcoat:.08});
-const skinLight=new THREE.MeshStandardMaterial({color:0xd18a61,roughness:.76});
+const skinMat=new THREE.MeshPhysicalMaterial({color:0xb97850,roughness:.58,metalness:0,clearcoat:.2,clearcoatRoughness:.42});
+const skinLight=new THREE.MeshPhysicalMaterial({color:0xd18a61,roughness:.62,clearcoat:.14,clearcoatRoughness:.5});
 const skinShadow=new THREE.MeshStandardMaterial({color:0x75432f,roughness:.9});
-const hairMat=new THREE.MeshPhysicalMaterial({color:0xe5a52f,roughness:.82,clearcoat:.08});
-const hairLight=new THREE.MeshStandardMaterial({color:0xffd15b,roughness:.78});
+const hairMat=new THREE.MeshPhysicalMaterial({color:0xe5a52f,roughness:.55,metalness:.015,clearcoat:.3,clearcoatRoughness:.38});
+const hairLight=new THREE.MeshPhysicalMaterial({color:0xffd15b,roughness:.5,clearcoat:.22});
 const hairShadow=new THREE.MeshStandardMaterial({color:0x9a581c,roughness:.92});
-const beardMat=new THREE.MeshStandardMaterial({color:0xc47a27,roughness:.9});
+const beardMat=new THREE.MeshPhysicalMaterial({color:0xc47a27,roughness:.66,clearcoat:.12});
 const clothMat=new THREE.MeshStandardMaterial({color:0x493025,roughness:.94});
 const wrapMat=new THREE.MeshStandardMaterial({color:0xe7d1a2,roughness:.95});
 const toothMat=new THREE.MeshStandardMaterial({color:0xfff0d5,roughness:.38});
-const steel=new THREE.MeshStandardMaterial({color:0xc4d0d5,metalness:.84,roughness:.2});
+const steel=new THREE.MeshPhysicalMaterial({color:0xc4d0d5,metalness:.88,roughness:.19,clearcoat:.35});
 const steelDark=new THREE.MeshStandardMaterial({color:0x52616b,metalness:.75,roughness:.3});
 const leather=new THREE.MeshStandardMaterial({color:0x38251c,roughness:.9});
 const eyeWhite=new THREE.MeshStandardMaterial({color:0xffe8cf,roughness:.5});
@@ -198,7 +198,15 @@ function makeToken(color,index){
  const g=new THREE.Group(),arms=[],legs=[];
  const mesh=(geo,material,parent,x=0,y=0,z=0)=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m};
  const ellipsoid=(parent,material,x,y,z,sx,sy,sz)=>{const m=mesh(new THREE.SphereGeometry(1,32,24),material,parent,x,y,z);m.scale.set(sx,sy,sz);return m};
- const link=(parent,a,b,r1,r2,material,radial=16)=>{const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A);const m=mesh(new THREE.CylinderGeometry(r2,r1,d.length(),radial,1),material,parent);m.position.copy(A.add(B).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return m};
+ const link=(parent,a,b,r1,r2,material,radial=32)=>{
+  const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A),length=d.length();
+  // Dense smooth tapered surface with rounded end caps; avoids the hard, toy-cylinder look.
+  const m=mesh(new THREE.CylinderGeometry(r2,r1,length,radial,12,false),material,parent);
+  m.position.copy(A.add(B).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
+  const capA=mesh(new THREE.SphereGeometry(r1,24,16),material,parent,...a);
+  const capB=mesh(new THREE.SphereGeometry(r2,24,16),material,parent,...b);
+  return m;
+ };
  // Slim stylized adventurer proportions: narrow shoulders, soft torso and slender limbs.
  // Smooth continuous torso replaces exaggerated bodybuilder chest and segmented abs.
  const torsoProfile=[
