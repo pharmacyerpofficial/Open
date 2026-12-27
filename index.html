@@ -276,32 +276,37 @@ function rollDice(){
    if(spinSpeed>.0001){axis.copy(spin).multiplyScalar(1/spinSpeed);dieGroup.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis,spinSpeed*fixed)).normalize();}
    for(const k of ["x","z"]){const limit=8.15;if(dieGroup.position[k]>limit){wallHits++;dieGroup.position[k]=limit;velocity[k]=-Math.abs(velocity[k])*.22;spin.multiplyScalar(.78);}else if(dieGroup.position[k]<-limit){wallHits++;dieGroup.position[k]=-limit;velocity[k]=Math.abs(velocity[k])*.22;spin.multiplyScalar(.78);}}
    const ground=floorAt(dieGroup.position.x,dieGroup.position.z),support=supportRadius();
-   if(dieGroup.position.y-support<=ground){
-    if(!wasGrounded&&velocity.y<-.8)impactCount++;
+   const groundGap=dieGroup.position.y-support-ground;
+   // Treat tiny separation as resting contact when the die is no longer rising.
+   // This prevents repeated one-frame micro-bounces from resetting the settle timer.
+   const grounded=groundGap<=0||(groundGap<.028&&velocity.y<=.35);
+   if(grounded){
+    if(!wasGrounded&&velocity.y<-.45)impactCount++;
     wasGrounded=true;
     dieGroup.position.y=ground+support;
     if(velocity.y<0){
      const impact=Math.min(Math.abs(velocity.y),7);
-     localUp.copy(up).applyQuaternion(dieGroup.quaternion.clone().invert());
-     spin.x+=localUp.z*impact*.72;spin.z-=localUp.x*impact*.72;
-     velocity.y=-velocity.y*.16;
-    }
-    if(Math.abs(velocity.y)<.24)velocity.y=0;
+     if(impact>1.05){
+      localUp.copy(up).applyQuaternion(dieGroup.quaternion.clone().invert());
+      spin.x+=localUp.z*impact*.28;spin.z-=localUp.x*impact*.28;
+      velocity.y=-velocity.y*.10;
+     }else velocity.y=0;
+    }else if(velocity.y<.35)velocity.y=0;
     contactTime+=fixed;
-    // Ground contact converts a little forward travel into a believable tumble.
-    spin.x+=velocity.z*1.15*fixed;spin.z-=velocity.x*1.15*fixed;
-    const friction=Math.exp(-5.2*fixed);velocity.x*=friction;velocity.z*=friction;
-    spin.multiplyScalar(Math.exp(-1.35*fixed));
+    // Stronger ground friction dissipates residual sliding and spin naturally.
+    spin.x+=velocity.z*.28*fixed;spin.z-=velocity.x*.28*fixed;
+    const friction=Math.exp(-7.0*fixed);velocity.x*=friction;velocity.z*=friction;
+    spin.multiplyScalar(Math.exp(-3.6*fixed));
     if(spin.length()>13)spin.setLength(13);
    }else{wasGrounded=false;contactTime=0;velocity.x*=Math.exp(-.28*fixed);velocity.z*=Math.exp(-.28*fixed);spin.multiplyScalar(Math.exp(-.12*fixed));}
    accumulator-=fixed;
   }
-  const slow=contactTime>.18&&Math.abs(velocity.x)+Math.abs(velocity.z)<.10&&Math.abs(velocity.y)<.12&&spin.length()<.42;
+  const slow=contactTime>.30&&Math.abs(velocity.x)+Math.abs(velocity.z)<.12&&Math.abs(velocity.y)<.10&&spin.length()<.18;
   quietTime=slow?quietTime+frame:0;
   const q=dieGroup.quaternion,p=dieGroup.position,fs=dieFaceScores();
   showDieDebug('ROLL #'+dieDebugRoll+'  '+elapsed.toFixed(2)+'s\\n'+'phase: '+(slow?'SETTLING':'TUMBLING')+' | slow: '+slow+'\\n'+'position: '+[p.x,p.y,p.z].map(v=>v.toFixed(3)).join(' / ')+'\\n'+'velocity: '+[velocity.x,velocity.y,velocity.z].map(v=>v.toFixed(3)).join(' / ')+'\\n'+'angular speed: '+spin.length().toFixed(3)+' rad/s\\n'+'spin xyz: '+[spin.x,spin.y,spin.z].map(v=>v.toFixed(2)).join(' / ')+'\\n'+'quaternion xyzw: '+[q.x,q.y,q.z,q.w].map(v=>v.toFixed(3)).join(' / ')+'\\n'+'face-up scores: '+fs.map(f=>f.value+':'+f.dot.toFixed(3)).join('  ')+'\\n'+'contact: '+contactTime.toFixed(2)+'s | quiet: '+quietTime.toFixed(2)+'s\\n'+'impacts: '+impactCount+' | wall hits: '+wallHits);
 
-  if((quietTime>.22&&elapsed>.65)||elapsed>5.5){
+  if((quietTime>.22&&elapsed>.65)||elapsed>9.0){
    const endReason=quietTime>.22&&elapsed>.65?'NATURAL SETTLE':'TIMEOUT';
    const preSnapY=dieGroup.position.y,preSnapGap=preSnapY-supportRadius()-floorAt(dieGroup.position.x,dieGroup.position.z);
    const finalVelocity=velocity.clone(),finalSpin=spin.clone(),finalContactTime=contactTime;
