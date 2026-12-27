@@ -55,12 +55,13 @@ const STAR_COLORS=new Map([[1,COLORS[1]],[14,COLORS[0]],[27,COLORS[3]],[40,COLOR
 const world=document.querySelector('#world');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x263b39);scene.fog=new THREE.Fog(0x263b39,34,76);
 const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.1,100);camera.position.set(17,20,21);camera.lookAt(0,0,0);
-const IS_MOBILE=matchMedia('(max-width: 900px), (pointer: coarse)').matches;const renderer=new THREE.WebGLRenderer({antialias:!IS_MOBILE,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,IS_MOBILE?1.2:1.75));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;world.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xe8f6ff,0x526343,2.35));
-const fill=new THREE.DirectionalLight(0xffffff,1.05);fill.position.set(12,10,-10);scene.add(fill);
-const sun=new THREE.DirectionalLight(0xfff0cf,3.6);sun.position.set(-9,18,12);sun.castShadow=true;sun.shadow.mapSize.set(IS_MOBILE?1024:1536,IS_MOBILE?1024:1536);sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.025;sun.shadow.camera.left=-14;sun.shadow.camera.right=14;sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;scene.add(sun);
+const IS_MOBILE=matchMedia('(max-width: 900px), (pointer: coarse)').matches;const renderer=new THREE.WebGLRenderer({antialias:!IS_MOBILE,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,IS_MOBILE?1.35:1.85));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;world.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdff4ff,0x52633b,2.0));
+scene.add(new THREE.AmbientLight(0xffffff,.28));
+const fill=new THREE.DirectionalLight(0xd9e8ff,1.25);fill.position.set(12,10,-10);scene.add(fill);
+const sun=new THREE.DirectionalLight(0xffedc5,3.15);sun.position.set(-9,18,12);sun.castShadow=true;sun.shadow.mapSize.set(IS_MOBILE?1024:1536,IS_MOBILE?1024:1536);sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.025;sun.shadow.camera.left=-14;sun.shadow.camera.right=14;sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;scene.add(sun);
 const materialCache=new Map();const mat=(color,roughness=.82,metalness=0)=>{const key=[color,roughness,metalness].join(':');if(!materialCache.has(key))materialCache.set(key,new THREE.MeshStandardMaterial({color,roughness,metalness}));return materialCache.get(key)};
-const grass=mat(0x477d3d),grass2=mat(0x78a957),pathmat=mat(0xece5d4),stone=mat(0x9ca496),darkstone=mat(0x34483b),wood=mat(0x795331),gold=mat(0xe8bd62,.32,.48);
+const grass=mat(0x4f9145,.92),grass2=mat(0x86bd5c,.88),pathmat=mat(0xf2e8d0,.72),stone=mat(0xb4b6a4,.78),darkstone=mat(0x3b5542,.82),wood=mat(0x80502d,.72),gold=mat(0xf5c65e,.28,.42);
 const boxGeometryCache=new Map(),sphereGeometryCache=new Map();function box(w,h,d,m,x,y,z,parent=scene){const key=[w,h,d].join(':');if(!boxGeometryCache.has(key))boxGeometryCache.set(key,new THREE.BoxGeometry(w,h,d));const o=new THREE.Mesh(boxGeometryCache.get(key),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
 function sphere(r,m,x,y,z,parent=scene){const key=String(r);if(!sphereGeometryCache.has(key))sphereGeometryCache.set(key,new THREE.SphereGeometry(r,12,8));const o=new THREE.Mesh(sphereGeometryCache.get(key),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
 function posCell(x,y){return new THREE.Vector3(x-7,0,y-7)}
@@ -77,7 +78,8 @@ TRACK.forEach(([gx,gy],i)=>{const p=posCell(gx,gy);const m=mat(SAFE.has(i)?0xf4e
 // Home territories and lanes
 const basesGroup=[];
 BASES.forEach((arr,p)=>{const cx=p===0||p===3?-4.5:4.5,cz=p===0||p===1?-4.5:4.5;box(5.7,.28,5.7,mat(COLORS[p]),cx,.08,cz);box(4.9,.12,4.9,mat(0xf3ecd9),cx,.28,cz);
- const borderMat=mat(0xd6c6a1);for(let k=-2;k<=2;k++){box(.14,.32,.14,borderMat,cx+k,.48,cz-2.45);box(.14,.32,.14,borderMat,cx+k,.48,cz+2.45);box(.14,.32,.14,borderMat,cx-2.45,.48,cz+k);box(.14,.32,.14,borderMat,cx+2.45,.48,cz+k);}
+ const borderMat=mat(0xe6d3a7,.58,.12);for(let k=-2;k<=2;k++){box(.14,.32,.14,borderMat,cx+k,.48,cz-2.45);box(.14,.32,.14,borderMat,cx+k,.48,cz+2.45);box(.14,.32,.14,borderMat,cx-2.45,.48,cz+k);box(.14,.32,.14,borderMat,cx+2.45,.48,cz+k);}
+ const trim=mat([0xd95c50,0x36a96d,0xe5b83f,0x438bd0][p],.42,.08);box(5.48,.07,.12,trim,cx,.255,cz-2.82);box(5.48,.07,.12,trim,cx,.255,cz+2.82);box(.12,.07,5.48,trim,cx-2.82,.255,cz);box(.12,.07,5.48,trim,cx+2.82,.255,cz);
  arr.forEach(([x,y])=>{const v=posCell(x,y);const ring=new THREE.Mesh(new THREE.TorusGeometry(.31,.045,8,24),mat(COLORS[p]));ring.rotation.x=-Math.PI/2;ring.position.set(v.x,.39,v.z);ring.castShadow=true;scene.add(ring);});
 });
 LANES.forEach((lane,p)=>lane.forEach(([x,y],i)=>{const v=posCell(x,y);box(.98,.13,.98,mat(0x596b50),v.x,.10,v.z);box(.88,.2,.88,mat(COLORS[p],.5,.08),v.x,.22,v.z);box(.66,.035,.66,mat(i===5?0xffe7a0:0xf5f1e5),v.x,.34,v.z);if(i===0){const ring=new THREE.Mesh(new THREE.TorusGeometry(.37,.035,8,24),gold);ring.rotation.x=-Math.PI/2;ring.position.set(v.x,.36,v.z);scene.add(ring)}}));
@@ -86,9 +88,11 @@ box(2.9,.3,2.9,darkstone,0,.12,0);box(2.65,.18,2.65,gold,0,.34,0);
 const centerColors=COLORS.map(c=>mat(c));const wedges=[[-.67,-.67],[.67,-.67],[.67,.67],[-.67,.67]];
 wedges.forEach(([x,z],i)=>box(1.28,.12,1.28,centerColors[i],x,.49,z));
 const homeText=sphere(.22,mat(0xfff3c8),0,.65,0);homeText.scale.set(1,.18,1);
+const bushMat=[mat(0x3d873e,.92),mat(0x68a94b,.9),mat(0x8abf58,.9)];
+for(let i=0;i<(IS_MOBILE?18:30);i++){const a=i/(IS_MOBILE?18:30)*Math.PI*2,r=9.05+(i%3)*.22,x=Math.cos(a)*r,z=Math.sin(a)*r;const bush=sphere(.28,bushMat[i%3],x,-.015,z);bush.scale.set(1.35,.72,1);bush.castShadow=true;}
 // Decorative miniature trees and rocks around the arena.
-const trunk=mat(0x6a452b),leafMats=[mat(0x28633b),mat(0x347b43),mat(0x4d914d)];
-function tree(x,z,s=1){const base=-.105*s;const stem=box(.18*s,.7*s,.18*s,trunk,x,base+.35*s,z);stem.castShadow=true;for(let j=0;j<3;j++){const crown=new THREE.Mesh(new THREE.ConeGeometry((.55-j*.09)*s,.8*s,7),leafMats[(Math.abs(Math.floor(x+z+20))+j)%3]);crown.position.set(x,base+.82*s+j*.38*s,z);crown.castShadow=true;scene.add(crown)}}
+const trunk=mat(0x704326),leafMats=[mat(0x28743b,.9),mat(0x3b9146,.88),mat(0x65a94b,.9)],leafHighlight=mat(0x8bc85a,.82);
+function tree(x,z,s=1){const base=-.105*s;const stem=box(.19*s,.72*s,.19*s,trunk,x,base+.36*s,z);stem.castShadow=true;for(let j=0;j<3;j++){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry((.49-j*.045)*s,1),leafMats[(Math.abs(Math.floor(x+z+20))+j)%3]);crown.position.set(x+(j%2?-.07:.04)*s,base+.82*s+j*.34*s,z);crown.scale.set(1,.95,1);crown.castShadow=true;crown.receiveShadow=true;scene.add(crown)}const glint=sphere(.13*s,leafHighlight,x-.18*s,base+1.35*s,z+.12*s);glint.scale.set(1,.72,1);glint.castShadow=false}
 for(let i=0;i<(IS_MOBILE?26:36);i++){const a=i/42*Math.PI*2,r=9.4+(i%3)*.35;tree(Math.cos(a)*r,Math.sin(a)*r,.75+(i%4)*.09)}
 for(let i=0;i<(IS_MOBILE?12:20);i++){const x=(Math.random()-.5)*15,z=(Math.random()-.5)*15;if(Math.abs(x)>7||Math.abs(z)>7) sphere(.18,stone,x,.05,z)}
 // Tiny fence posts around the colored gardens.
