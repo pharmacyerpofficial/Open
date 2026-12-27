@@ -353,9 +353,13 @@ function setTokenPickability(){
     const color=Math.floor(i/4), index=i%4;
     root.getChildMeshes?.(false).forEach(mesh=>{
       mesh.metadata={...(mesh.metadata||{}),gameColor:color,gameToken:index};
+      const canMoveNow=gameStarted&&!moveBusy&&turnRoll!==null&&color===activePlayers[currentPlayer]&&legalTokenIndices(color,turnRoll).includes(index);
+      mesh.renderOutline=canMoveNow;
+      mesh.outlineColor=Color3.FromHexString(colors[color]);
+      mesh.outlineWidth=0.035;
       if(!mesh.actionManager)mesh.actionManager=new ActionManager(scene);
       mesh.actionManager.actions.length=0;
-      if(gameStarted&&!moveBusy&&turnRoll!==null&&color===activePlayers[currentPlayer]&&legalTokenIndices(color,turnRoll).includes(index)){
+      if(canMoveNow){
         mesh.actionManager.registerAction(new ExecuteCodeAction(ActionManager.OnPickTrigger,()=>moveToken(color,index)));
       }
     });
