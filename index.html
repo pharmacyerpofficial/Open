@@ -89,13 +89,13 @@ function batchStaticScene(){
 }
 
 // Stone arena floor and perimeter: trees now stand on continuous ground.
-const arenaFloor=new THREE.Mesh(new THREE.PlaneGeometry(42,42),mat(0x35413d,.96));arenaFloor.rotation.x=-Math.PI/2;arenaFloor.position.y=-.14;arenaFloor.receiveShadow=true;scene.add(arenaFloor);
+const arenaFloor=new THREE.Mesh(new THREE.PlaneGeometry(42,42),mat(0x4f8b55,.96));arenaFloor.rotation.x=-Math.PI/2;arenaFloor.position.y=-.14;arenaFloor.receiveShadow=true;scene.add(arenaFloor);
 const arenaRing=new THREE.Mesh(new THREE.TorusGeometry(12.1,.22,12,96),mat(0x9b8058,.55,.18));arenaRing.rotation.x=Math.PI/2;arenaRing.position.y=-.02;scene.add(arenaRing);
-const arenaWallMat=mat(0x59645d,.9),arenaTrim=mat(0xb08a55,.55,.22);
+const arenaWallMat=mat(0x477b78,.86),arenaTrim=mat(0xf0c15d,.48,.22);
 for(const [radius,tube,color] of [[10.9,.055,0x6e776b],[11.35,.035,0xb08a55],[13.2,.07,0x777e73]]){const ring=new THREE.Mesh(new THREE.TorusGeometry(radius,tube,8,96),mat(color,.62,.22));ring.rotation.x=Math.PI/2;ring.position.y=-.025;scene.add(ring);}
 for(let i=0;i<32;i++){const a=i/32*Math.PI*2,x=Math.cos(a)*12.5,z=Math.sin(a)*12.5;box(.62,2.6,.62,arenaWallMat,x,1.18,z).castShadow=true;box(.82,.18,.82,arenaTrim,x,2.55,z).castShadow=true;}
 // Monumental gatehouses frame the tournament arena.
-const gateStone=mat(0x77796d,.82),gateDark=mat(0x343b36,.9),bannerGold=mat(0xb58b43,.62,.16),flameMat=new THREE.MeshStandardMaterial({color:0xff9b38,emissive:0xff5a16,emissiveIntensity:2.1,roughness:.4});
+const gateStone=mat(0x568b83,.82),gateDark=mat(0x263b49,.9),bannerGold=mat(0xf0c15c,.52,.16),flameMat=new THREE.MeshStandardMaterial({color:0xff9b38,emissive:0xff5a16,emissiveIntensity:2.1,roughness:.4});
 function gate(z){for(const side of [-1,1]){const px=side*2.05;box(.72,3.1,.82,gateStone,px,1.35,z).castShadow=true;box(.9,.24,1.02,bannerGold,px,2.95,z).castShadow=true;}box(4.55,.62,1.02,gateStone,0,3.35,z).castShadow=true;box(4.8,.16,1.18,bannerGold,0,3.72,z).castShadow=true;box(3.7,.14,.88,gateDark,0,4.06,z).castShadow=true;const crest=new THREE.Mesh(new THREE.ConeGeometry(.42,.72,5),bannerGold);crest.position.set(0,4.48,z);crest.castShadow=true;scene.add(crest);}
 gate(-12.5);gate(12.5);
 // Four colored tournament standards around the arena.
@@ -142,7 +142,7 @@ function tree(x,z,s=1){const base=-.105*s;const stem=new THREE.Mesh(new THREE.Cy
 for(let i=0;i<(IS_MOBILE?26:36);i++){const a=i/42*Math.PI*2,r=9.4+(i%3)*.35;tree(Math.cos(a)*r,Math.sin(a)*r,.75+(i%4)*.09)}
 for(let i=0;i<(IS_MOBILE?12:20);i++){const x=(Math.random()-.5)*15,z=(Math.random()-.5)*15;if(Math.abs(x)>7||Math.abs(z)>7) sphere(.18,stone,x,.05,z)}
 // Full tournament amphitheatre: tiered seating, crowd silhouettes, grandstand pillars and perimeter lighting.
-const standStone=mat(0x625f55,.88),standGold=mat(0xb18b4e,.52,.22),seatMats=[mat(0x8e493c,.82),mat(0x345c72,.82),mat(0x8c713c,.82),mat(0x48664b,.82)];
+const standStone=mat(0x397c78,.78),standGold=mat(0xf2c45e,.42,.24),seatMats=[mat(0xe85b55,.72),mat(0x28a9a0,.72),mat(0xf0b83f,.72),mat(0x657be8,.72)];
 for(let row=0;row<4;row++){const radius=15+row*1.05,level=-.02+row*.34;const terrace=new THREE.Mesh(new THREE.TorusGeometry(radius,.48,6,128),standStone);terrace.scale.y=.72;terrace.position.y=level;terrace.receiveShadow=true;scene.add(terrace);const goldLine=new THREE.Mesh(new THREE.TorusGeometry(radius-.38,.035,5,128),standGold);goldLine.scale.y=.72;goldLine.position.y=level+.31;scene.add(goldLine);}
 const seatGeo=new THREE.BoxGeometry(.72,.32,.48),seatInstances=new THREE.InstancedMesh(seatGeo,seatMats[0],4*96),seatDummy=new THREE.Object3D();let seatCount=0;
 for(let row=0;row<4;row++){const radius=15+row*1.05,y=.35+row*.34;for(let i=0;i<96;i++){const a=i/96*Math.PI*2;seatDummy.position.set(Math.cos(a)*radius,y,Math.sin(a)*radius);seatDummy.rotation.set(0,-a+Math.PI/2,0);seatDummy.updateMatrix();seatInstances.setMatrixAt(seatCount,seatDummy.matrix);seatInstances.setColorAt(seatCount,new THREE.Color([0x8e493c,0x345c72,0x8c713c,0x48664b][(i+row*7)%4]));seatCount++;}}
@@ -151,12 +151,12 @@ const crowdGeo=new THREE.SphereGeometry(.105,6,5),crowdMat=mat(0xd8b88a,.95),cro
 for(let row=0;row<4;row++)for(let i=0;i<96;i++){const a=i/96*Math.PI*2,radius=15+row*1.05;crowdDummy.position.set(Math.cos(a)*radius,.67+row*.34,Math.sin(a)*radius);crowdDummy.scale.set(.8,1.35,.8);crowdDummy.updateMatrix();crowd.setMatrixAt(row*96+i,crowdDummy.matrix);crowd.setColorAt(row*96+i,new THREE.Color([0xd6b28a,0x8caa9a,0xb77f72,0x8799b8][(i*3+row)%4]));}
 crowd.instanceMatrix.needsUpdate=true;scene.add(crowd);
 // Square stone skirt and gold coping conceal the exposed board slab edge.
-const skirtStone=mat(0x514b40,.82),skirtTrim=mat(0xc19a57,.48,.3);
+const skirtStone=mat(0x315d66,.82),skirtTrim=mat(0xf2c45e,.42,.3);
 for(const z of [-9.02,9.02]){box(18.35,1.18,.34,skirtStone,0,-.72,z);box(18.55,.12,.48,skirtTrim,0,-.13,z);box(18.35,.1,.38,standStone,0,-1.29,z);}
 for(const x of [-9.02,9.02]){box(.34,1.18,18.35,skirtStone,x,-.72,0);box(.48,.12,18.55,skirtTrim,x,-.13,0);box(.38,.1,18.35,standStone,x,-1.29,0);}
 for(const [x,z] of [[-9.05,-9.05],[9.05,-9.05],[-9.05,9.05],[9.05,9.05]]){const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.38,.48,1.65,8),standStone);pillar.position.set(x,-.25,z);pillar.castShadow=!IS_MOBILE;scene.add(pillar);const cap=new THREE.Mesh(new THREE.CylinderGeometry(.53,.53,.16,8),standGold);cap.position.set(x,.61,z);scene.add(cap);}
 // Open grand colonnade: tall columns frame the stands without blocking the board.
-const grandColumnMat=mat(0x777466,.82),grandCapitalMat=mat(0xc0a16a,.42,.28);
+const grandColumnMat=mat(0x5a9c99,.76),grandCapitalMat=mat(0xf5cc72,.38,.28);
 const grandColumns=new THREE.InstancedMesh(new THREE.CylinderGeometry(.24,.34,3.35,10),grandColumnMat,20),grandCaps=new THREE.InstancedMesh(new THREE.CylinderGeometry(.43,.36,.24,10),grandCapitalMat,20),grandBases=new THREE.InstancedMesh(new THREE.CylinderGeometry(.48,.48,.2,10),standStone,20),grandDummy=new THREE.Object3D();
 for(let i=0;i<20;i++){
  const a=i/20*Math.PI*2,x=Math.cos(a)*22.7,z=Math.sin(a)*22.7;
@@ -169,16 +169,16 @@ grandColumns.castShadow=!IS_MOBILE;grandColumns.receiveShadow=true;scene.add(gra
 // Five broad stepped seating terraces with visible stone risers and gold nosing.
 for(let row=0;row<5;row++){
  const inner=13.35+row*1.18,outer=inner+1.12,y=.04+row*.43;
- const tierGeo=new THREE.RingGeometry(inner,outer,128),tierMat=mat([0x77766b,0x686b62,0x77766b,0x686b62,0x77766b][row],.88);
+ const tierGeo=new THREE.RingGeometry(inner,outer,64),tierMat=mat([0x35a6a0,0xe6a94e,0x6d79d8,0xe56b61,0x49a96d][row],.72,.08);
  const tier=new THREE.Mesh(tierGeo,tierMat);tier.rotation.x=-Math.PI/2;tier.position.y=y;tier.receiveShadow=true;scene.add(tier);
  const riserGeo=new THREE.CylinderGeometry(outer,outer,.43,128,1,true);
- const riser=new THREE.Mesh(riserGeo,standStone);riser.position.y=y-.215;riser.receiveShadow=true;scene.add(riser);
+ const riser=new THREE.Mesh(riserGeo,mat([0x24736f,0xb87936,0x4855a4,0xa84845,0x287c4d][row],.84));riser.position.y=y-.215;riser.receiveShadow=true;scene.add(riser);
  const nosing=new THREE.Mesh(new THREE.TorusGeometry(outer-.035,.055,6,128),standGold);
  nosing.rotation.x=Math.PI/2;nosing.position.y=y+.035;scene.add(nosing);
 }
 // Recessed dark aisle channels divide the seating into clear spectator sections.
 for(let i=0;i<8;i++){
- const a=i*Math.PI/4,aisle=new THREE.Mesh(new THREE.BoxGeometry(1.05,.12,6.2),mat(0x343d37,.94));
+ const a=i*Math.PI/4,aisle=new THREE.Mesh(new THREE.BoxGeometry(.82,.12,6.2),mat(0x293e53,.88));
  aisle.position.set(Math.cos(a)*16.4,.78,Math.sin(a)*16.4);aisle.rotation.y=-a;scene.add(aisle);
 }
 // Lower, broken perimeter wall keeps the amphitheatre open and the seating visible from the camera.
@@ -288,7 +288,7 @@ dieDebugToggle.onclick=()=>{dieDebugEnabled=!dieDebugEnabled;dieDebugPanel.class
 function dieFaceScores(){const up=new THREE.Vector3(0,1,0);return Object.entries(dieFaceNormals).map(([value,n])=>({value:Number(value),dot:n.clone().applyQuaternion(dieGroup.quaternion).normalize().dot(up)})).sort((a,b)=>b.dot-a.dot);}
 function showDieDebug(data,force=false){if(!dieDebugEnabled)return;const now=performance.now();if(!force&&now-dieDebugLastUpdate<120)return;dieDebugLastUpdate=now;dieDebugPanel.textContent=data;}
 
-let dieDragging=false,diePointerId=null,dieTouchStartX=0,dieTouchStartY=0,dieHome=new THREE.Vector3(0,1.04,0),dieMoveTarget=new THREE.Vector3(),dieMoveActive=false,dieThrowing=false,dieInitialized=false,dieSwipeLastX=0,dieSwipeLastY=0;const boardPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);function placeTurnDie(){dieGroup.visible=!!players.length&&!gameOver;if(!dieGroup.visible)return;dieHome.set(0,1.04,0);if(!dieInitialized){dieGroup.position.copy(dieHome);dieInitialized=true;}dieGroup.scale.setScalar(1.65);dieCube.material=[dieMaterial,dieEdgeMaterial];setDieFace(dice||lastRoll||5);}
+let dieDragging=false,diePointerId=null,dieTouchStartX=0,dieTouchStartY=0,dieHome=new THREE.Vector3(0,1.58,0),dieMoveTarget=new THREE.Vector3(),dieMoveActive=false,dieThrowing=false,dieInitialized=false,dieSwipeLastX=0,dieSwipeLastY=0;const boardPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);function placeTurnDie(){dieGroup.visible=!!players.length&&!gameOver;if(!dieGroup.visible)return;dieHome.set(0,1.58,0);if(!dieInitialized){dieGroup.position.copy(dieHome);dieInitialized=true;}dieGroup.scale.setScalar(1.65);dieCube.material=[dieMaterial,dieEdgeMaterial];setDieFace(dice||lastRoll||5);}
 const tokenMaterial=COLORS.map(c=>new THREE.MeshPhysicalMaterial({color:c,roughness:.32,metalness:.03,clearcoat:.32}));
 const skinMat=new THREE.MeshPhysicalMaterial({color:0xb97850,roughness:.52,metalness:0,clearcoat:.24,clearcoatRoughness:.38,sheen:.18,sheenColor:0x9b5942,sheenRoughness:.72});
 const skinLight=new THREE.MeshPhysicalMaterial({color:0xd18a61,roughness:.56,clearcoat:.18,clearcoatRoughness:.42,sheen:.12,sheenColor:0xb66f50,sheenRoughness:.76});
@@ -635,8 +635,8 @@ function markLegal(){const legal=new Set(legalMoves().map(m=>m.t));tokenMeshes.f
 let dieDragVelocity=new THREE.Vector3(),dieLastDragPoint=new THREE.Vector3(),diePhysicsTimer=null,dieDragSampleTime=0;
 function rollDice(){
  if(dice!==null||rolling||gameOver||dieThrowing)return;
- rolling=true;dieThrowing=true;dieGroup.position.set(0,1.48,0);renderHud();
- const floorAt=(x,z)=>{const ax=Math.abs(x),az=Math.abs(z);if(ax<1.5&&az<1.5)return .52;if(ax>2.1&&ax<6.9&&az>2.1&&az<6.9)return .34;if(ax<7.1&&az<7.1)return .25;if(ax<8.85&&az<8.85)return -.01;return -.14;};
+ rolling=true;dieThrowing=true;dieGroup.position.set(0,2.02,0);renderHud();
+ const floorAt=(x,z)=>{const ax=Math.abs(x),az=Math.abs(z);if(ax<1.5&&az<1.5)return .76;if(ax>2.1&&ax<6.9&&az>2.1&&az<6.9)return .34;if(ax<7.1&&az<7.1)return .25;if(ax<8.85&&az<8.85)return -.01;return -.14;};
  const half=.355*dieGroup.scale.x,up=new THREE.Vector3(0,1,0),localUp=new THREE.Vector3(),axis=new THREE.Vector3(),faceWorld=new THREE.Vector3(),tiltAxis=new THREE.Vector3();
  // Sample a genuinely uniform random 3D orientation (Shoemake method).
  // No face/result is selected: the final upward face is still measured after the tumble.
