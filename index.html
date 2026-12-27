@@ -640,9 +640,13 @@ function tokenPosition(player,t){
 }
 function tokenFacingAngle(player,t){
  const color=players[player].color,v=players[player].tokens[t];
- const here=v<0?homePosition(color,t):tokenPosition(player,t);
- const next=v<0||v>=57?new THREE.Vector3(0,0,0):posCell(...tokenCell(color,Math.min(57,v+1)));
- const dx=next.x-here.x,dz=next.z-here.z;
+ let from,to;
+ // While a step is in progress, face the actual destination tile being approached.
+ if(activeMove&&activeMove.p===player&&activeMove.t===t&&activeMove.warrior.userData.walking){from=activeMove.fromPos;to=activeMove.toPos;}
+ else if(v<0){from=homePosition(color,t);to=posCell(...tokenCell(color,0));}
+ else if(v>=57){from=tokenPosition(player,t);to=new THREE.Vector3(0,0,0);}
+ else {from=posCell(...tokenCell(color,v));to=posCell(...tokenCell(color,Math.min(57,v+1)));}
+ const dx=to.x-from.x,dz=to.z-from.z;
  return Math.abs(dx)+Math.abs(dz)<.001?0:Math.atan2(dx,dz);
 }
 function updateTokenPositions(){players.forEach((pl,p)=>pl.tokens.forEach((v,t)=>{const g=tokenMeshes[pl.color*4+t];if(!g)return;const q=tokenPosition(p,t);g.userData.target=q;g.position.y=.18;g.userData.onBoard=v>=0;}))}
