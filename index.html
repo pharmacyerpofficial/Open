@@ -159,12 +159,12 @@ let dieDragVelocity=new THREE.Vector3(),dieLastDragPoint=new THREE.Vector3(),die
 function rollDice(){
  if(dice!==null||rolling||gameOver||dieThrowing)return;
  rolling=true;dieThrowing=true;renderHud();
- const floorY=.365,velocity=new THREE.Vector3(dieDragVelocity.x*4.2,4.1,dieDragVelocity.z*4.2);
+ const floorAt=(x,z)=>{if(Math.abs(x)<1.5&&Math.abs(z)<1.5)return .725; if(Math.abs(x)>2.1&&Math.abs(x)<6.9&&Math.abs(z)>2.1&&Math.abs(z)<6.9)return .635; const gx=Math.round(x),gz=Math.round(z);if(Math.abs(x-gx)<.49&&Math.abs(z-gz)<.49)return .545;return .45;};const velocity=new THREE.Vector3(dieDragVelocity.x*4.2,4.1,dieDragVelocity.z*4.2);
  const maxSpeed=7;if(velocity.length()>maxSpeed)velocity.setLength(maxSpeed);
  if(velocity.x===0&&velocity.z===0){velocity.x=(Math.random()-.5)*1.5;velocity.z=(Math.random()-.5)*1.5;}
  const spin=new THREE.Vector3(8+Math.random()*5,5+Math.random()*5,7+Math.random()*5);
  let last=performance.now(),elapsed=0,bounces=0,settle=0;
- dieGroup.position.y=Math.max(dieGroup.position.y,.72);
+ dieGroup.position.y=Math.max(dieGroup.position.y,floorAt(dieGroup.position.x,dieGroup.position.z)+.34);
  diePhysicsTimer=setInterval(()=>{
   const now=performance.now(),dt=Math.min((now-last)/1000,.035);last=now;elapsed+=dt;
   velocity.y-=9.8*dt;
@@ -172,7 +172,7 @@ function rollDice(){
   dieGroup.position.x=THREE.MathUtils.clamp(dieGroup.position.x,-7.35,7.35);
   dieGroup.position.z=THREE.MathUtils.clamp(dieGroup.position.z,-7.35,7.35);
   dieGroup.rotation.x+=spin.x*dt;dieGroup.rotation.y+=spin.y*dt;dieGroup.rotation.z+=spin.z*dt;
-  if(dieGroup.position.y<=floorY){
+  const floorY=floorAt(dieGroup.position.x,dieGroup.position.z);if(dieGroup.position.y<=floorY){
    dieGroup.position.y=floorY;
    if(Math.abs(velocity.y)>.65&&bounces<7){velocity.y=Math.abs(velocity.y)*.43;velocity.x*=.78;velocity.z*=.78;spin.multiplyScalar(.79);bounces++;}
    else{velocity.y=0;velocity.x*=.72;velocity.z*=.72;spin.multiplyScalar(.72);settle++;}
@@ -180,7 +180,7 @@ function rollDice(){
   if(settle>0&&Math.abs(velocity.x)+Math.abs(velocity.z)<.32&&spin.length()<2.2||elapsed>3.8){
    clearInterval(diePhysicsTimer);diePhysicsTimer=null;
    const result=1+Math.floor(Math.random()*6);dice=result;lastRoll=result;
-   dieGroup.position.y=floorY;setDieFace(result);
+   dieGroup.position.y=floorAt(dieGroup.position.x,dieGroup.position.z);dieGroup.rotation.x=0;dieGroup.rotation.z=0;setDieFace(result);
    document.querySelector('#dice').textContent=['','⚀','⚁','⚂','⚃','⚄','⚅'][result];
    rolling=false;dieThrowing=false;dieDragVelocity.set(0,0,0);renderHud();markLegal();
    if(!legalMoves().length){document.querySelector('#message').textContent=result===6?'No legal move. Roll again.':'No legal move. Turn passes.';setTimeout(()=>finishTurn(result===6),850);}
