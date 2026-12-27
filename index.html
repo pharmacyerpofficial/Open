@@ -198,13 +198,23 @@ function makeToken(color,index){
  const g=new THREE.Group(),arms=[],legs=[];
  const mesh=(geo,material,parent,x=0,y=0,z=0)=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m};
  const ellipsoid=(parent,material,x,y,z,sx,sy,sz)=>{const m=mesh(new THREE.SphereGeometry(1,48,32),material,parent,x,y,z);m.scale.set(sx,sy,sz);return m};
- const link=(parent,a,b,r1,r2,material,radial=32)=>{
-  const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A),length=d.length();
-  // Dense smooth tapered surface with rounded end caps; avoids the hard, toy-cylinder look.
-  const m=mesh(new THREE.CylinderGeometry(r2,r1,length,radial,12,false),material,parent);
-  m.position.copy(A.add(B).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
-  const capA=mesh(new THREE.SphereGeometry(r1,24,16),material,parent,...a);
-  const capB=mesh(new THREE.SphereGeometry(r2,24,16),material,parent,...b);
+ const link=(parent,a,b,r1,r2,material,radial=40)=>{
+  const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),axis=B.clone().sub(A),length=axis.length();
+  // A continuous sculpt-like tapered limb: rounded profile, dense radial sampling and no cylinder end caps.
+  const profile=[];
+  const steps=18;
+  for(let i=0;i<=steps;i++){
+   const t=i/steps,blend=t*t*(3-2*t),radius=THREE.MathUtils.lerp(r1,r2,blend);
+   const end=Math.min(1,t*5,(1-t)*5);
+   const eased=.78+.22*Math.sin(Math.PI*.5*Math.max(0,end));
+   profile.push(new THREE.Vector2(Math.max(.001,radius*eased),THREE.MathUtils.lerp(-length*.5,length*.5,t)));
+  }
+  profile.unshift(new THREE.Vector2(.001,-length*.5-.008));
+  profile.push(new THREE.Vector2(.001,length*.5+.008));
+  const geo=new THREE.LatheGeometry(profile,radial);geo.computeVertexNormals();
+  const m=mesh(geo,material,parent);
+  m.position.copy(A).add(B).multiplyScalar(.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis.normalize());
   return m;
  };
  // Slim stylized adventurer proportions: narrow shoulders, soft torso and slender limbs.
@@ -336,19 +346,18 @@ function makeToken(color,index){
  // Legs use articulated tapered segments and rounded joints.
  for(const side of [-1,1]){
   const pivot=new THREE.Group();pivot.position.set(side*.078,.34,0);g.add(pivot);
-  link(pivot,[0,-.02,0],[0,-.22,0],.043,.037,skinMat);
-  ellipsoid(pivot,skinLight,0,-.22,.005,.041,.05,.043);
-  link(pivot,[0,-.22,0],[0,-.39,.018],.037,.043,skinMat);
+  link(pivot,[0,-.02,0],[0,-.22,0],.036,.031,skinMat);
+  ellipsoid(pivot,skinMat,0,-.22,.005,.034,.04,.036);
+  link(pivot,[0,-.22,0],[0,-.39,.018],.031,.036,skinMat);
   ellipsoid(pivot,skinMat,0,-.415,.07,.062,.03,.105);
   legs.push(pivot);
  }
  // Broad arms with shoulder caps, biceps and forearms.
  for(const side of [-1,1]){
   const pivot=new THREE.Group();pivot.position.set(side*.17,.91,0);g.add(pivot);
-  ellipsoid(pivot,skinLight,0,-.035,0,.061,.072,.062);
-  link(pivot,[0,-.04,0],[side*.018,-.25,.005],.052,.043,skinMat);
-  ellipsoid(pivot,skinLight,side*.018,-.18,.025,.048,.07,.047);
-  link(pivot,[side*.018,-.24,.005],[side*.025,-.43,.025],.043,.034,skinMat);
+  ellipsoid(pivot,skinMat,0,-.035,0,.052,.061,.052);
+  link(pivot,[0,-.04,0],[side*.018,-.25,.005],.044,.036,skinMat);
+  link(pivot,[side*.018,-.24,.005],[side*.025,-.43,.025],.036,.029,skinMat);
   ellipsoid(pivot,skinMat,side*.025,-.47,.035,.038,.052,.038);
   for(let f=0;f<4;f++){const finger=mesh(new THREE.CapsuleGeometry(.012,.045,4,8),skinLight,pivot,side*.025+(f-1.5)*.023,-.515,.07);finger.rotation.z=(f-1.5)*-.08;}
   // Leather wrist guards with pale crossed bindings.
