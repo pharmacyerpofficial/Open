@@ -259,17 +259,23 @@ function makeToken(color,index){
   for(let f=0;f<4;f++){const finger=mesh(new THREE.CapsuleGeometry(.012,.045,4,8),skinLight,pivot,side*.025+(f-1.5)*.023,-.515,.07);finger.rotation.z=(f-1.5)*-.08;}
   arms.push(pivot);
  }
- // Forged, bevelled sword with a tapered double-edged blade.
- const sword=new THREE.Group();sword.position.set(0,-.49,.08);arms[1].add(sword);
- mesh(new THREE.CylinderGeometry(.021,.026,.16,12),leather,sword,0,-.015,0);
- ellipsoid(sword,steel,0,-.105,0,.032,.032,.032);
- const guard=mesh(new THREE.BoxGeometry(.2,.035,.052),steelDark,sword,0,.075,0);guard.rotation.z=.04;
- const bladeShape=new THREE.Shape();bladeShape.moveTo(-.052,.09);bladeShape.lineTo(.052,.09);bladeShape.lineTo(.039,.54);bladeShape.lineTo(0,.7);bladeShape.lineTo(-.039,.54);bladeShape.closePath();
- const bladeGeo=new THREE.ExtrudeGeometry(bladeShape,{depth:.018,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.009,bevelThickness:.008,curveSegments:2});bladeGeo.computeVertexNormals();
- const blade=mesh(bladeGeo,steel,sword,0,0,-.009);
- const fuller=mesh(new THREE.BoxGeometry(.009,.4,.003),steelDark,sword,0,.34,.012);
+ // Twin forged short-swords: both hands carry a distinct, readable blade.
+ const swords=[];
+ function makeSword(arm,side){
+  const sword=new THREE.Group();sword.position.set(side*.025,-.49,.08);sword.rotation.z=side*.055;arm.add(sword);
+  mesh(new THREE.CylinderGeometry(.021,.026,.16,12),leather,sword,0,-.015,0);
+  for(let r=0;r<3;r++)mesh(new THREE.TorusGeometry(.024,.006,6,12),steelDark,sword,0,-.045+r*.035,0);
+  ellipsoid(sword,steel,0,-.105,0,.032,.032,.032);
+  const guard=mesh(new THREE.BoxGeometry(.2,.035,.052),steelDark,sword,0,.075,0);guard.rotation.z=side*.04;
+  const bladeShape=new THREE.Shape();bladeShape.moveTo(-.052,.09);bladeShape.lineTo(.052,.09);bladeShape.lineTo(.039,.54);bladeShape.lineTo(0,.7);bladeShape.lineTo(-.039,.54);bladeShape.closePath();
+  const bladeGeo=new THREE.ExtrudeGeometry(bladeShape,{depth:.018,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.009,bevelThickness:.008,curveSegments:2});bladeGeo.computeVertexNormals();
+  mesh(bladeGeo,steel,sword,0,0,-.009);
+  mesh(new THREE.BoxGeometry(.009,.4,.003),steelDark,sword,0,.34,.012);
+  swords.push(sword);
+ }
+ makeSword(arms[0],-1);makeSword(arms[1],1);
  g.scale.setScalar(.78);
- g.userData={color,tokenIndex:index,legs,arms,cape:null,sword,walking:false,walkPhase:0,attackTime:0};
+ g.userData={color,tokenIndex:index,legs,arms,cape:null,swords,walking:false,walkPhase:0,attackTime:0};
  scene.add(g);return g;
 }
 function homePosition(color,t){const [x,y]=BASES[color][t];return posCell(x,y)}
