@@ -2,7 +2,7 @@ import "@babylonjs/loaders/glTF";
 import {
   ArcRotateCamera, Color3, Color4, DirectionalLight, Engine, HemisphericLight,
   MeshBuilder, PBRMaterial, Scene, ShadowGenerator, StandardMaterial, Vector3,
-  SceneLoader, TransformNode, Quaternion, ActionManager, ExecuteCodeAction
+  SceneLoader, TransformNode, Quaternion, ActionManager, ExecuteCodeAction, PointerEventTypes
 } from "@babylonjs/core";
 
 const canvas = document.querySelector("#renderCanvas");
@@ -154,6 +154,7 @@ const centerOffsets = [[-0.65,-0.65],[0.65,-0.65],[0.65,0.65],[-0.65,0.65]];
 centerOffsets.forEach(([x,z], i) => box("finish-quadrant", 1.25, 0.1, 1.25, x, 0.58, z, playerMats[i]));
 
 // Create simple lightweight token groups using mesh parenting.
+const tokenRoots = [];
 function createTokenGroup(player, index, x, z) {
   const root = new TransformNode("warrior-root-" + player + "-" + index, scene);
   root.position.set(x, 0.62, z);
@@ -298,7 +299,148 @@ diceBody.actionManager.registerAction(new ExecuteCodeAction(
   ActionManager.OnPickTrigger, rollBabylonDie
 ));
 
+
+/* Local Ludo rules and token interaction */
+const TRACK_STARTS = [9,48,35,22];
+const GAME_TRACK = TRACK.map(([x,z])=>cell(x,z));
+const GAME_LANES = [
+  [[1,7],[2,7],[3,7],[4,7],[5,7],[6,7]],
+  [[7,1],[7,2],[7,3],[7,4],[7,5],[7,6]],
+  [[13,7],[12,7],[11,7],[10,7],[9,7],[8,7]],
+  [[7,13],[7,12],[7,11],[7,10],[7,9],[7,8]]
+].map(lane=>lane.map(([x,z])=>cell(x,z)));
+const SAFE_SQUARES = new Set([1,9,14,22,27,35,40,48]);
+const playerNames = ["Red","Green","Yellow","Blue"];
+let activePlayers = [0,1,2,3], currentPlayer = 0, turnRoll = null;
+let gameStarted = true, moveBusy = false;
+const progress = Array.from({length:4},()=>[-1,-1,-1,-1]);
+function homeSpot(color,index){
+  const [dx,dz]=pads[index];
+  return new Vector3(bases[color].cx+dx*1.05,0.62,bases[color].cz+dz*1.05);
+}
+function positionFor(color,value,index){
+  if(value<0)return homeSpot(color,index);
+  if(value>=52)return new Vector3(GAME_LANES[color][Math.min(5,value-52)].x,0.62,GAME_LANES[color][Math.min(5,value-52)].z);
+  const route=(TRACK_STARTS[color]+value)%52;
+  return new Vector3(GAME_TRACK[route].x,0.62,GAME_TRACK[route].z);
+}
+function tokenFor(color,index){return tokenRoots[color*4+index];}
+function syncTokenPositions(){
+  for(let c=0;c<4;c++)for(let t=0;t<4;t++){
+    const root=tokenFor(c,t);if(root)root.position.copy(positionFor(c,progress[c][t],t));
+  }
+}
+function legalTokenIndices(color,roll){
+  return [0,1,2,3].filter(t=>{
+    const v=progress[color][t];
+    if(v===57)return false;
+    if(v===-1)return roll===6;
+    if(v+roll>57)return false;
+    for(let step=v+1;step<=Math.min(v+roll,51);step++){
+      const global=(TRACK_STARTS[color]+step)%52;
+      const blockade=activePlayers.some(other=>other!==color&&progress[other].filter((ov)=>ov>=0&&ov<52&&(TRACK_STARTS[other]+ov)%52===global).length>=2);
+      if(blockade)return false;
+    }
+    return true;
+  });
+}
+function say(message){status.textContent=message;}
+function setTokenPickability(){
+  tokenRoots.forEach((root,i)=>{
+    if(!root)return;
+    const color=Math.floor(i/4), index=i%4;
+    root.getChildMeshes?.(false).forEach(mesh=>{
+      mesh.metadata={...(mesh.metadata||{}),gameColor:color,gameToken:index};
+      if(!mesh.actionManager)mesh.actionManager=new ActionManager(scene);
+      mesh.actionManager.actions.length=0;
+      if(gameStarted&&!moveBusy&&turnRoll!==null&&color===activePlayers[currentPlayer]&&legalTokenIndices(color,turnRoll).includes(index)){
+        mesh.actionManager.registerAction(new ExecuteCodeAction(ActionManager.OnPickTrigger,()=>moveToken(color,index)));
+      }
+    });
+  });
+}
+function nextPlayer(extra){
+  if(!extra)currentPlayer=(currentPlayer+1)%activePlayers.length;
+  turnRoll=null;setTokenPickability();
+  say(playerNames[activePlayers[currentPlayer]]+"'s turn · tap the die to roll");
+}
+function animateToken(root,points){
+  return new Promise(resolve=>{
+    let segment=0,started=0,from=root.position.clone();
+    const frame=now=>{
+      if(!started)started=now;
+      const target=points[segment],duration=145, t=Math.min(1,(now-started)/duration);
+      const eased=t*t*(3-2*t);
+      root.position=Vector3.Lerp(from,target,eased);
+      root.position.y+=Math.sin(t*Math.PI)*.18;
+      if(t>=1){segment++;if(segment>=points.length){resolve();return;}from=target.clone();started=now;}
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  });
+}
+async function moveToken(color,index){
+  if(moveBusy||turnRoll===null||color!==activePlayers[currentPlayer]||!legalTokenIndices(color,turnRoll).includes(index))return;
+  moveBusy=true;const roll=turnRoll,from=progress[color][index],to=from<0?0:from+roll;
+  turnRoll=null;setTokenPickability();
+  const root=tokenFor(color,index), points=[];
+  if(from<0)points.push(positionFor(color,0,index));
+  else for(let v=from+1;v<=to;v++)points.push(positionFor(color,v,index));
+  await animateToken(root,points);
+  progress[color][index]=to;
+  let captured=false;
+  if(to<52){
+    const global=(TRACK_STARTS[color]+to)%52;
+    if(!SAFE_SQUARES.has(global)){
+      for(const other of activePlayers){
+        if(other===color)continue;
+        for(let t=0;t<4;t++){
+          const ov=progress[other][t];
+          if(ov>=0&&ov<52&&(TRACK_STARTS[other]+ov)%52===global){
+            progress[other][t]=-1;
+            const enemy=tokenFor(other,t);
+            if(enemy)enemy.position.copy(homeSpot(other,t));
+            captured=true;
+          }
+        }
+      }
+    }
+  }
+  const won=progress[color].every(v=>v===57);
+  moveBusy=false;
+  if(won){say(playerNames[color]+" wins the kingdom!");gameStarted=false;return;}
+  const extra=roll===6||captured||to===57;
+  nextPlayer(extra);
+  if(captured)say(playerNames[color]+" captured a warrior! "+(extra?"Roll again.":"Next player's turn."));
+  else if(extra)say(playerNames[color]+" earned another roll!");
+}
+function rollTurn(){
+  if(!gameStarted||diceBusy||moveBusy||turnRoll!==null)return;
+  rollBabylonDie();
+  const wait=()=>{
+    if(diceBusy){requestAnimationFrame(wait);return;}
+    if(diceValue===null)return;
+    const color=activePlayers[currentPlayer], moves=legalTokenIndices(color,diceValue);
+    turnRoll=diceValue;
+    if(!moves.length){
+      say(playerNames[color]+" rolled "+diceValue+" · no legal move");
+      setTimeout(()=>{if(turnRoll!==null)nextPlayer(diceValue===6);},1100);
+    }else{
+      say(playerNames[color]+" rolled "+diceValue+" · tap a glowing warrior to move");
+      setTokenPickability();
+    }
+  };
+  requestAnimationFrame(wait);
+}
+diceBody.actionManager.actions.length=0;
+diceBody.actionManager.registerAction(new ExecuteCodeAction(ActionManager.OnPickTrigger,rollTurn));
+scene.onPointerObservable.add(info=>{
+  if(info.type!==PointerEventTypes.POINTERPICK||!info.pickInfo?.hit)return;
+  const mesh=info.pickInfo.pickedMesh, meta=mesh?.metadata;
+  if(meta?.gameColor!==undefined)moveToken(meta.gameColor,meta.gameToken);
+});
+
 engine.runRenderLoop(() => scene.render());
 window.addEventListener("resize", () => engine.resize());
 scene.onDisposeObservable.add(() => engine.stopRenderLoop());
-status.textContent = "Babylon.js scene ready · touch camera enabled";
+status.textContent = "Red starts · tap the die to begin";
