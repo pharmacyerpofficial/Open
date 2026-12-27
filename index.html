@@ -55,11 +55,11 @@ const STAR_COLORS=new Map([[1,COLORS[1]],[14,COLORS[0]],[27,COLORS[3]],[40,COLOR
 const world=document.querySelector('#world');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x263b39);scene.fog=new THREE.Fog(0x263b39,34,76);
 const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.1,100);camera.position.set(17,20,21);camera.lookAt(0,0,0);
-const IS_MOBILE=matchMedia('(max-width: 900px), (pointer: coarse)').matches;const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,IS_MOBILE?1.75:2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;world.appendChild(renderer.domElement);
+const IS_MOBILE=matchMedia('(max-width: 900px), (pointer: coarse)').matches;const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance',stencil:false,depth:true});renderer.setPixelRatio(Math.min(devicePixelRatio,IS_MOBILE?1.45:1.85));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;renderer.info.autoReset=true;world.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdff4ff,0x52633b,2.0));
 scene.add(new THREE.AmbientLight(0xffffff,.28));
 const fill=new THREE.DirectionalLight(0xd9e8ff,1.25);fill.position.set(12,10,-10);scene.add(fill);
-const sun=new THREE.DirectionalLight(0xffedc5,3.15);sun.position.set(-9,18,12);sun.castShadow=true;sun.shadow.mapSize.set(IS_MOBILE?1024:1536,IS_MOBILE?1024:1536);sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.025;sun.shadow.camera.left=-14;sun.shadow.camera.right=14;sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffedc5,3.15);sun.position.set(-9,18,12);sun.castShadow=true;sun.shadow.mapSize.set(IS_MOBILE?768:1280,IS_MOBILE?768:1280);sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.025;sun.shadow.camera.left=-14;sun.shadow.camera.right=14;sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;scene.add(sun);
 const materialCache=new Map();const mat=(color,roughness=.82,metalness=0)=>{const key=[color,roughness,metalness].join(':');if(!materialCache.has(key))materialCache.set(key,new THREE.MeshStandardMaterial({color,roughness,metalness}));return materialCache.get(key)};
 const grass=mat(0x4f9145,.92),grass2=mat(0x86bd5c,.88),pathmat=mat(0xf2e8d0,.72),stone=mat(0xb4b6a4,.78),darkstone=mat(0x3b5542,.82),wood=mat(0x80502d,.72),gold=mat(0xf5c65e,.28,.42);
 const boxGeometryCache=new Map(),sphereGeometryCache=new Map();function box(w,h,d,m,x,y,z,parent=scene){const key=[w,h,d].join(':');if(!boxGeometryCache.has(key))boxGeometryCache.set(key,new THREE.BoxGeometry(w,h,d));const o=new THREE.Mesh(boxGeometryCache.get(key),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
@@ -611,7 +611,7 @@ function rollDice(){
  requestAnimationFrame(tick);
 }
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();const v=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));const dist=Math.max(9/v,9/(v*camera.aspect))*1.02;const dir=new THREE.Vector3(17,20,21).normalize();camera.position.copy(dir.multiplyScalar(dist));camera.lookAt(0,0,0);}addEventListener('resize',resize);resize();
-const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),tokenPickables=[];
 function setPointerRay(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-(e.clientY-r.top)/r.height*2+1;raycaster.setFromCamera(pointer,camera);}
 renderer.domElement.addEventListener('pointerdown',e=>{
  if(dieDragging||!players.length)return;
@@ -621,7 +621,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{
   e.preventDefault();dieDragging=true;diePointerId=e.pointerId;dieDragVelocity.set(0,0,0);dieDragSampleTime=performance.now();
   renderer.domElement.setPointerCapture(e.pointerId);document.querySelector('#message').textContent='Drag the die and release to throw!';return;
  }
- const tokenHits=raycaster.intersectObjects(tokenMeshes.filter(g=>g.visible).flatMap(g=>[g,...g.children]),true);
+ const tokenHits=raycaster.intersectObjects(tokenPickables.filter(o=>o.visible),true);
  if(tokenHits.length){let obj=tokenHits[0].object;while(obj&&obj.userData.tokenIndex===undefined&&obj.parent)obj=obj.parent;if(obj&&obj.userData.tokenIndex!==undefined&&players[turn]?.color===obj.userData.color)moveToken(obj.userData.tokenIndex);}
 });
 renderer.domElement.addEventListener('pointermove',e=>{
@@ -677,6 +677,6 @@ let lastFrame=0;function animate(now=0){requestAnimationFrame(animate);const fra
 document.querySelector('#start').onclick=()=>{makePlayers();document.querySelector('#setup').classList.add('hidden');document.querySelector('#roll').disabled=false;document.querySelector('#message').textContent='A six gets a token out of its base.';markLegal()};
 document.querySelector('#roll').onclick=rollDice;
 document.querySelector('#new').onclick=()=>{document.querySelector('#setup').classList.remove('hidden');document.querySelector('#roll').disabled=true};
-for(let i=0;i<16;i++){const color=Math.floor(i/4);tokenMeshes.push(makeToken(color,i%4));tokenMeshes[i].visible=false;}
+for(let i=0;i<16;i++){const color=Math.floor(i/4);tokenMeshes.push(makeToken(color,i%4));tokenMeshes[i].visible=false;}for(const token of tokenMeshes)token.traverse(o=>{if(o.isMesh)tokenPickables.push(o)});
 renderHud();animate();
 </script></body></html>
