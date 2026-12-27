@@ -663,12 +663,13 @@ function makeToken(color,index){
  // Layered warrior waist regalia: a shaped front sash, side tabs and restrained gold piping.
  // These broad forms create a readable designed silhouette at board distance rather than relying on tiny surface details.
  const sashShape=new THREE.Shape();
- sashShape.moveTo(-.112,.305);
- sashShape.quadraticCurveTo(-.075,.325,0,.316);
- sashShape.quadraticCurveTo(.075,.325,.112,.305);
- sashShape.lineTo(.096,.115);
- sashShape.quadraticCurveTo(.052,.092,0,.105);
- sashShape.quadraticCurveTo(-.052,.092,-.096,.115);
+ // Keep the front tab narrow and short: the thighs must remain visible on both sides.
+ sashShape.moveTo(-.072,.305);
+ sashShape.quadraticCurveTo(-.045,.325,0,.316);
+ sashShape.quadraticCurveTo(.045,.325,.072,.305);
+ sashShape.lineTo(.055,.205);
+ sashShape.quadraticCurveTo(.03,.19,0,.198);
+ sashShape.quadraticCurveTo(-.03,.19,-.055,.205);
  sashShape.closePath();
  const sashGeo=new THREE.ExtrudeGeometry(sashShape,{depth:.018,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.008,bevelThickness:.006,curveSegments:12});
  const frontSash=mesh(sashGeo,teamCloth,g,0,0,.119);
@@ -681,20 +682,20 @@ function makeToken(color,index){
   mesh(new THREE.TubeGeometry(foldCurve,16,.0045,7,false),fold===0?teamCloth:leather,g);
  }
  const sashEdge=new THREE.CatmullRomCurve3([
-  new THREE.Vector3(-.104,.29,.143),new THREE.Vector3(-.11,.22,.143),new THREE.Vector3(-.092,.125,.14),
-  new THREE.Vector3(0,.108,.14),new THREE.Vector3(.092,.125,.14),new THREE.Vector3(.11,.22,.143),new THREE.Vector3(.104,.29,.143)
+  new THREE.Vector3(-.067,.29,.143),new THREE.Vector3(-.071,.25,.143),new THREE.Vector3(-.052,.205,.14),
+  new THREE.Vector3(0,.198,.14),new THREE.Vector3(.052,.205,.14),new THREE.Vector3(.071,.25,.143),new THREE.Vector3(.067,.29,.143)
  ]);
  mesh(new THREE.TubeGeometry(sashEdge,48,.006,8,false),gold,g);
  // Split side tabs sit over the shorts and swing visually with the legs without hiding them.
  for(const side of [-1,1]){
   const tabShape=new THREE.Shape();
-  tabShape.moveTo(0,.30);tabShape.quadraticCurveTo(.045,.27,.04,.22);
-  tabShape.lineTo(.025,.12);tabShape.quadraticCurveTo(0,.105,-.018,.13);
-  tabShape.lineTo(-.012,.25);tabShape.closePath();
-  const tabGeo=new THREE.ExtrudeGeometry(tabShape,{depth:.014,bevelEnabled:true,bevelSegments:2,bevelSize:.005,bevelThickness:.004,curveSegments:10});
-  const tab=mesh(tabGeo,teamCloth,g,side*.126,0,.055);tab.rotation.y=side*.18;
+  tabShape.moveTo(0,.30);tabShape.quadraticCurveTo(.027,.275,.024,.245);
+  tabShape.lineTo(.014,.205);tabShape.quadraticCurveTo(0,.195,-.012,.21);
+  tabShape.lineTo(-.008,.27);tabShape.closePath();
+  const tabGeo=new THREE.ExtrudeGeometry(tabShape,{depth:.012,bevelEnabled:true,bevelSegments:2,bevelSize:.004,bevelThickness:.003,curveSegments:10});
+  const tab=mesh(tabGeo,teamCloth,g,side*.145,0,.055);tab.rotation.y=side*.18;
   const tabTrim=new THREE.CatmullRomCurve3([
-   new THREE.Vector3(side*.12,.28,.075),new THREE.Vector3(side*.16,.22,.082),new THREE.Vector3(side*.145,.125,.078)
+   new THREE.Vector3(side*.14,.28,.075),new THREE.Vector3(side*.17,.25,.082),new THREE.Vector3(side*.158,.205,.078)
   ]);
   mesh(new THREE.TubeGeometry(tabTrim,18,.0045,7,false),gold,g);
  }
