@@ -146,28 +146,16 @@ function buildDiePips(){
 }
 function setDieFace(value){diePips.visible=true;dieGroup.userData.topValue=value;}
 buildDiePips();
-function settleDieOnNearestFace(duration=520){
+function settleDieOnNearestFace(){
+ // Preserve the exact physical resting orientation; never rotate the die after motion ends.
  const up=new THREE.Vector3(0,1,0);
- let bestValue=1,bestDot=-Infinity,bestNormal=null;
+ let bestValue=1,bestDot=-Infinity;
  for(const [value,localNormal] of Object.entries(dieFaceNormals)){
   const worldNormal=localNormal.clone().applyQuaternion(dieGroup.quaternion).normalize();
   const dot=worldNormal.dot(up);
-  if(dot>bestDot){bestDot=dot;bestValue=Number(value);bestNormal=worldNormal;}
+  if(dot>bestDot){bestDot=dot;bestValue=Number(value);}
  }
- // Result comes from the face already nearest to upward in the simulated pose.
- const start=dieGroup.quaternion.clone();
- const correction=new THREE.Quaternion().setFromUnitVectors(bestNormal,up);
- const target=correction.multiply(start).normalize();
- const begin=performance.now();
- return new Promise(resolve=>{
-  function step(){
-   const t=Math.min(1,(performance.now()-begin)/duration);
-   dieGroup.quaternion.copy(start).slerp(target,t*t*(3-2*t));
-   if(t<1)requestAnimationFrame(step);
-   else resolve(bestValue);
-  }
-  step();
- });
+ return Promise.resolve(bestValue);
 }
 let dieDragging=false,diePointerId=null,dieHome=new THREE.Vector3(),dieThrowing=false,diePlacedColor=null;const boardPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);function placeTurnDie(){dieGroup.visible=!!players.length&&!gameOver;if(!dieGroup.visible)return;const color=players[turn].color;const center=posCell(color===0||color===3?3:11,color===0||color===1?3:11);dieHome.set(center.x,1.04,center.z);if(diePlacedColor!==color){dieGroup.position.copy(dieHome);diePlacedColor=color;}dieGroup.scale.setScalar(.94);dieCube.material=[dieMaterial,dieEdgeMaterial];setDieFace(dice||lastRoll||5);}
 const tokenMaterial=COLORS.map(c=>new THREE.MeshPhysicalMaterial({color:c,roughness:.42,metalness:.02,clearcoat:.22,clearcoatRoughness:.35}));
