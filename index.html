@@ -60,11 +60,17 @@ body{height:100dvh;min-height:0;overflow:hidden}
 
 /* Keep the canvas and token layer locked to the same square at every viewport size. */
 .board-wrap{position:relative;min-width:0;min-height:0}
-.board-stage{position:relative;width:min(100%,100dvh);aspect-ratio:1;max-width:100%;max-height:100%;flex:0 1 auto;margin:auto}
+ .board-stage{position:relative;width:min(100%,calc(100dvh - 260px));aspect-ratio:1;max-width:100%;max-height:100%;flex:0 1 auto;margin:auto}
 .board-stage #board{display:block;width:100%;height:100%;max-width:none;max-height:none;aspect-ratio:1}
 .board-stage .tokens{position:absolute;inset:0;width:100%;height:100%}
 @media (orientation:portrait){.board-stage{width:min(100%,calc(100dvh - 255px));max-height:100%}}
-@media (orientation:landscape){.board-stage{width:min(100%,calc(100dvh - 90px));max-height:100%}}
+@media (orientation:landscape){.board-stage{width:min(100%,calc(100dvh - 30px));max-height:100%}}
+
+/* Refined board framing and touch targets. */
+.board-stage{container-type:inline-size}
+.token{min-width:24px;min-height:24px;touch-action:manipulation}
+#game>.board-wrap{contain:layout paint}
+@media (max-height:520px) and (orientation:landscape){.board-stage{width:min(100%,calc(100dvh - 24px))}}
 </style></head>
 <body><main class="app">
 <header class="top"><div class="brand">LUDO <span>BATTLE</span></div><div class="tag">LOCAL MULTIPLAYER</div></header>
@@ -87,10 +93,10 @@ const track=[[6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[
 const starts=[13,0,39,26];
 const lanes=[[[1,7],[2,7],[3,7],[4,7],[5,7],[6,7]],[[7,1],[7,2],[7,3],[7,4],[7,5],[7,6]],[[13,7],[12,7],[11,7],[10,7],[9,7],[8,7]],[[7,13],[7,12],[7,11],[7,10],[7,9],[7,8]]];
 const bases=[[[2,2],[4,2],[2,4],[4,4]],[[10,2],[12,2],[10,4],[12,4]],[[10,10],[12,10],[10,12],[12,12]],[[2,10],[4,10],[2,12],[4,12]]];
-const safe=new Set([0,8,13,21,26,34,39,47]);
-let count=4,players=[],turn=0,roll=null,finished=false,selected=null,moving=false;
+const safe=new Set([0,8,13,21,26,34,39,47]); // Includes all four player start squares.
+let count=4,players=[],turn=0,roll=null,finished=false,selected=null,moving=false,rolling=false;
 const $=id=>document.getElementById(id), canvas=$('board'),ctx=canvas.getContext('2d');
-function newPlayers(){players=Array.from({length:count},(_,i)=>({color:i,tokens:Array(4).fill(-1)}));turn=0;roll=null;finished=false;selected=null}
+function newPlayers(){const slots=count===2?[0,2]:count===3?[0,1,2]:[0,1,2,3];players=slots.map(color=>({color,tokens:Array(4).fill(-1)}));turn=0;roll=null;finished=false;selected=null;moving=false;rolling=false;lastRoll=0;captured=false}
 function cellCenter(x,y){return [(x+.5)*50,(y+.5)*50]}
 function rounded(x,y,w,h,r,fill){ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
 function draw(){
@@ -113,27 +119,27 @@ function draw(){
  c.strokeStyle='#d6d0c6';c.lineWidth=2;c.strokeRect(0,0,750,750);
 }
 function tokenPosition(p,t){
- const progress=players[p].tokens[t];
- if(progress===-1){const [x,y]=bases[p][t];return cellCenter(x,y)}
- if(progress>=57){const [x,y]=lanes[p][5];return cellCenter(x,y)}
- if(progress>=52){const [x,y]=lanes[p][progress-52];return cellCenter(x,y)}
- return cellCenter(...track[(starts[p]+progress)%52]);
+ const color=players[p].color,progress=players[p].tokens[t];
+ if(progress===-1){const [x,y]=bases[color][t];return cellCenter(x,y)}
+ if(progress>=57){const [x,y]=lanes[color][5];return cellCenter(x,y)}
+ if(progress>=52){const [x,y]=lanes[color][progress-52];return cellCenter(x,y)}
+ return cellCenter(...track[(starts[color]+progress)%52]);
 }
 function renderTokens(){
  const layer=$('tokens');layer.innerHTML='';
  players.forEach((pl,p)=>pl.tokens.forEach((pos,t)=>{
- const [x,y]=tokenPosition(p,t),el=document.createElement('button');const legal=roll!==null&&p===turn&&movable().some(o=>o.t===t);el.className='token '+colors[p]+(legal?' legal':'')+(selected&&selected.p===p&&selected.t===t?' selected':'');el.style.left=(x/750*100)+'%';el.style.top=(y/750*100)+'%';el.textContent=t+1;el.setAttribute('aria-label',names[p]+' token '+(t+1));
+ const color=pl.color,[x,y]=tokenPosition(p,t),el=document.createElement('button');const legal=roll!==null&&p===turn&&movable().some(o=>o.t===t);el.className='token '+colors[color]+(legal?' legal':'')+(selected&&selected.p===p&&selected.t===t?' selected':'');el.style.left=(x/750*100)+'%';el.style.top=(y/750*100)+'%';el.textContent=t+1;el.setAttribute('aria-label',names[color]+' token '+(t+1));
  el.onclick=()=>choose(p,t);layer.appendChild(el);
  }));
 }
 function render(){
- $('turn').textContent=finished?'Game over':names[turn]+"'s turn";
- $('turn').style.color=hex[turn];
+ $('turn').textContent=finished?'Game over':names[players[turn].color]+"'s turn";
+ $('turn').style.color=hex[players[turn].color];
  $('hint').textContent=roll===null?'Roll the dice to begin.':roll+' rolled — choose a highlighted token.';
  $('dice').textContent=roll===null?'⚄':['','⚀','⚁','⚂','⚃','⚄','⚅'][roll];
- $('roll').disabled=finished||roll!==null||moving;$('roll').textContent=roll===null?'ROLL':'WAIT';
+ $('roll').disabled=finished||roll!==null||moving||rolling;$('roll').textContent=roll===null?'ROLL':'WAIT';
  $('message').textContent=finished?names[turn]+' wins the battle! 🎉':roll===null?'Roll the dice. You need a 6 to leave your base.':movable().length?'Choose one of the highlighted tokens.':'No legal move. Your turn will pass.';
- $('players').innerHTML=players.map((p,i)=>'<div class="player '+(i===turn&&!finished?'current':'')+'"><span><i class="dot" style="background:'+hex[i]+'"></i>'+names[i]+'</span><b>'+p.tokens.filter(x=>x===57).length+'/4 home</b></div>').join('');
+ $('players').innerHTML=players.map((p,i)=>'<div class="player '+(i===turn&&!finished?'current':'')+'"><span><i class="dot" style="background:'+hex[p.color]+'"></i>'+names[p.color]+'</span><b>'+p.tokens.filter(x=>x===57).length+'/4 home</b></div>').join('');
  renderTokens();
 }
 function movable(){
@@ -170,14 +176,15 @@ function moveToken(p,t){
 let lastRoll=0,captured=false;
 function capture(p,t){
  const pos=players[p].tokens[t];if(pos<0||pos>=52)return;
- const global=(starts[p]+pos)%52;if(safe.has(global))return;
- players.forEach((other,q)=>{if(q===p)return;other.tokens.forEach((v,j)=>{if(v>=0&&v<52&&(starts[q]+v)%52===global){other.tokens[j]=-1;captured=true}})});
+ const global=(starts[players[p].color]+pos)%52;if(safe.has(global))return;
+ players.forEach((other,q)=>{if(q===p)return;other.tokens.forEach((v,j)=>{if(v>=0&&v<52&&(starts[other.color]+v)%52===global){other.tokens[j]=-1;captured=true}})});
  if(captured)$('message').textContent='Captured an opponent! Their token returns to base.';
 }
 function rollDice(){
- if(finished||moving||roll!==null)return;
+ if(finished||moving||rolling||roll!==null)return;
+ rolling=true;render();
  const d=$('dice');d.classList.remove('rolling');void d.offsetWidth;d.classList.add('rolling');
- setTimeout(()=>{roll=1+Math.floor(Math.random()*6);lastRoll=roll;render();if(!movable().length){setTimeout(()=>{roll=null;if(lastRoll!==6)turn=(turn+1)%count;render()},850)}},420);
+ setTimeout(()=>{rolling=false;roll=1+Math.floor(Math.random()*6);lastRoll=roll;render();if(!movable().length){setTimeout(()=>{roll=null;if(lastRoll!==6)turn=(turn+1)%count;render()},850)}},420);
 }
 document.querySelectorAll('[data-count]').forEach(b=>b.onclick=()=>{count=Number(b.dataset.count);document.querySelectorAll('[data-count]').forEach(x=>x.classList.toggle('active',x===b))});
 $('start').onclick=()=>{$('setup').classList.add('hidden');$('game').classList.remove('hidden');$('rules').classList.add('hidden');newPlayers();draw();render()};
