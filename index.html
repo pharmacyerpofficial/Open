@@ -193,10 +193,11 @@ function makeToken(color,index){
  const gold=new THREE.MeshStandardMaterial({color:0xd8ad58,metalness:.72,roughness:.25});
  const leather=new THREE.MeshStandardMaterial({color:0x493126,roughness:.82});
  // Warrior silhouette: tunic, plated chest, shoulder guards and a short cape.
- const body=new THREE.Mesh(new THREE.CylinderGeometry(.19,.255,.43,24,5),cloth);body.position.y=.53;body.castShadow=true;g.add(body);
- const chest=new THREE.Mesh(new THREE.BoxGeometry(.31,.29,.105),armor);chest.position.set(0,.59,.18);chest.rotation.x=-.08;chest.castShadow=true;g.add(chest);
- const chestInset=new THREE.Mesh(new THREE.BoxGeometry(.19,.2,.018),darkArmor);chestInset.position.set(0,.59,.238);g.add(chestInset);
- const crest=new THREE.Mesh(new THREE.BoxGeometry(.075,.16,.025),gold);crest.position.set(0,.59,.253);g.add(crest);
+ const body=new THREE.Mesh(new THREE.CapsuleGeometry(.205,.23,8,18),skin);body.position.y=.55;body.scale.set(1.12,1,.9);body.castShadow=true;g.add(body);
+ const chest=new THREE.Mesh(new THREE.SphereGeometry(.19,20,16),skin);chest.position.set(0,.66,.105);chest.scale.set(1.12,.62,.78);chest.castShadow=true;g.add(chest);
+ for(const side of [-1,1]){const pec=new THREE.Mesh(new THREE.SphereGeometry(.105,16,12),skin);pec.position.set(side*.09,.65,.205);pec.scale.set(1,.72,.42);g.add(pec);}
+ const kilt=new THREE.Mesh(new THREE.CylinderGeometry(.23,.3,.24,8,1),cloth);kilt.position.y=.34;kilt.castShadow=true;g.add(kilt);
+ for(let side=-1;side<=1;side++){const strip=new THREE.Mesh(new THREE.BoxGeometry(.12,.22,.035),leather);strip.position.set(side*.12,.34,.205);strip.rotation.z=side*.12;g.add(strip);}
  const belt=new THREE.Mesh(new THREE.TorusGeometry(.205,.035,8,32),leather);belt.rotation.x=Math.PI/2;belt.position.y=.36;g.add(belt);
  const buckle=new THREE.Mesh(new THREE.BoxGeometry(.09,.075,.035),gold);buckle.position.set(0,.36,.21);g.add(buckle);
  for(const side of [-1,1]){const pouch=new THREE.Mesh(new THREE.BoxGeometry(.105,.13,.105),leather);pouch.position.set(side*.19,.37,.025);pouch.rotation.z=side*.12;pouch.castShadow=true;g.add(pouch);const rivet=new THREE.Mesh(new THREE.SphereGeometry(.018,8,8),gold);rivet.position.set(side*.19,.39,.083);g.add(rivet);const fauld=new THREE.Mesh(new THREE.BoxGeometry(.13,.09,.045),armor);fauld.position.set(side*.105,.31,.17);fauld.rotation.z=side*.15;g.add(fauld);}
@@ -208,10 +209,13 @@ function makeToken(color,index){
   const eye=new THREE.Mesh(new THREE.SphereGeometry(.012,10,8),tokenBoot);eye.position.set(side*.052,.965,.13);g.add(eye);
   const ear=new THREE.Mesh(new THREE.SphereGeometry(.035,12,10),skin);ear.position.set(side*.14,.94,0);g.add(ear);
  }
- // Open-faced steel helmet with a colored crest.
- const helmet=new THREE.Mesh(new THREE.SphereGeometry(.155,24,16,0,Math.PI*2,0,Math.PI*.55),armor);helmet.position.y=1.015;helmet.castShadow=true;g.add(helmet);
- const helmetBand=new THREE.Mesh(new THREE.BoxGeometry(.25,.035,.035),gold);helmetBand.position.set(0,1.005,.105);g.add(helmetBand);
- const plume=new THREE.Mesh(new THREE.ConeGeometry(.055,.22,12),cloth);plume.position.set(0,1.17,-.015);plume.rotation.z=-.15;g.add(plume);
+ // Original barbarian look: swept golden-brown hair, cloth headband and a thick sculpted beard.
+ const hair=new THREE.Mesh(new THREE.SphereGeometry(.158,18,14),new THREE.MeshStandardMaterial({color:0xc58a35,roughness:.9}));hair.position.set(0,1.045,-.018);hair.scale.set(1.08,.82,1);g.add(hair);
+ const hairLockMat=new THREE.MeshStandardMaterial({color:0xe0a84c,roughness:.88});for(let k=-1;k<=1;k++){const lock=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),hairLockMat);lock.position.set(k*.095,1.11,.015);lock.scale.set(.8,1.2,.72);g.add(lock);}
+ const headband=new THREE.Mesh(new THREE.TorusGeometry(.151,.025,8,24),cloth);headband.position.set(0,1.015,0);headband.rotation.x=.08;g.add(headband);
+ const beardMat=new THREE.MeshStandardMaterial({color:0x9a5728,roughness:1});const beard=new THREE.Mesh(new THREE.SphereGeometry(.112,16,12),beardMat);beard.position.set(0,.865,.115);beard.scale.set(1.08,1.22,.72);g.add(beard);
+ const beardTip=new THREE.Mesh(new THREE.ConeGeometry(.075,.18,7),beardMat);beardTip.position.set(0,.77,.12);beardTip.rotation.x=-.12;g.add(beardTip);
+ for(const side of [-1,1]){const moustache=new THREE.Mesh(new THREE.SphereGeometry(.065,12,10),beardMat);moustache.position.set(side*.052,.905,.17);moustache.scale.set(1,.52,.55);moustache.rotation.z=side*-.18;g.add(moustache);}
  const legs=[];
  for(const side of [-1,1]){
   const pivot=new THREE.Group();pivot.position.set(side*.09,.34,0);g.add(pivot);
@@ -226,7 +230,9 @@ function makeToken(color,index){
   const upper=new THREE.Mesh(new THREE.CapsuleGeometry(.052,.19,4,10),cloth);upper.position.y=-.11;pivot.add(upper);
   const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.105,16,12),armor);shoulder.position.set(side*.015,-.015,0);shoulder.scale.set(1,.8,1);pivot.add(shoulder);
    const shoulderRim=new THREE.Mesh(new THREE.TorusGeometry(.083,.018,7,16),gold);shoulderRim.position.set(side*.015,-.015,.018);shoulderRim.scale.set(1,.88,1);pivot.add(shoulderRim);
-  const forearm=new THREE.Mesh(new THREE.CapsuleGeometry(.045,.15,4,8),armor);forearm.position.set(0,-.255,.015);pivot.add(forearm);
+  const forearm=new THREE.Mesh(new THREE.CapsuleGeometry(.052,.16,4,8),skin);forearm.position.set(0,-.255,.015);pivot.add(forearm);
+   const bracer=new THREE.Mesh(new THREE.CylinderGeometry(.073,.062,.13,10),leather);bracer.position.set(0,-.285,.025);pivot.add(bracer);
+   const bracerRim=new THREE.Mesh(new THREE.TorusGeometry(.067,.014,6,14),gold);bracerRim.position.set(0,-.22,.025);pivot.add(bracerRim);
   const hand=new THREE.Mesh(new THREE.SphereGeometry(.052,12,10),skin);hand.position.set(0,-.35,.025);pivot.add(hand);
   arms.push(pivot);
  }
@@ -240,7 +246,8 @@ function makeToken(color,index){
  const grip=new THREE.Mesh(new THREE.CylinderGeometry(.025,.03,.14,10),leather);grip.position.y=-.02;sword.add(grip);
  const pommel=new THREE.Mesh(new THREE.SphereGeometry(.035,12,10),gold);pommel.position.y=-.095;sword.add(pommel);
  const guard=new THREE.Mesh(new THREE.BoxGeometry(.2,.035,.055),gold);guard.position.y=.065;sword.add(guard);
- const blade=new THREE.Mesh(new THREE.ConeGeometry(.055,.48,4),armor);blade.position.y=.31;blade.castShadow=true;sword.add(blade);
+ const blade=new THREE.Mesh(new THREE.BoxGeometry(.105,.52,.035),armor);blade.position.y=.31;blade.rotation.z=.02;blade.castShadow=true;sword.add(blade);
+ const bladeTip=new THREE.Mesh(new THREE.ConeGeometry(.075,.16,4),armor);bladeTip.position.y=.64;bladeTip.rotation.z=Math.PI;sword.add(bladeTip);
  const fuller=new THREE.Mesh(new THREE.BoxGeometry(.018,.31,.012),gold);fuller.position.set(0,.29,.035);sword.add(fuller);
  g.scale.setScalar(.64);
  g.userData={color,tokenIndex:index,legs,arms,walking:false,walkPhase:0};
