@@ -1,0 +1,222 @@
+import "@babylonjs/loaders/glTF";
+import {
+  ArcRotateCamera, Color3, Color4, DirectionalLight, Engine, HemisphericLight,
+  MeshBuilder, PBRMaterial, Scene, ShadowGenerator, StandardMaterial, Vector3,
+  SceneLoader
+} from "@babylonjs/core";
+
+const canvas = document.querySelector("#renderCanvas");
+const status = document.querySelector("#status");
+const mobile = matchMedia("(pointer: coarse), (max-width: 800px)").matches;
+const engine = new Engine(canvas, !mobile, {
+  preserveDrawingBuffer: false,
+  stencil: true,
+  antialias: !mobile,
+  powerPreference: "high-performance"
+}, true);
+engine.setHardwareScalingLevel(mobile ? 1.25 : 1);
+
+const scene = new Scene(engine);
+scene.clearColor = new Color4(0.075, 0.13, 0.105, 1);
+scene.environmentIntensity = 0.75;
+scene.imageProcessingConfiguration.toneMappingEnabled = true;
+scene.imageProcessingConfiguration.exposure = 1.15;
+scene.imageProcessingConfiguration.contrast = 1.12;
+
+const camera = new ArcRotateCamera("kingdom-camera", -Math.PI / 4, 1.02, 25, new Vector3(0, 0, 0), scene);
+camera.lowerRadiusLimit = 14;
+camera.upperRadiusLimit = 43;
+camera.wheelPrecision = 45;
+camera.pinchPrecision = 85;
+camera.panningSensibility = 75;
+camera.attachControl(canvas, true);
+camera.inertia = 0.82;
+camera.angularSensibilityX = 850;
+camera.angularSensibilityY = 850;
+
+const hemi = new HemisphericLight("sky-fill", new Vector3(0, 1, 0), scene);
+hemi.intensity = 0.82;
+hemi.groundColor = new Color3(0.23, 0.29, 0.2);
+const sun = new DirectionalLight("warm-sun", new Vector3(-0.55, -1, 0.65), scene);
+sun.position = new Vector3(-12, 22, -10);
+sun.intensity = 2.0;
+const shadows = new ShadowGenerator(mobile ? 1024 : 2048, sun);
+shadows.useBlurExponentialShadowMap = true;
+shadows.blurKernel = mobile ? 12 : 24;
+shadows.bias = 0.0005;
+shadows.normalBias = 0.025;
+
+function material(name, hex, roughness = 0.82, metallic = 0) {
+  const m = new PBRMaterial(name, scene);
+  m.albedoColor = Color3.FromHexString(hex);
+  m.roughness = roughness;
+  m.metallic = metallic;
+  return m;
+}
+const mats = {
+  earth: material("deep-earth", "#493d30"),
+  rim: material("sandstone-rim", "#92784f", 0.72),
+  grass: material("rich-grass", "#57934a"),
+  grassLight: material("sunlit-grass", "#82b85b"),
+  tile: material("ivory-path-stone", "#eee7d4", 0.65),
+  stone: material("border-stone", "#77796c"),
+  gold: material("royal-gold", "#e8bd64", 0.32, 0.45),
+  white: material("warm-white", "#fff3d8", 0.42),
+  red: material("red-kingdom", "#d94b50", 0.48, 0.08),
+  green: material("green-kingdom", "#31a963", 0.48, 0.08),
+  yellow: material("yellow-kingdom", "#e8bb3d", 0.48, 0.08),
+  blue: material("blue-kingdom", "#4388d1", 0.48, 0.08)
+};
+const playerMats = [mats.red, mats.green, mats.yellow, mats.blue];
+const colors = ["#d94b50", "#31a963", "#e8bb3d", "#4388d1"];
+
+function box(name, w, h, d, x, y, z, mat, parent = scene) {
+  const mesh = MeshBuilder.CreateBox(name, { width: w, height: h, depth: d }, scene);
+  mesh.position.set(x, y, z);
+  mesh.material = mat;
+  mesh.receiveShadows = true;
+  if (parent !== scene) mesh.parent = parent;
+  return mesh;
+}
+function sphere(name, diameter, x, y, z, mat, parent = scene) {
+  const mesh = MeshBuilder.CreateSphere(name, { diameter, segments: mobile ? 12 : 20 }, scene);
+  mesh.position.set(x, y, z);
+  mesh.material = mat;
+  if (parent !== scene) mesh.parent = parent;
+  return mesh;
+}
+function cell(x, z) { return new Vector3(x - 7, 0, z - 7); }
+
+// Floating island: stacked earth, sandstone and grass layers.
+const earth = box("island-earth", 18.2, 0.9, 18.2, 0, -0.58, 0, mats.earth);
+const rim = box("island-sandstone", 18.05, 0.22, 18.05, 0, -0.08, 0, mats.rim);
+const lawn = box("island-grass", 17.9, 0.16, 17.9, 0, 0.08, 0, mats.grass);
+[earth, rim, lawn].forEach(m => shadows.addShadowCaster(m));
+for (let i = -8; i <= 8; i++) {
+  box("outer-stone-n", 0.94, 0.24, 0.35, i, 0.18, -8.45, mats.stone);
+  box("outer-stone-s", 0.94, 0.24, 0.35, i, 0.18, 8.45, mats.stone);
+  box("outer-stone-w", 0.35, 0.24, 0.94, -8.45, 0.18, i, mats.stone);
+  box("outer-stone-e", 0.35, 0.24, 0.94, 8.45, 0.18, i, mats.stone);
+}
+
+// Ludo's 52-square outer route, aligned to the four home lanes.
+const TRACK = [[6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],[1,8],[2,8],[3,8],[4,8],[5,8],[6,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],[8,14],[8,13],[8,12],[8,11],[8,10],[8,9],[9,8],[10,8],[11,8],[12,8],[13,8],[14,8],[14,7],[14,6],[13,6],[12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0],[7,0],[6,0]];
+const starts = [9, 48, 35, 22];
+const safe = new Set([1,9,14,22,27,35,40,48]);
+TRACK.forEach(([gx, gz], i) => {
+  const p = cell(gx, gz);
+  box("track-shadow", 0.99, 0.16, 0.99, p.x, 0.28, p.z, mats.stone);
+  box("track-tile", 0.88, 0.16, 0.88, p.x, 0.39, p.z, mats.tile);
+  if (starts.includes(i)) {
+    const startMat = playerMats[starts.indexOf(i)];
+    box("colored-start", 0.68, 0.045, 0.68, p.x, 0.49, p.z, startMat);
+  } else if (safe.has(i)) {
+    const marker = sphere("safe-marker", 0.19, p.x, 0.5, p.z, mats.gold);
+    marker.scaling.y = 0.18;
+  }
+});
+
+// Four home compounds, pads, and colored finishing lanes.
+const bases = [
+  { cx: -4.5, cz: -4.5, color: 0 },
+  { cx: 4.5, cz: -4.5, color: 1 },
+  { cx: 4.5, cz: 4.5, color: 2 },
+  { cx: -4.5, cz: 4.5, color: 3 }
+];
+const pads = [[-1,-1],[1,-1],[-1,1],[1,1]];
+bases.forEach(({ cx, cz, color }) => {
+  box("home-platform", 5.6, 0.28, 5.6, cx, 0.22, cz, playerMats[color]);
+  box("home-floor", 4.9, 0.12, 4.9, cx, 0.42, cz, mats.white);
+  pads.forEach(([dx, dz]) => {
+    const pad = MeshBuilder.CreateCylinder("token-pad", { diameter: 0.95, height: 0.1, tessellation: 32 }, scene);
+    pad.position.set(cx + dx * 1.05, 0.55, cz + dz * 1.05);
+    pad.material = playerMats[color];
+    shadows.addShadowCaster(pad);
+  });
+});
+const lanes = [
+  [[1,7],[2,7],[3,7],[4,7],[5,7],[6,7]],
+  [[7,1],[7,2],[7,3],[7,4],[7,5],[7,6]],
+  [[13,7],[12,7],[11,7],[10,7],[9,7],[8,7]],
+  [[7,13],[7,12],[7,11],[7,10],[7,9],[7,8]]
+];
+lanes.forEach((lane, p) => lane.forEach(([x, z], i) => {
+  const at = cell(x, z);
+  box("home-lane-base", 0.98, 0.15, 0.98, at.x, 0.3, at.z, mats.stone);
+  box("home-lane-color", 0.86, 0.19, 0.86, at.x, 0.43, at.z, playerMats[p]);
+  if (i === 5) box("finish-glow", 0.58, 0.035, 0.58, at.x, 0.55, at.z, mats.gold);
+}));
+
+// Center finish platform with four colored quarters.
+box("finish-foundation", 2.9, 0.3, 2.9, 0, 0.28, 0, mats.stone);
+box("finish-gold-ring", 2.65, 0.1, 2.65, 0, 0.48, 0, mats.gold);
+const centerOffsets = [[-0.65,-0.65],[0.65,-0.65],[0.65,0.65],[-0.65,0.65]];
+centerOffsets.forEach(([x,z], i) => box("finish-quadrant", 1.25, 0.1, 1.25, x, 0.58, z, playerMats[i]));
+
+// A first-pass 3D token rig placeholder. The GLB loader below replaces this when an asset is supplied.
+const tokenRoots = [];
+function makePlaceholderWarrior(player, index, x, z) {
+  const root = new (scene.getEngine().constructor === Engine ? (awaitNotUsed => class {}) : (awaitNotUsed => class {}))();
+  return root;
+}
+function createToken(player, index, x, z) {
+  const root = new (globalThis.BABYLON?.TransformNode || class {})();
+  return root;
+}
+
+// Create simple lightweight token groups using mesh parenting.
+function createTokenGroup(player, index, x, z) {
+  const root = MeshBuilder.CreateBox("warrior-root", { width: 0.001, height: 0.001, depth: 0.001 }, scene);
+  root.isVisible = false;
+  root.position.set(x, 0.62, z);
+  const body = MeshBuilder.CreateCapsule("warrior-body", { height: 1.05, radius: 0.29, tessellation: 16 }, scene);
+  body.position.y = 0.68;
+  body.material = material("warrior-skin-" + player, ["#d49a6b","#bd895e","#d8a06c","#c68c60"][player], 0.86);
+  body.parent = root;
+  const head = sphere("warrior-head", 0.48, 0, 1.42, 0, body.material, root);
+  const hairMat = material("warrior-hair-" + player, "#513323", 0.94);
+  const hair = sphere("warrior-hair", 0.5, 0, 1.57, -0.035, hairMat, root);
+  hair.scaling.y = 0.52;
+  const belt = MeshBuilder.CreateTorus("warrior-belt", { diameter: 0.53, thickness: 0.065, tessellation: 16 }, scene);
+  belt.position.y = 0.43;
+  belt.material = mats.gold;
+  belt.parent = root;
+  const sword = MeshBuilder.CreateBox("warrior-sword", { width: 0.09, height: 0.82, depth: 0.045 }, scene);
+  sword.position.set(0.43, 0.78, 0.05);
+  sword.rotation.z = -0.22;
+  sword.material = mats.white;
+  sword.parent = root;
+  const guard = MeshBuilder.CreateBox("sword-guard", { width: 0.34, height: 0.08, depth: 0.1 }, scene);
+  guard.position.set(0.43, 0.44, 0.05);
+  guard.material = mats.gold;
+  guard.parent = root;
+  root.metadata = { player, index, body, sword, placeholder: true };
+  [body, head, hair, belt, sword, guard].forEach(mesh => shadows.addShadowCaster(mesh));
+  tokenRoots.push(root);
+  return root;
+}
+bases.forEach(({cx,cz,color}) => pads.forEach(([dx,dz], i) => {
+  createTokenGroup(color, i, cx + dx * 1.05, cz + dz * 1.05);
+}));
+
+// Import a production character asset without making the game depend on its presence yet.
+// Put a licensed, rigged warrior at public/assets/warrior.glb to activate this path.
+async function loadWarriorAsset() {
+  try {
+    const result = await SceneLoader.ImportMeshAsync("", "/assets/", "warrior.glb", scene);
+    result.meshes.forEach(mesh => {
+      mesh.isVisible = true;
+      if (mesh.getTotalVertices() > 0) shadows.addShadowCaster(mesh);
+    });
+    result.animationGroups.forEach(group => group.start(true));
+    status.textContent = "Babylon.js ready · GLB warrior asset loaded · " + (mobile ? "mobile profile" : "high quality profile");
+  } catch {
+    status.textContent = "Babylon.js scene ready · GLB warrior slot prepared · placeholder warriors active";
+  }
+}
+loadWarriorAsset();
+
+engine.runRenderLoop(() => scene.render());
+window.addEventListener("resize", () => engine.resize());
+scene.onDisposeObservable.add(() => engine.stopRenderLoop());
+status.textContent = "Babylon.js scene ready · touch camera enabled";
