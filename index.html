@@ -214,24 +214,28 @@ function makeToken(color,index){
  // Original barbarian look: swept golden-brown hair, cloth headband and a thick sculpted beard.
  const hair=new THREE.Mesh(new THREE.SphereGeometry(.158,18,14),new THREE.MeshStandardMaterial({color:0xc58a35,roughness:.9}));hair.position.set(0,1.045,-.018);hair.scale.set(1.08,.82,1);g.add(hair);
  const hairLockMat=new THREE.MeshStandardMaterial({color:0xe0a84c,roughness:.88});for(let k=-1;k<=1;k++){const lock=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),hairLockMat);lock.position.set(k*.095,1.11,.015);lock.scale.set(.8,1.2,.72);g.add(lock);}
+  const hairSideMat=new THREE.MeshStandardMaterial({color:0x9c6328,roughness:.94});for(const side of [-1,1]){const sideLock=new THREE.Mesh(new THREE.CapsuleGeometry(.047,.12,4,9),hairSideMat);sideLock.position.set(side*.132,.99,.035);sideLock.rotation.z=side*-.18;g.add(sideLock);const swept=new THREE.Mesh(new THREE.ConeGeometry(.065,.2,7),hairLockMat);swept.position.set(side*.09,1.16,-.005);swept.rotation.z=side*-.42;swept.rotation.x=-.25;g.add(swept);}
  const headband=new THREE.Mesh(new THREE.TorusGeometry(.151,.025,8,24),cloth);headband.position.set(0,1.015,0);headband.rotation.x=.08;g.add(headband);
  const beardMat=new THREE.MeshStandardMaterial({color:0x9a5728,roughness:1});const beard=new THREE.Mesh(new THREE.SphereGeometry(.112,16,12),beardMat);beard.position.set(0,.865,.115);beard.scale.set(1.08,1.22,.72);g.add(beard);
  const beardTip=new THREE.Mesh(new THREE.ConeGeometry(.075,.18,7),beardMat);beardTip.position.set(0,.77,.12);beardTip.rotation.x=-.12;g.add(beardTip);
  for(const side of [-1,1]){const moustache=new THREE.Mesh(new THREE.SphereGeometry(.065,12,10),beardMat);moustache.position.set(side*.052,.905,.17);moustache.scale.set(1,.52,.55);moustache.rotation.z=side*-.18;g.add(moustache);}
+  for(let row=0;row<2;row++)for(let side=-1;side<=1;side++){const braidlet=new THREE.Mesh(new THREE.SphereGeometry(.042,10,8),beardMat);braidlet.position.set(side*.067,.835-row*.065,.177-row*.006);braidlet.scale.set(.82,1.15,.72);g.add(braidlet);}
  const legs=[];
  for(const side of [-1,1]){
   const pivot=new THREE.Group();pivot.position.set(side*.09,.34,0);g.add(pivot);
   const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.055,.19,4,10),leather);leg.position.y=-.105;leg.castShadow=true;pivot.add(leg);
   const boot=new THREE.Mesh(new THREE.BoxGeometry(.12,.075,.2),darkArmor);boot.position.set(0,-.22,.045);boot.castShadow=true;pivot.add(boot);
+   const bootToe=new THREE.Mesh(new THREE.SphereGeometry(.066,12,10),armor);bootToe.position.set(0,-.22,.12);bootToe.scale.set(1,.55,1);pivot.add(bootToe);const bootStrap=new THREE.Mesh(new THREE.BoxGeometry(.13,.027,.025),gold);bootStrap.position.set(0,-.19,.13);pivot.add(bootStrap);
    const knee=new THREE.Mesh(new THREE.SphereGeometry(.071,12,10),armor);knee.position.set(0,-.12,.055);knee.scale.set(.9,.75,.42);pivot.add(knee);
   legs.push(pivot);
  }
  const arms=[];
  for(const side of [-1,1]){
   const pivot=new THREE.Group();pivot.position.set(side*.205,.72,0);g.add(pivot);
-  const upper=new THREE.Mesh(new THREE.CapsuleGeometry(.052,.19,4,10),cloth);upper.position.y=-.11;pivot.add(upper);
+  const upper=new THREE.Mesh(new THREE.CapsuleGeometry(.058,.19,6,12),skin);upper.position.y=-.11;pivot.add(upper);const bicep=new THREE.Mesh(new THREE.SphereGeometry(.073,14,12),skin);bicep.position.set(0,-.12,.012);bicep.scale.set(1,.92,.9);pivot.add(bicep);
   const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.105,16,12),armor);shoulder.position.set(side*.015,-.015,0);shoulder.scale.set(1,.8,1);pivot.add(shoulder);
    const shoulderRim=new THREE.Mesh(new THREE.TorusGeometry(.083,.018,7,16),gold);shoulderRim.position.set(side*.015,-.015,.018);shoulderRim.scale.set(1,.88,1);pivot.add(shoulderRim);
+   const pauldronMark=new THREE.Mesh(new THREE.SphereGeometry(.034,10,8),gold);pauldronMark.position.set(side*.015,-.015,.087);pivot.add(pauldronMark);
   const forearm=new THREE.Mesh(new THREE.CapsuleGeometry(.052,.16,4,8),skin);forearm.position.set(0,-.255,.015);pivot.add(forearm);
    const bracer=new THREE.Mesh(new THREE.CylinderGeometry(.073,.062,.13,10),leather);bracer.position.set(0,-.285,.025);pivot.add(bracer);
    const bracerRim=new THREE.Mesh(new THREE.TorusGeometry(.067,.014,6,14),gold);bracerRim.position.set(0,-.22,.025);pivot.add(bracerRim);
