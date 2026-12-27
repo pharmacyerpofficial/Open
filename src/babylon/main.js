@@ -2,7 +2,7 @@ import "@babylonjs/loaders/glTF";
 import {
   ArcRotateCamera, Color3, Color4, DirectionalLight, Engine, HemisphericLight,
   MeshBuilder, PBRMaterial, Scene, ShadowGenerator, StandardMaterial, Vector3,
-  SceneLoader, TransformNode
+  SceneLoader, TransformNode, Quaternion, ActionManager, ExecuteCodeAction
 } from "@babylonjs/core";
 
 const canvas = document.querySelector("#renderCanvas");
@@ -212,6 +212,91 @@ async function loadWarriorAsset() {
   }
 }
 loadWarriorAsset();
+
+
+/* Interactive Babylon dice: free 3D tumble, physical settling and measured top face. */
+const diceRoot = new TransformNode("dice-root", scene);
+const diceBody = MeshBuilder.CreateBox("game-die", { size: 1.05, bevel: true, bevelSegments: 3, bevelSize: 0.075 }, scene);
+diceBody.parent = diceRoot;
+const diceMat = new PBRMaterial("ivory-dice", scene);
+diceMat.albedoColor = new Color3(0.96, 0.93, 0.84);
+diceMat.roughness = 0.28;
+diceMat.metallic = 0.04;
+diceBody.material = diceMat;
+const pipMat = new StandardMaterial("dice-ink", scene);
+pipMat.diffuseColor = new Color3(0.12, 0.16, 0.14);
+pipMat.emissiveColor = new Color3(0.025, 0.03, 0.025);
+const faceDefs = [
+  {n:1, normal:new Vector3(0,1,0), axis:"y", sign:1},
+  {n:6, normal:new Vector3(0,-1,0), axis:"y", sign:-1},
+  {n:2, normal:new Vector3(1,0,0), axis:"x", sign:1},
+  {n:5, normal:new Vector3(-1,0,0), axis:"x", sign:-1},
+  {n:3, normal:new Vector3(0,0,1), axis:"z", sign:1},
+  {n:4, normal:new Vector3(0,0,-1), axis:"z", sign:-1}
+];
+const pipLayouts = {
+  1:[[0,0]], 2:[[-.22,-.22],[.22,.22]],
+  3:[[-.22,-.22],[0,0],[.22,.22]],
+  4:[[-.22,-.22],[.22,-.22],[-.22,.22],[.22,.22]],
+  5:[[-.22,-.22],[.22,-.22],[0,0],[-.22,.22],[.22,.22]],
+  6:[[-.22,-.25],[.22,-.25],[-.22,0],[.22,0],[-.22,.25],[.22,.25]]
+};
+faceDefs.forEach(f=>{
+  const normal=f.normal;
+  const face=MeshBuilder.CreatePlane("die-face-"+f.n,{size:.78},scene);
+  face.parent=diceRoot;
+  face.position.copy(normal.scale(.531));
+  if(f.axis==="x") face.rotation.y=f.sign*Math.PI/2;
+  if(f.axis==="z" && f.sign===-1) face.rotation.y=Math.PI;
+  if(f.axis==="y" && f.sign===-1) face.rotation.x=Math.PI;
+  pipLayouts[f.n].forEach(([x,y])=>{
+    const pip=MeshBuilder.CreateSphere("die-pip",{diameter:.115,segments:12},scene);
+    pip.parent=face; pip.position.set(x,y,-.008); pip.material=pipMat;
+  });
+});
+diceRoot.position.set(0,1.25,0);
+diceRoot.scaling.setAll(1.02);
+let diceBusy=false, diceValue=null, diceVelocity=new Vector3(), diceSpin=new Vector3();
+function measuredTopFace(){
+  let best=faceDefs[0], score=-Infinity;
+  faceDefs.forEach(f=>{const d=Vector3.Dot(Vector3.TransformNormal(f.normal, diceRoot.getWorldMatrix()).normalize(),Vector3.Up());if(d>score){score=d;best=f;}});
+  return best.n;
+}
+function rollBabylonDie(){
+  if(diceBusy)return;
+  diceBusy=true; diceValue=null;
+  status.textContent="Dice rolling · tap the die again after it settles";
+  diceRoot.position.set((Math.random()-.5)*2.2,2.6,(Math.random()-.5)*2.2);
+  diceRoot.rotationQuaternion = null;
+  diceRoot.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6);
+  diceVelocity.set((Math.random()-.5)*3.0,2.8+Math.random()*1.5,(Math.random()-.5)*3.0);
+  diceSpin.set((Math.random()-.5)*18,(Math.random()-.5)*20,(Math.random()-.5)*18);
+  let last=performance.now(), elapsed=0, settle=0;
+  const step=()=>{
+    const now=performance.now(), dt=Math.min((now-last)/1000,.032); last=now; elapsed+=dt;
+    diceVelocity.y-=9.8*dt;
+    diceRoot.position.addInPlace(diceVelocity.scale(dt));
+    const speed=diceSpin.length();
+    if(speed>.001){const q=Quaternion.RotationAxis(diceSpin.scale(1/speed),speed*dt);diceRoot.rotationQuaternion= diceRoot.rotationQuaternion ? q.multiply(diceRoot.rotationQuaternion) : Quaternion.FromEulerAngles(diceRoot.rotation.x,diceRoot.rotation.y,diceRoot.rotation.z);diceRoot.rotation.setAll(0);}
+    const floor=.78;
+    if(diceRoot.position.y<floor){diceRoot.position.y=floor;if(diceVelocity.y<0){diceVelocity.y=-diceVelocity.y*.27;diceVelocity.x*=.76;diceVelocity.z*=.76;diceSpin.scaleInPlace(.72);}}
+    diceVelocity.x*=Math.exp(-1.3*dt);diceVelocity.z*=Math.exp(-1.3*dt);diceSpin.scaleInPlace(Math.exp(-1.55*dt));
+    const still=diceVelocity.length()<.12&&diceSpin.length()<.42&&diceRoot.position.y<=floor+.015;
+    settle=still?settle+dt:0;
+    if((settle>.28&&elapsed>.7)||elapsed>7){
+      const top=faceDefs.reduce((a,b)=>Vector3.Dot(Vector3.TransformNormal(b.normal,diceRoot.computeWorldMatrix(true)).normalize(),Vector3.Up())>Vector3.Dot(Vector3.TransformNormal(a.normal,diceRoot.getWorldMatrix()).normalize(),Vector3.Up())?b:a,faceDefs[0]);
+      diceValue=top.n; diceBusy=false;
+      status.textContent="Dice result: "+diceValue+" · result measured from the upper face";
+      return;
+    }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+diceBody.actionManager = new ActionManager(scene);
+diceBody.actionManager.registerAction(new ExecuteCodeAction(
+  ActionManager.OnPickTrigger, rollBabylonDie
+));
 
 engine.runRenderLoop(() => scene.render());
 window.addEventListener("resize", () => engine.resize());
