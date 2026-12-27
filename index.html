@@ -43,6 +43,10 @@
 <section class="setup" id="setup"><h1>Enter the Ludo Kingdom</h1><p>Choose the number of local players.</p><div class="choices"><button data-count="2">2 Players</button><button data-count="3">3 Players</button><button data-count="4" class="active">4 Players</button></div><button class="btn" id="start">START GAME</button><p class="small">3D terrain and pieces powered by Three.js.</p></section>
 <script type="module">
 import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 const COLORS=[0xe34a55,0x31b56b,0xf1c844,0x3987d7],NAMES=['Red','Green','Yellow','Blue'];
 const TRACK=[[6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],[1,8],[2,8],[3,8],[4,8],[5,8],[6,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],[8,14],[8,13],[8,12],[8,11],[8,10],[8,9],[9,8],[10,8],[11,8],[12,8],[13,8],[14,8],[14,7],[14,6],[13,6],[12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0],[7,0],[6,0]];
 // Each start tile sits immediately outside its matching home-lane entrance.
@@ -56,6 +60,7 @@ const world=document.querySelector('#world');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x263b39);scene.fog=new THREE.Fog(0x263b39,34,76);
 const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.1,100);camera.position.set(17,20,21);camera.lookAt(0,0,0);
 const IS_MOBILE=matchMedia('(max-width: 900px), (pointer: coarse)').matches;const renderer=new THREE.WebGLRenderer({antialias:!IS_MOBILE,powerPreference:'high-performance',stencil:false,depth:true});renderer.setPixelRatio(Math.min(devicePixelRatio,IS_MOBILE?1.15:1.75));renderer.shadowMap.enabled=!IS_MOBILE;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;renderer.info.autoReset=true;world.appendChild(renderer.domElement);
+const composer=new EffectComposer(renderer);composer.setPixelRatio(IS_MOBILE?.62:1);composer.addPass(new RenderPass(scene,camera));const ssaoPass=new SSAOPass(scene,camera,Math.max(1,Math.floor(innerWidth*(IS_MOBILE?.62:1))),Math.max(1,Math.floor(innerHeight*(IS_MOBILE?.62:1))));ssaoPass.kernelRadius=IS_MOBILE?10:16;ssaoPass.minDistance=.002;ssaoPass.maxDistance=IS_MOBILE?.16:.22;composer.addPass(ssaoPass);composer.addPass(new OutputPass());
 scene.add(new THREE.HemisphereLight(0xdff4ff,0x52633b,2.0));
 scene.add(new THREE.AmbientLight(0xffffff,.28));
 const fill=new THREE.DirectionalLight(0xd9e8ff,1.25);fill.position.set(12,10,-10);scene.add(fill);
@@ -825,7 +830,7 @@ function rollDice(){
  };
  requestAnimationFrame(tick);
 }
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();const v=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));const dist=Math.max(9/v,9/(v*camera.aspect))*1.02;const dir=new THREE.Vector3(17,20,21).normalize();camera.position.copy(dir.multiplyScalar(dist));camera.lookAt(0,0,0);}addEventListener('resize',resize);resize();
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);composer.setSize(w,h);ssaoPass.setSize(Math.max(1,Math.floor(w*(IS_MOBILE?.62:1))),Math.max(1,Math.floor(h*(IS_MOBILE?.62:1))));camera.aspect=w/h;camera.updateProjectionMatrix();const v=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));const dist=Math.max(9/v,9/(v*camera.aspect))*1.02;const dir=new THREE.Vector3(17,20,21).normalize();camera.position.copy(dir.multiplyScalar(dist));camera.lookAt(0,0,0);}addEventListener('resize',resize);resize();
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),tokenPickables=[];
 function setPointerRay(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-(e.clientY-r.top)/r.height*2+1;raycaster.setFromCamera(pointer,camera);}
 renderer.domElement.addEventListener('pointerdown',e=>{
@@ -906,7 +911,7 @@ renderer.domElement.addEventListener('pointermove',e=>{if(!dieDragging||e.pointe
  const owner=players.findIndex(pl=>pl.color===g.userData.color);if(owner>=0){const facing=tokenFacingAngle(owner,g.userData.tokenIndex);g.rotation.y=THREE.MathUtils.damp(g.rotation.y,facing,walking?15:8,delta);}else g.rotation.y=THREE.MathUtils.damp(g.rotation.y,0,7,delta);
  const pulse=g.userData.legal?1+.06*Math.sin(time*7):1;
  g.scale.set(.9*pulse,.76*pulse,.9*pulse);
-});renderer.render(scene,camera)}document.querySelectorAll('[data-count]').forEach(b=>b.onclick=()=>{count=+b.dataset.count;document.querySelectorAll('[data-count]').forEach(x=>x.classList.toggle('active',x===b))});
+});composer.render()}document.querySelectorAll('[data-count]').forEach(b=>b.onclick=()=>{count=+b.dataset.count;document.querySelectorAll('[data-count]').forEach(x=>x.classList.toggle('active',x===b))});
 document.querySelector('#start').onclick=()=>{makePlayers();document.querySelector('#setup').classList.add('hidden');document.querySelector('#roll').disabled=false;document.querySelector('#message').textContent='A six gets a token out of its base.';markLegal()};
 document.querySelector('#roll').onclick=rollDice;
 document.querySelector('#new').onclick=()=>{document.querySelector('#setup').classList.remove('hidden');document.querySelector('#roll').disabled=true};
