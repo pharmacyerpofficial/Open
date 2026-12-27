@@ -249,47 +249,39 @@ function rollDice(){
  if(dice!==null||rolling||gameOver||dieThrowing)return;
  rolling=true;dieThrowing=true;renderHud();
  const floorAt=(x,z)=>{const ax=Math.abs(x),az=Math.abs(z);if(ax<1.5&&az<1.5)return .52;if(ax>2.1&&ax<6.9&&az>2.1&&az<6.9)return .34;if(ax<7.1&&az<7.1)return .25;if(ax<8.85&&az<8.85)return -.01;return -.14;};
- const half=.355*dieGroup.scale.x,mass=1,inertia=(mass/6)*Math.pow(half*2,2);
- // A gentle tap gives a calm toss; a deliberate swipe adds only proportional travel.
- const swipeSpeed=Math.min(dieDragVelocity.length(),2.6);
- const velocity=new THREE.Vector3(dieDragVelocity.x*.58,1.65+swipeSpeed*.18,dieDragVelocity.z*.58);
- if(velocity.length()>3.25)velocity.setLength(3.25);
- const spinPower=.72+swipeSpeed*.72;
- const spin=new THREE.Vector3((Math.random()-.5)*spinPower,0,(Math.random()-.5)*spinPower);
- const up=new THREE.Vector3(0,1,0),localUp=new THREE.Vector3(),axis=new THREE.Vector3(),r=new THREE.Vector3(),gravity=new THREE.Vector3(0,-18,0);
- let previous=performance.now(),elapsed=0,quietTime=0,contactTime=0;
+ const half=.355*dieGroup.scale.x,up=new THREE.Vector3(0,1,0),localUp=new THREE.Vector3(),axis=new THREE.Vector3();
+ const swipeSpeed=Math.min(dieDragVelocity.length(),2.4);
+ const velocity=new THREE.Vector3(dieDragVelocity.x*.42,1.8+swipeSpeed*.16,dieDragVelocity.z*.42);
+ if(velocity.length()>3)velocity.setLength(3);
+ const spin=new THREE.Vector3((Math.random()-.5)*(.9+swipeSpeed*.8),(.5-Math.random())*.45,(Math.random()-.5)*(.9+swipeSpeed*.8));
+ let previous=performance.now(),accumulator=0,elapsed=0,quietTime=0,contactTime=0;
  function supportRadius(){localUp.copy(up).applyQuaternion(dieGroup.quaternion.clone().invert());return half*(Math.abs(localUp.x)+Math.abs(localUp.y)+Math.abs(localUp.z));}
- dieGroup.position.y=Math.max(dieGroup.position.y,floorAt(dieGroup.position.x,dieGroup.position.z)+supportRadius()+.025);
+ dieGroup.position.y=Math.max(dieGroup.position.y,floorAt(dieGroup.position.x,dieGroup.position.z)+supportRadius()+.02);
+ const fixed=1/120;
  const tick=()=>{
-  const now=performance.now(),dt=Math.min((now-previous)/1000,.025);previous=now;elapsed+=dt;
-  velocity.addScaledVector(gravity,dt);dieGroup.position.addScaledVector(velocity,dt);
-  const speed=spin.length();if(speed>.0001){axis.copy(spin).multiplyScalar(1/speed);dieGroup.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(axis,speed*dt)).normalize();}
-  for(const k of ["x","z"]){const limit=8.2;if(dieGroup.position[k]>limit){dieGroup.position[k]=limit;velocity[k]*=-.42;spin.multiplyScalar(.82);}else if(dieGroup.position[k]<-limit){dieGroup.position[k]=-limit;velocity[k]*=-.42;spin.multiplyScalar(.82);}}
-  const ground=floorAt(dieGroup.position.x,dieGroup.position.z),support=supportRadius(),bottom=dieGroup.position.y-support;
-  if(bottom<=ground){
-   dieGroup.position.y=ground+support;localUp.copy(up).applyQuaternion(dieGroup.quaternion.clone().invert());
-   r.set(-Math.sign(localUp.x)*half,-Math.sign(localUp.y)*half,-Math.sign(localUp.z)*half).applyQuaternion(dieGroup.quaternion);
-   const contactVelocity=velocity.clone().add(new THREE.Vector3().crossVectors(spin,r)),vn=contactVelocity.y;
-   if(vn<0){
-    const rn=new THREE.Vector3().crossVectors(r,up),denom=1+rn.lengthSq()/inertia,jn=-(1+.12)*vn/denom;
-    velocity.y+=jn;spin.addScaledVector(rn,-jn/inertia);
-    const tangent=new THREE.Vector3(contactVelocity.x,0,contactVelocity.z),tl=tangent.length();
-    if(tl>.0001){tangent.multiplyScalar(1/tl);const rt=new THREE.Vector3().crossVectors(r,tangent),jt=Math.min(tl/(1+rt.lengthSq()/inertia),.62*jn);velocity.addScaledVector(tangent,-jt);spin.addScaledVector(rt,-jt/inertia);}
-   }
-   if(Math.abs(velocity.y)<.22){const torque=new THREE.Vector3().crossVectors(r,gravity);spin.addScaledVector(torque,dt/inertia*.10);}
-   contactTime+=dt;
-  }else contactTime=0;
-  const air=Math.exp(-.65*dt);velocity.x*=air;velocity.z*=air;spin.multiplyScalar(Math.exp(-.9*dt));
-  if(contactTime>.045){const surface=Math.exp(-4.2*dt);velocity.x*=surface;velocity.z*=surface;spin.multiplyScalar(Math.exp(-2.35*dt));}
-  const slow=contactTime>.16&&Math.abs(velocity.x)+Math.abs(velocity.z)<.09&&Math.abs(velocity.y)<.13&&spin.length()<.32;
-  quietTime=slow?quietTime+dt:0;
-  if((quietTime>.28&&elapsed>.7)||elapsed>5){
-   let result=1,best=-Infinity;for(const [value,n] of Object.entries(dieFaceNormals)){const d=n.clone().applyQuaternion(dieGroup.quaternion).normalize().dot(up);if(d>best){best=d;result=Number(value);}}
-   dieGroup.position.y=floorAt(dieGroup.position.x,dieGroup.position.z)+supportRadius();dice=result;lastRoll=result;setDieFace(result);
-   document.querySelector('#dice').textContent=['','⚀','⚁','⚂','⚃','⚄','⚅'][result];
-   rolling=false;dieThrowing=false;dieDragVelocity.set(0,0,0);renderHud();markLegal();
-   if(!legalMoves().length){document.querySelector('#message').textContent=result===6?'No legal move for this six. Roll again.':'No legal move for '+result+'. Turn passes.';setTimeout(()=>finishTurn(result===6),1100);}
-   else document.querySelector('#message').textContent='Select a glowing token to move.';
+  const now=performance.now(),frame=Math.min((now-previous)/1000,.05);previous=now;accumulator+=frame;elapsed+=frame;
+  while(accumulator>=fixed){
+   velocity.y-=18*fixed;dieGroup.position.addScaledVector(velocity,fixed);
+   const spinSpeed=spin.length();
+   if(spinSpeed>.0001){axis.copy(spin).multiplyScalar(1/spinSpeed);dieGroup.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis,spinSpeed*fixed)).normalize();}
+   for(const k of ["x","z"]){const limit=8.15;if(dieGroup.position[k]>limit){dieGroup.position[k]=limit;velocity[k]=-Math.abs(velocity[k])*.22;spin.multiplyScalar(.78);}else if(dieGroup.position[k]<-limit){dieGroup.position[k]=-limit;velocity[k]=Math.abs(velocity[k])*.22;spin.multiplyScalar(.78);}}
+   const ground=floorAt(dieGroup.position.x,dieGroup.position.z),support=supportRadius();
+   if(dieGroup.position.y-support<=ground){
+    dieGroup.position.y=ground+support;if(velocity.y<0)velocity.y=-velocity.y*.16;if(Math.abs(velocity.y)<.24)velocity.y=0;
+    contactTime+=fixed;const friction=Math.exp(-5.2*fixed);velocity.x*=friction;velocity.z*=friction;spin.multiplyScalar(Math.exp(-3.6*fixed));
+   }else{contactTime=0;velocity.x*=Math.exp(-.28*fixed);velocity.z*=Math.exp(-.28*fixed);spin.multiplyScalar(Math.exp(-.22*fixed));}
+   accumulator-=fixed;
+  }
+  const slow=contactTime>.18&&Math.abs(velocity.x)+Math.abs(velocity.z)<.10&&Math.abs(velocity.y)<.12&&spin.length()<.24;
+  quietTime=slow?quietTime+frame:0;
+  if((quietTime>.22&&elapsed>.65)||elapsed>5.5){
+   settleDieOnNearestFace(260).then(result=>{
+    dieGroup.position.y=floorAt(dieGroup.position.x,dieGroup.position.z)+supportRadius();
+    dice=result;lastRoll=result;setDieFace(result);document.querySelector('#dice').textContent=['','⚀','⚁','⚂','⚃','⚄','⚅'][result];
+    rolling=false;dieThrowing=false;dieDragVelocity.set(0,0,0);renderHud();markLegal();
+    if(!legalMoves().length){document.querySelector('#message').textContent=result===6?'No legal move for this six. Roll again.':'No legal move for '+result+'. Turn passes.';setTimeout(()=>finishTurn(result===6),1100);}
+    else document.querySelector('#message').textContent='Select a glowing token to move.';
+   });
    return;
   }
   requestAnimationFrame(tick);
