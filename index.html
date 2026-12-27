@@ -252,6 +252,15 @@ function makeToken(color,index){
  }
  const swept=mesh(new THREE.ConeGeometry(.09,.28,12),hairLight,headRoot,.035,1.56,.015);
  swept.rotation.z=-.72;swept.rotation.x=-.3;
+ // Fine raised hair ridges catch the arena light and make the swept crest feel sculpted.
+ for(let strand=-2;strand<=2;strand++){
+  const curve=new THREE.QuadraticBezierCurve3(
+   new THREE.Vector3(strand*.027,1.49,.105),
+   new THREE.Vector3(strand*.032,1.57,.085),
+   new THREE.Vector3(.035+strand*.012,1.64,.025)
+  );
+  mesh(new THREE.TubeGeometry(curve,12,.006,6,false),strand%2?hairShadow:hairLight,headRoot);
+ }
  for(const side of [-1,1]){
   const curl=ellipsoid(headRoot,hairMat,side*.145,1.405,.012,.045,.085,.052);curl.rotation.z=side*.35;
  }
@@ -264,17 +273,39 @@ function makeToken(color,index){
  const beardShape=new THREE.Shape();beardShape.moveTo(-.095,0);beardShape.quadraticCurveTo(-.11,.13,-.06,.18);beardShape.quadraticCurveTo(0,.22,.06,.18);beardShape.quadraticCurveTo(.11,.13,.095,0);beardShape.quadraticCurveTo(.02,-.11,0,-.16);beardShape.quadraticCurveTo(-.02,-.11,-.095,0);
  const beardGeo=new THREE.ExtrudeGeometry(beardShape,{depth:.045,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.018,bevelThickness:.025,curveSegments:12});
  const beard=mesh(beardGeo,beardMat,headRoot,0,1.13,.11);beard.scale.set(.82,.78,.8);
- // Chunky leather belt and front buckle give the bare torso a finished silhouette.
- const belt=mesh(new THREE.CylinderGeometry(.164,.17,.105,32,1,true),leather,g,0,.355,0);
- belt.scale.set(1,.9,.78);
- const buckle=mesh(new THREE.BoxGeometry(.095,.085,.025),gold,g,0,.36,.139);
- const buckleInset=mesh(new THREE.BoxGeometry(.045,.043,.012),hairShadow,g,0,.36,.155);
- // Short rugged waist wrap, kept low so the muscular chest stays fully visible.
- const waist=mesh(new THREE.CylinderGeometry(.17,.19,.16,24,1,true),clothMat,g,0,.255,0);
- waist.scale.set(1,.9,.78);
- for(const side of [-1,1]){
-  const strap=mesh(new THREE.BoxGeometry(.045,.19,.035),wrapMat,g,side*.145,.29,.105);strap.rotation.z=side*.2;
+ // Fine tapered beard grooves give the beard a layered, hand-sculpted finish.
+ for(let strand=-2;strand<=2;strand++){
+  const curve=new THREE.QuadraticBezierCurve3(
+   new THREE.Vector3(strand*.025,1.235,.16),
+   new THREE.Vector3(strand*.03,1.17,.19),
+   new THREE.Vector3(strand*.012,1.075,.16)
+  );
+  mesh(new THREE.TubeGeometry(curve,10,.004,5,false),hairShadow,headRoot);
  }
+ // Refined narrow leather belt and compact waist wrap follow the slim silhouette.
+ const belt=mesh(new THREE.CylinderGeometry(.119,.126,.075,40,1,true),leather,g,0,.355,0);
+ belt.scale.set(1,.9,.82);
+ const beltEdge=mesh(new THREE.TorusGeometry(.122,.008,8,40),hairShadow,g,0,.394,0);beltEdge.rotation.x=Math.PI/2;
+ const buckle=mesh(new THREE.BoxGeometry(.075,.067,.022),gold,g,0,.36,.113);
+ const buckleInset=mesh(new THREE.BoxGeometry(.035,.033,.012),hairShadow,g,0,.36,.127);
+ for(const side of [-1,1]){
+  const rivet=mesh(new THREE.SphereGeometry(.008,10,8),steelDark,g,side*.025,.36,.137);
+ }
+ // Small fitted waist cloth, with stitched edge and two natural hanging tabs.
+ const waist=mesh(new THREE.CylinderGeometry(.126,.139,.145,32,1,true),clothMat,g,0,.255,0);
+ waist.scale.set(1,.9,.82);
+ const hem=mesh(new THREE.TorusGeometry(.135,.006,7,36),wrapMat,g,0,.188,0);hem.rotation.x=Math.PI/2;
+ for(const side of [-1,1]){
+  const strap=mesh(new THREE.BoxGeometry(.035,.135,.025),wrapMat,g,side*.105,.27,.09);strap.rotation.z=side*.16;
+  const stitch=mesh(new THREE.BoxGeometry(.006,.105,.006),hairShadow,g,side*.105,.27,.105);stitch.rotation.z=side*.16;
+ }
+ // Subtle natural skin details: collarbone arcs and a soft navel, not exaggerated muscles.
+ for(const side of [-1,1]){
+  const clavicle=new THREE.QuadraticBezierCurve3(new THREE.Vector3(0,1.005,.075),new THREE.Vector3(side*.075,1.025,.09),new THREE.Vector3(side*.14,.99,.045));
+  mesh(new THREE.TubeGeometry(clavicle,14,.006,6,false),skinLight,g);
+ }
+ ellipsoid(g,skinShadow,0,.49,.132,.009,.012,.006);
+
  // Legs use articulated tapered segments and rounded joints.
  for(const side of [-1,1]){
   const pivot=new THREE.Group();pivot.position.set(side*.078,.34,0);g.add(pivot);
@@ -312,7 +343,12 @@ function makeToken(color,index){
   const bladeShape=new THREE.Shape();bladeShape.moveTo(-.052,.09);bladeShape.lineTo(.052,.09);bladeShape.lineTo(.039,.54);bladeShape.lineTo(0,.7);bladeShape.lineTo(-.039,.54);bladeShape.closePath();
   const bladeGeo=new THREE.ExtrudeGeometry(bladeShape,{depth:.018,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.009,bevelThickness:.008,curveSegments:2});bladeGeo.computeVertexNormals();
   mesh(bladeGeo,steel,sword,0,0,-.009);
-  mesh(new THREE.BoxGeometry(.009,.4,.003),steelDark,sword,0,.34,.012);
+  // Narrow central fuller and bright cutting-edge bevel highlights.
+  mesh(new THREE.BoxGeometry(.008,.39,.003),steelDark,sword,0,.34,.012);
+  for(const edge of [-1,1]){
+   const bevel=mesh(new THREE.BoxGeometry(.004,.43,.003),toothMat,sword,edge*.035,.32,.011);
+   bevel.rotation.z=edge*.012;
+  }
   swords.push(sword);
  }
  makeSword(arms[0],-1);makeSword(arms[1],1);
