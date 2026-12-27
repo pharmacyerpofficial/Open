@@ -142,9 +142,27 @@ function render(){
  $('players').innerHTML=players.map((p,i)=>'<div class="player '+(i===turn&&!finished?'current':'')+'"><span><i class="dot" style="background:'+hex[p.color]+'"></i>'+names[p.color]+'</span><b>'+p.tokens.filter(x=>x===57).length+'/4 home</b></div>').join('');
  renderTokens();
 }
+function blockedByOpponent(p,progress){
+ if(progress<0||progress>=52)return false;
+ const global=(starts[players[p].color]+progress)%52;
+ return players.some((other,q)=>{
+  if(q===p)return false;
+  return other.tokens.filter(v=>v>=0&&v<52&&(starts[other.color]+v)%52===global).length>=2;
+ });
+}
+function canAdvance(p,from,steps){
+ if(from===-1)return steps===6;
+ const to=from+steps;
+ if(to>57)return false;
+ // Opponent blockades stop a token from crossing or landing on that square.
+ for(let step=from+1;step<=Math.min(to,51);step++){
+  if(blockedByOpponent(p,step))return false;
+ }
+ return true;
+}
 function movable(){
  if(roll===null)return [];
- return players[turn].tokens.map((v,i)=>({p:turn,t:i,v})).filter(o=>o.v===-1?roll===6:o.v<57&&o.v+roll<=57);
+ return players[turn].tokens.map((v,i)=>({p:turn,t:i,v})).filter(o=>canAdvance(turn,o.v,roll));
 }
 function nextTurn(){roll=null;selected=null;turn=(turn+1)%count;render()}
 function choose(p,t){
