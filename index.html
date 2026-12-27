@@ -220,7 +220,7 @@ function makeToken(color,index){
  for(const side of [-1,1])ellipsoid(g,skinMat,side*.145,.91,0,.062,.075,.067);
  ellipsoid(g,skinMat,0,.39,.015,.125,.07,.105);
  // Oversized head rig: larger facial silhouette gives the warrior a readable toy-like cartoon style.
- const headRoot=new THREE.Group();headRoot.position.y=-.22;headRoot.scale.set(1.2,1.2,1.2);g.add(headRoot);
+ const headRoot=new THREE.Group();headRoot.position.y=-.22;headRoot.scale.set(1.08,1.08,1.08);g.add(headRoot);
  // Neck and sculpted head with a defined jaw.
  link(headRoot,[0,1.08,0],[0,1.23,0],.052,.05,skinMat);
  const faceGeo=new THREE.SphereGeometry(1,64,48);
@@ -244,6 +244,15 @@ function makeToken(color,index){
   ellipsoid(headRoot,eyeDark,side*.066,1.357,.157,.012,.018,.008);
   ellipsoid(headRoot,toothMat,side*.057,1.37,.164,.007,.008,.004);
   const brow=mesh(new THREE.CapsuleGeometry(.026,.075,5,12),hairMat,headRoot,side*.066,1.412,.132);brow.rotation.z=side*.2;
+ }
+ // Refined eyelids and brow ridge give the face a deliberate, modern game-character expression.
+ for(const side of [-1,1]){
+  const upperLid=mesh(new THREE.TorusGeometry(.039,.008,8,24,Math.PI),skinLight,headRoot,side*.066,1.36,.132);
+  upperLid.rotation.z=Math.PI;
+  const lowerLid=mesh(new THREE.TorusGeometry(.039,.006,8,24,Math.PI),skinMat,headRoot,side*.066,1.355,.131);
+  lowerLid.rotation.z=0;
+  const browRidge=ellipsoid(headRoot,skinMat,side*.066,1.405,.116,.055,.018,.025);
+  browRidge.rotation.z=side*.13;
  }
  // Big rounded nose and cheek pads make the face readable at mobile board scale.
  ellipsoid(headRoot,skinLight,0,1.322,.155,.045,.052,.045);
@@ -361,6 +370,9 @@ function makeToken(color,index){
   const bladeShape=new THREE.Shape();bladeShape.moveTo(-.052,.09);bladeShape.lineTo(.052,.09);bladeShape.lineTo(.039,.54);bladeShape.lineTo(0,.7);bladeShape.lineTo(-.039,.54);bladeShape.closePath();
   const bladeGeo=new THREE.ExtrudeGeometry(bladeShape,{depth:.018,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.009,bevelThickness:.008,curveSegments:2});bladeGeo.computeVertexNormals();
   mesh(bladeGeo,steel,sword,0,0,-.009);
+  // A refined pommel collar and grip rings make the weapon read as a crafted game prop.
+  const collar=mesh(new THREE.CylinderGeometry(.027,.027,.018,16),gold,sword,0,-.095,0);
+  collar.rotation.z=0;
   // Narrow central fuller and bright cutting-edge bevel highlights.
   mesh(new THREE.BoxGeometry(.008,.39,.003),steelDark,sword,0,.34,.012);
   for(const edge of [-1,1]){
@@ -370,7 +382,7 @@ function makeToken(color,index){
   swords.push(sword);
  }
  makeSword(arms[0],-1);makeSword(arms[1],1);
- g.scale.set(.9,.68,.9);
+ g.scale.set(.9,.76,.9);
  g.userData={color,tokenIndex:index,legs,arms,head:headRoot,torso,cape:null,swords,walking:false,walkPhase:0,attackTime:0};
  scene.add(g);return g;
 }
@@ -539,7 +551,7 @@ let lastFrame=0;function animate(now=0){requestAnimationFrame(animate);const fra
  }
  g.rotation.y=THREE.MathUtils.damp(g.rotation.y,g.userData.legal?Math.sin(time*2+i)*.12:0,7,delta);
  const pulse=g.userData.legal?1+.06*Math.sin(time*7):1;
- g.scale.set(.9*pulse,.68*pulse,.9*pulse);
+ g.scale.set(.9*pulse,.76*pulse,.9*pulse);
 });renderer.render(scene,camera)}document.querySelectorAll('[data-count]').forEach(b=>b.onclick=()=>{count=+b.dataset.count;document.querySelectorAll('[data-count]').forEach(x=>x.classList.toggle('active',x===b))});
 document.querySelector('#start').onclick=()=>{makePlayers();document.querySelector('#setup').classList.add('hidden');document.querySelector('#roll').disabled=false;document.querySelector('#message').textContent='A six gets a token out of its base.';markLegal()};
 document.querySelector('#roll').onclick=rollDice;
