@@ -247,32 +247,56 @@ function makeToken(color,index){
  mesh(faceGeo,skinMat,headRoot,0,1.34,0);
  for(const side of [-1,1]){
   ellipsoid(headRoot,skinMat,side*.105,1.31,.025,.052,.065,.064);
-  // Deep eye socket, oversized whites, colored iris, pupil and catchlight.
-  ellipsoid(headRoot,skinShadow,side*.066,1.365,.112,.052,.043,.022);
-  ellipsoid(headRoot,eyeWhite,side*.066,1.36,.132,.041,.034,.018);
-  const iris=mesh(new THREE.SphereGeometry(.023,20,16),irisMat,headRoot,side*.066,1.357,.148);iris.scale.set(.82,1.05,.42);
-  ellipsoid(headRoot,eyeDark,side*.066,1.357,.157,.012,.018,.008);
-  ellipsoid(headRoot,toothMat,side*.057,1.37,.164,.007,.008,.004);
-  const brow=mesh(new THREE.CapsuleGeometry(.026,.075,5,12),hairMat,headRoot,side*.066,1.412,.132);brow.rotation.z=side*.2;
+  // Modern expressive eyes: inset sockets, shaped eyeballs, iris discs and clean upper eyelids.
+  ellipsoid(headRoot,skinShadow,side*.066,1.365,.112,.048,.039,.022);
+  const eye=ellipsoid(headRoot,eyeWhite,side*.066,1.36,.132,.037,.029,.018);
+  eye.rotation.z=side*.08;
+  const iris=ellipsoid(headRoot,irisMat,side*.066,1.357,.148,.018,.021,.008);
+  const pupil=ellipsoid(headRoot,eyeDark,side*.066,1.357,.155,.009,.013,.004);
+  ellipsoid(headRoot,toothMat,side*.058,1.368,.16,.005,.006,.003);
+  // A tapered brow follows the eye instead of a capsule-shaped eyebrow.
+  const browCurve=new THREE.QuadraticBezierCurve3(
+   new THREE.Vector3(side*.112,1.414,.115),
+   new THREE.Vector3(side*.07,1.438,.139),
+   new THREE.Vector3(side*.025,1.414,.139)
+  );
+  mesh(new THREE.TubeGeometry(browCurve,16,.009,8,false),hairShadow,headRoot);
  }
- // Refined eyelids and brow ridge give the face a deliberate, modern game-character expression.
+ // Subtle upper lids and cheekbone transitions create a cleaner, contemporary face.
  for(const side of [-1,1]){
-  const upperLid=mesh(new THREE.TorusGeometry(.039,.008,8,24,Math.PI),skinLight,headRoot,side*.066,1.36,.132);
-  upperLid.rotation.z=Math.PI;
-  const lowerLid=mesh(new THREE.TorusGeometry(.039,.006,8,24,Math.PI),skinMat,headRoot,side*.066,1.355,.131);
-  lowerLid.rotation.z=0;
-  const browRidge=ellipsoid(headRoot,skinMat,side*.066,1.405,.116,.055,.018,.025);
-  browRidge.rotation.z=side*.13;
+  const lidCurve=new THREE.QuadraticBezierCurve3(
+   new THREE.Vector3(side*.105,1.365,.135),
+   new THREE.Vector3(side*.066,1.394,.151),
+   new THREE.Vector3(side*.027,1.365,.135)
+  );
+  mesh(new THREE.TubeGeometry(lidCurve,18,.006,8,false),skinMat,headRoot);
+  const cheekCurve=new THREE.QuadraticBezierCurve3(
+   new THREE.Vector3(side*.035,1.285,.118),
+   new THREE.Vector3(side*.085,1.265,.132),
+   new THREE.Vector3(side*.132,1.292,.083)
+  );
+  mesh(new THREE.TubeGeometry(cheekCurve,16,.0045,6,false),skinLight,headRoot);
  }
  // Big rounded nose and cheek pads make the face readable at mobile board scale.
  ellipsoid(headRoot,skinLight,0,1.322,.155,.045,.052,.045);
  ellipsoid(headRoot,skinShadow,-.018,1.296,.183,.012,.009,.008);
  ellipsoid(headRoot,skinShadow,.018,1.296,.183,.012,.009,.008);
  for(const side of [-1,1])ellipsoid(headRoot,skinLight,side*.105,1.285,.075,.052,.052,.04);
- // Wide curved battle grin with visible teeth.
- ellipsoid(headRoot,skinShadow,0,1.245,.135,.083,.041,.026);
- ellipsoid(headRoot,toothMat,0,1.263,.158,.061,.012,.008);
- ellipsoid(headRoot,skinLight,0,1.215,.142,.064,.018,.018);
+ // Defined mouth with a restrained confident expression; avoid the primitive oversized grin.
+ const mouthCurve=new THREE.QuadraticBezierCurve3(
+  new THREE.Vector3(-.061,1.244,.151),
+  new THREE.Vector3(0,1.226,.164),
+  new THREE.Vector3(.061,1.244,.151)
+ );
+ mesh(new THREE.TubeGeometry(mouthCurve,24,.007,8,false),skinShadow,headRoot);
+ ellipsoid(headRoot,skinLight,0,1.216,.137,.052,.012,.014);
+ // Soft lower-lip highlight.
+ const lipCurve=new THREE.QuadraticBezierCurve3(
+  new THREE.Vector3(-.035,1.214,.148),
+  new THREE.Vector3(0,1.205,.154),
+  new THREE.Vector3(.035,1.214,.148)
+ );
+ mesh(new THREE.TubeGeometry(lipCurve,16,.004,6,false),skinLight,headRoot);
  // Broad cartoon ears with warm inner-ear shadows.
  for(const side of [-1,1]){
   ellipsoid(headRoot,skinLight,side*.151,1.335,0,.045,.064,.039);
