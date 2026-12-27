@@ -94,9 +94,35 @@ const tokenMeshes=[];let players=[],count=4,turn=0,dice=null,lastRoll=0,selected
 const dieGroup=new THREE.Group(),diePips=new THREE.Group(),pipGeo=new THREE.SphereGeometry(.075,12,10),pipMat=mat(0x26352b,.35);const dieCube=new THREE.Mesh(new THREE.BoxGeometry(.72,.72,.72),mat(0xfff4d9,.32));dieCube.castShadow=true;dieCube.receiveShadow=true;dieGroup.add(dieCube);dieGroup.add(diePips);scene.add(dieGroup);dieGroup.visible=false;
 function setDieFace(value){diePips.clear();const patterns={1:[[0,0]],2:[[-.17,-.17],[.17,.17]],3:[[-.17,-.17],[0,0],[.17,.17]],4:[[-.17,-.17],[-.17,.17],[.17,-.17],[.17,.17]],5:[[-.17,-.17],[-.17,.17],[0,0],[.17,-.17],[.17,.17]],6:[[-.17,-.19],[-.17,0],[-.17,.19],[.17,-.19],[.17,0],[.17,.19]]};(patterns[value]||patterns[1]).forEach(([x,z])=>{const p=new THREE.Mesh(pipGeo,pipMat);p.position.set(x,.38,z);diePips.add(p)});}
 let dieDragging=false,diePointerId=null,dieHome=new THREE.Vector3(),dieThrowing=false,diePlacedColor=null;const boardPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);function placeTurnDie(){dieGroup.visible=!!players.length&&!gameOver;if(!dieGroup.visible)return;const color=players[turn].color;const center=posCell(color===0||color===3?3:11,color===0||color===1?3:11);dieHome.set(center.x,.62,center.z);if(diePlacedColor!==color){dieGroup.position.copy(dieHome);dieGroup.rotation.set(0,0,0);diePlacedColor=color;}dieGroup.scale.setScalar(.82);dieCube.material=mat(0xfff3d8,.22,.16);setDieFace(dice||lastRoll||5);}
-const tokenMaterial=COLORS.map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.28,metalness:.12}));
-const tokenGold=mat(0xffe6a1,.35,.45);
-function makeToken(color,index){const g=new THREE.Group();const foot=new THREE.Mesh(new THREE.CylinderGeometry(.29,.33,.17,40),tokenGold);foot.position.y=.12;foot.castShadow=true;foot.receiveShadow=true;g.add(foot);const baseBand=new THREE.Mesh(new THREE.TorusGeometry(.285,.025,10,40),gold);baseBand.rotation.x=Math.PI/2;baseBand.position.y=.19;g.add(baseBand);const body=new THREE.Mesh(new THREE.CylinderGeometry(.17,.285,.43,40),tokenMaterial[color]);body.position.y=.4;body.castShadow=true;body.receiveShadow=true;g.add(body);const collar=new THREE.Mesh(new THREE.TorusGeometry(.205,.05,12,40),gold);collar.rotation.x=Math.PI/2;collar.position.y=.62;g.add(collar);const head=sphere(.215,tokenMaterial[color],0,.76,0,g);head.geometry=new THREE.SphereGeometry(.215,24,18);const cap=new THREE.Mesh(new THREE.SphereGeometry(.235,28,18,0,Math.PI*2,0,Math.PI/2),tokenGold);cap.position.y=.91;cap.castShadow=true;g.add(cap);const crest=new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),mat(0xfff0bd,.2,.25));crest.position.set(0,1.105,0);g.add(crest);const ring=new THREE.Mesh(new THREE.TorusGeometry(.225,.027,10,36),tokenGold);ring.rotation.x=Math.PI/2;ring.position.y=.22;g.add(ring);g.userData={color,tokenIndex:index};scene.add(g);return g}
+const tokenMaterial=COLORS.map(c=>new THREE.MeshPhysicalMaterial({color:c,roughness:.23,metalness:.18,clearcoat:.65,clearcoatRoughness:.2}));
+const tokenGold=new THREE.MeshStandardMaterial({color:0xffd982,roughness:.2,metalness:.72});
+const tokenIvory=new THREE.MeshStandardMaterial({color:0xfff0c9,roughness:.22,metalness:.28});
+const tokenGem=COLORS.map(c=>new THREE.MeshPhysicalMaterial({color:c,roughness:.12,metalness:.28,clearcoat:1,clearcoatRoughness:.08,emissive:c,emissiveIntensity:.08}));
+const tokenBodyGeometry=new THREE.LatheGeometry([
+ new THREE.Vector2(0,.16),new THREE.Vector2(.25,.16),new THREE.Vector2(.31,.19),
+ new THREE.Vector2(.33,.23),new THREE.Vector2(.31,.28),new THREE.Vector2(.25,.32),
+ new THREE.Vector2(.19,.39),new THREE.Vector2(.145,.49),new THREE.Vector2(.13,.61),
+ new THREE.Vector2(.15,.69),new THREE.Vector2(.2,.74),new THREE.Vector2(.245,.81),
+ new THREE.Vector2(.26,.89),new THREE.Vector2(.245,.97),new THREE.Vector2(.2,1.035),
+ new THREE.Vector2(.12,1.08),new THREE.Vector2(.045,1.105),new THREE.Vector2(0,1.11)
+],96);
+const tokenFootGeometry=new THREE.CylinderGeometry(.31,.34,.12,96,4);
+const tokenRingGeometry=new THREE.TorusGeometry(.285,.022,16,96);
+const tokenCollarGeometry=new THREE.TorusGeometry(.157,.027,16,96);
+const tokenCrownGeometry=new THREE.TorusGeometry(.205,.018,12,96);
+function makeToken(color,index){
+ const g=new THREE.Group();
+ const foot=new THREE.Mesh(tokenFootGeometry,tokenGold);foot.position.y=.14;foot.castShadow=true;foot.receiveShadow=true;g.add(foot);
+ const footInlay=new THREE.Mesh(new THREE.CylinderGeometry(.255,.28,.025,96),tokenIvory);footInlay.position.y=.205;g.add(footInlay);
+ const baseRing=new THREE.Mesh(tokenRingGeometry,tokenGold);baseRing.rotation.x=Math.PI/2;baseRing.position.y=.245;g.add(baseRing);
+ const body=new THREE.Mesh(tokenBodyGeometry,tokenMaterial[color]);body.castShadow=true;body.receiveShadow=true;g.add(body);
+ const collar=new THREE.Mesh(tokenCollarGeometry,tokenGold);collar.rotation.x=Math.PI/2;collar.position.y=.68;g.add(collar);
+ const crownBand=new THREE.Mesh(tokenCrownGeometry,tokenGold);crownBand.rotation.x=Math.PI/2;crownBand.position.y=.79;g.add(crownBand);
+ const crownTop=new THREE.Mesh(new THREE.SphereGeometry(.115,48,32),tokenGold);crownTop.position.y=1.075;crownTop.scale.set(1,.42,1);crownTop.castShadow=true;g.add(crownTop);
+ const gem=new THREE.Mesh(new THREE.SphereGeometry(.067,48,32),tokenGem[color]);gem.position.y=1.145;gem.castShadow=true;g.add(gem);
+ for(let k=0;k<4;k++){const a=k*Math.PI/2;const stud=new THREE.Mesh(new THREE.SphereGeometry(.035,24,16),tokenIvory);stud.position.set(Math.cos(a)*.29,.24,Math.sin(a)*.29);g.add(stud);}
+ g.userData={color,tokenIndex:index};scene.add(g);return g;
+}
 function homePosition(color,t){const [x,y]=BASES[color][t];return posCell(x,y)}
 function tokenPosition(player,t){const color=players[player].color,v=players[player].tokens[t];if(v<0)return homePosition(color,t);if(v>=52)return posCell(...LANES[color][Math.min(5,v-52)]);return posCell(...TRACK[(STARTS[color]-v+52)%52])}
 function updateTokenPositions(){players.forEach((pl,p)=>pl.tokens.forEach((v,t)=>{const g=tokenMeshes[pl.color*4+t];if(!g)return;const q=tokenPosition(p,t);g.userData.target=q;g.position.y=.18;g.userData.onBoard=v>=0;}))}
