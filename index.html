@@ -506,6 +506,26 @@ function makeToken(color,index){
   );
   mesh(new THREE.TubeGeometry(cheekCurve,16,.0045,6,false),skinLight,headRoot);
  }
+ // Layered brow ridge and lower eyelid shading give the eyes a more expressive, finished character-art look.
+ for(const side of [-1,1]){
+  const lowerLid=new THREE.QuadraticBezierCurve3(
+   new THREE.Vector3(side*.105,1.35,.132),
+   new THREE.Vector3(side*.066,1.326,.148),
+   new THREE.Vector3(side*.027,1.35,.132)
+  );
+  mesh(new THREE.TubeGeometry(lowerLid,18,.0055,8,false),skinShadow,headRoot);
+  const browRidge=ellipsoid(headRoot,skinMat,side*.067,1.405,.103,.052,.019,.018);
+  browRidge.rotation.z=-side*.12;
+ }
+ // Subtle cheek and temple markings add sculpted detail without cluttering the face.
+ for(const side of [-1,1]){
+  const temple=new THREE.QuadraticBezierCurve3(
+   new THREE.Vector3(side*.132,1.365,.067),
+   new THREE.Vector3(side*.145,1.33,.085),
+   new THREE.Vector3(side*.126,1.30,.105)
+  );
+  mesh(new THREE.TubeGeometry(temple,14,.0035,6,false),skinShadow,headRoot);
+ }
  // Big rounded nose and cheek pads make the face readable at mobile board scale.
  // Small integrated nose tip and nostril shadows finish the sculpted bridge.
  ellipsoid(headRoot,skinLight,0,1.321,.171,.027,.025,.024);
@@ -572,6 +592,11 @@ function makeToken(color,index){
  sculptLock([[-.105,1.505,.025],[-.075,1.565,.045],[-.005,1.615,.018],[.085,1.59,-.025]],.052,hairLight);
  sculptLock([[-.12,1.48,.005],[-.16,1.53,-.025],[-.12,1.585,-.07],[-.045,1.60,-.105]],.043,hairMat);
  sculptLock([[.105,1.49,.015],[.145,1.54,-.025],[.12,1.585,-.075],[.055,1.60,-.11]],.043,hairMat);
+ // Fine parallel strands make the swept hairstyle read as sculpted hair rather than a smooth cap.
+ for(let strand=-2;strand<=2;strand++){
+  const x=strand*.034;
+  sculptLock([[x-.025,1.505,.105],[x-.008,1.545,.103],[x+.025,1.565,.055],[x+.065,1.555,.005]],.0085,strand%2===0?hairLight:hairShadow);
+ }
  // Layered swept-back locks create a coherent hairstyle with directional flow and highlights.
  sculptLock([[-.085,1.49,.105],[-.055,1.535,.11],[.025,1.565,.055],[.105,1.535,-.015]],.026,hairLight);
  sculptLock([[.005,1.49,.12],[.065,1.535,.095],[.13,1.52,.015],[.15,1.48,-.045]],.022,hairMat);
@@ -611,7 +636,7 @@ function makeToken(color,index){
   mesh(new THREE.TubeGeometry(moustacheCurve,20,.012,10,false),beardMat,headRoot);
  }
  // Fine directional grooves follow the beard growth and fade toward its pointed end.
- for(let strand=-2;strand<=2;strand++){
+ for(let strand=-3;strand<=3;strand++){
   const x=strand*.03;
   const curve=new THREE.QuadraticBezierCurve3(
    new THREE.Vector3(x*.72,1.26,.148),
