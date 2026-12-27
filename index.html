@@ -80,6 +80,14 @@ const basesGroup=[];
 BASES.forEach((arr,p)=>{const cx=p===0||p===3?-4.5:4.5,cz=p===0||p===1?-4.5:4.5;box(5.7,.28,5.7,mat(COLORS[p]),cx,.08,cz);box(4.9,.12,4.9,mat(0xe9dfc8,.88),cx,.28,cz);box(4.72,.035,4.72,mat(0xf7f0df,.78),cx,.355,cz);
  const borderMat=mat(0xe6d3a7,.58,.12);for(let k=-2;k<=2;k++){box(.14,.32,.14,borderMat,cx+k,.48,cz-2.45);box(.14,.32,.14,borderMat,cx+k,.48,cz+2.45);box(.14,.32,.14,borderMat,cx-2.45,.48,cz+k);box(.14,.32,.14,borderMat,cx+2.45,.48,cz+k);}
  const trim=mat([0xd95c50,0x36a96d,0xe5b83f,0x438bd0][p],.42,.08);box(5.48,.07,.12,trim,cx,.255,cz-2.82);box(5.48,.07,.12,trim,cx,.255,cz+2.82);box(.12,.07,5.48,trim,cx-2.82,.255,cz);box(.12,.07,5.48,trim,cx+2.82,.255,cz);
+
+ // A compact colored keep sits on the outside edge, clear of all four token pads.
+ const sx=cx<0?-1:1,outerX=cx+sx*2.12,keepStone=mat([0xc9a69a,0x9dbca7,0xd6c18a,0x9eafc8][p],.78),keepShadow=mat(0x55483d,.92),keepGold=mat(0xf3d17a,.34,.48);
+ box(.34,1.02,3.35,keepStone,outerX,.78,cz);box(.38,.13,3.48,keepGold,outerX,1.34,cz);
+ for(const dz of [-1.72,1.72]){const tower=new THREE.Mesh(new THREE.CylinderGeometry(.31,.38,1.48,10),keepStone);tower.position.set(outerX,.91,cz+dz);tower.castShadow=true;tower.receiveShadow=true;scene.add(tower);const cap=new THREE.Mesh(new THREE.ConeGeometry(.39,.58,8),trim);cap.position.set(outerX,1.94,cz+dz);cap.castShadow=true;scene.add(cap);sphere(.09,keepGold,outerX,2.25,cz+dz);}
+ const door=box(.48,.62,.045,keepShadow,outerX-sx*.19,.58,cz);door.rotation.y=sx>0?Math.PI/2:-Math.PI/2;
+ const flagPole=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,1.1,8),keepGold);flagPole.position.set(outerX,2.48,cz);scene.add(flagPole);const flag=new THREE.Mesh(new THREE.PlaneGeometry(.62,.48),trim);flag.position.set(outerX-sx*.04,2.58,cz+.31);flag.rotation.y=sx>0?Math.PI/2:-Math.PI/2;flag.castShadow=true;scene.add(flag);
+
  arr.forEach(([x,y])=>{const v=posCell(x,y);const ring=new THREE.Mesh(new THREE.TorusGeometry(.31,.045,8,24),mat(COLORS[p]));ring.rotation.x=-Math.PI/2;ring.position.set(v.x,.39,v.z);ring.castShadow=true;scene.add(ring);});
 });
 LANES.forEach((lane,p)=>lane.forEach(([x,y],i)=>{const v=posCell(x,y);box(.98,.13,.98,mat(0x596b50),v.x,.10,v.z);box(.88,.2,.88,mat(COLORS[p],.5,.08),v.x,.22,v.z);box(.66,.035,.66,mat(i===5?0xffe7a0:0xf5f1e5),v.x,.34,v.z);if(i===0){const ring=new THREE.Mesh(new THREE.TorusGeometry(.37,.035,8,24),gold);ring.rotation.x=-Math.PI/2;ring.position.set(v.x,.36,v.z);scene.add(ring)}}));
