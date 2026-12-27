@@ -181,9 +181,13 @@ const tokenMaterial=COLORS.map(c=>new THREE.MeshPhysicalMaterial({color:c,roughn
 const skinMat=new THREE.MeshPhysicalMaterial({color:0xb97850,roughness:.72,clearcoat:.08});
 const skinLight=new THREE.MeshStandardMaterial({color:0xd18a61,roughness:.76});
 const skinShadow=new THREE.MeshStandardMaterial({color:0x75432f,roughness:.9});
-const hairMat=new THREE.MeshStandardMaterial({color:0x422315,roughness:.94});
-const hairLight=new THREE.MeshStandardMaterial({color:0x704027,roughness:.92});
-const beardMat=new THREE.MeshStandardMaterial({color:0x351b12,roughness:.96});
+const hairMat=new THREE.MeshPhysicalMaterial({color:0xe5a52f,roughness:.82,clearcoat:.08});
+const hairLight=new THREE.MeshStandardMaterial({color:0xffd15b,roughness:.78});
+const hairShadow=new THREE.MeshStandardMaterial({color:0x9a581c,roughness:.92});
+const beardMat=new THREE.MeshStandardMaterial({color:0xc47a27,roughness:.9});
+const clothMat=new THREE.MeshStandardMaterial({color:0x493025,roughness:.94});
+const wrapMat=new THREE.MeshStandardMaterial({color:0xe7d1a2,roughness:.95});
+const toothMat=new THREE.MeshStandardMaterial({color:0xfff0d5,roughness:.38});
 const steel=new THREE.MeshStandardMaterial({color:0xc4d0d5,metalness:.84,roughness:.2});
 const steelDark=new THREE.MeshStandardMaterial({color:0x52616b,metalness:.75,roughness:.3});
 const leather=new THREE.MeshStandardMaterial({color:0x38251c,roughness:.9});
@@ -223,12 +227,27 @@ function makeToken(color,index){
   const brow=mesh(new THREE.CapsuleGeometry(.018,.067,5,12),hairMat,g,side*.061,1.397,.126);brow.rotation.z=side*.18;
  }
  ellipsoid(g,skinLight,0,1.325,.14,.018,.044,.025);
+ // Open, friendly battle grin with a readable dark mouth and tiny teeth.
  ellipsoid(g,skinShadow,0,1.255,.116,.067,.035,.027);
+ ellipsoid(g,toothMat,0,1.267,.139,.046,.009,.008);
+ // Broad cartoon ears with warm inner-ear shadows.
+ for(const side of [-1,1]){
+  ellipsoid(g,skinLight,side*.151,1.335,0,.045,.064,.039);
+  ellipsoid(g,skinShadow,side*.166,1.338,.019,.014,.032,.012);
+ }
  // Hair cap and swept locks create an unmistakable rugged silhouette.
  ellipsoid(g,hairMat,0,1.475,-.025,.16,.095,.145);
+ // Layered golden locks: a chunky swept crest, side curls and bright sculpted ridges.
  for(let k=-2;k<=2;k++){
-  const tuft=mesh(new THREE.ConeGeometry(.052,.22,9),k%2?hairLight:hairMat,g,k*.061,1.51,-.055);
+  const tuft=mesh(new THREE.ConeGeometry(.058,.24+(2-Math.abs(k))*.025,10),k%2?hairLight:hairMat,g,k*.061,1.51,-.055);
   tuft.rotation.z=-.48;tuft.rotation.x=-.18;
+  const lock=ellipsoid(g,k%2?hairLight:hairShadow,k*.052,1.48,.078,.052,.075,.045);
+  lock.rotation.z=-.35;
+ }
+ const swept=mesh(new THREE.ConeGeometry(.09,.28,12),hairLight,g,.035,1.56,.015);
+ swept.rotation.z=-.72;swept.rotation.x=-.3;
+ for(const side of [-1,1]){
+  const curl=ellipsoid(g,hairMat,side*.145,1.405,.012,.045,.085,.052);curl.rotation.z=side*.35;
  }
  for(const side of [-1,1]){
   const sideLock=mesh(new THREE.CapsuleGeometry(.042,.13,5,12),hairMat,g,side*.135,1.36,.005);sideLock.rotation.z=side*.12;
@@ -239,6 +258,17 @@ function makeToken(color,index){
  const beardShape=new THREE.Shape();beardShape.moveTo(-.095,0);beardShape.quadraticCurveTo(-.11,.13,-.06,.18);beardShape.quadraticCurveTo(0,.22,.06,.18);beardShape.quadraticCurveTo(.11,.13,.095,0);beardShape.quadraticCurveTo(.02,-.11,0,-.16);beardShape.quadraticCurveTo(-.02,-.11,-.095,0);
  const beardGeo=new THREE.ExtrudeGeometry(beardShape,{depth:.045,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.018,bevelThickness:.025,curveSegments:12});
  const beard=mesh(beardGeo,beardMat,g,0,1.13,.11);beard.scale.set(.82,.78,.8);
+ // Chunky leather belt and front buckle give the bare torso a finished silhouette.
+ const belt=mesh(new THREE.CylinderGeometry(.164,.17,.105,32,1,true),leather,g,0,.355,0);
+ belt.scale.set(1,.9,.78);
+ const buckle=mesh(new THREE.BoxGeometry(.095,.085,.025),gold,g,0,.36,.139);
+ const buckleInset=mesh(new THREE.BoxGeometry(.045,.043,.012),hairShadow,g,0,.36,.155);
+ // Short rugged waist wrap, kept low so the muscular chest stays fully visible.
+ const waist=mesh(new THREE.CylinderGeometry(.17,.19,.16,24,1,true),clothMat,g,0,.255,0);
+ waist.scale.set(1,.9,.78);
+ for(const side of [-1,1]){
+  const strap=mesh(new THREE.BoxGeometry(.045,.19,.035),wrapMat,g,side*.145,.29,.105);strap.rotation.z=side*.2;
+ }
  // Legs use articulated tapered segments and rounded joints.
  for(const side of [-1,1]){
   const pivot=new THREE.Group();pivot.position.set(side*.105,.34,0);g.add(pivot);
@@ -257,6 +287,12 @@ function makeToken(color,index){
   link(pivot,[side*.018,-.24,.005],[side*.025,-.43,.025],.06,.047,skinMat);
   ellipsoid(pivot,skinMat,side*.025,-.47,.035,.052,.067,.05);
   for(let f=0;f<4;f++){const finger=mesh(new THREE.CapsuleGeometry(.012,.045,4,8),skinLight,pivot,side*.025+(f-1.5)*.023,-.515,.07);finger.rotation.z=(f-1.5)*-.08;}
+  // Leather wrist guards with pale crossed bindings.
+  const cuff=mesh(new THREE.CylinderGeometry(.061,.058,.105,14),leather,pivot,side*.025,-.405,.027);
+  for(let band=0;band<2;band++){
+   const wrap=mesh(new THREE.TorusGeometry(.06,.009,6,16),wrapMat,pivot,side*.025,-.39-band*.035,.027);
+   wrap.rotation.x=Math.PI/2;
+  }
   arms.push(pivot);
  }
  // Twin forged short-swords: both hands carry a distinct, readable blade.
