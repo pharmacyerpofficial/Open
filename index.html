@@ -454,7 +454,7 @@ function makeToken(color,index){
  ellipsoid(g,skinMat,0,.395,.012,.13,.07,.102);
  // Compact head proportions with a clean, modern stylized silhouette.
  // Head is scaled to approximately one quarter of the warrior's total height, with its neck connection preserved.
- const headRoot=new THREE.Group();headRoot.position.y=.02;headRoot.scale.set(1.035,.82,1.035);g.add(headRoot);
+ const headRoot=new THREE.Group();headRoot.position.y=.02;headRoot.scale.set(1.12,.94,1.12);g.add(headRoot);
  // Neck and sculpted head with a defined jaw.
  link(headRoot,[0,1.08,0],[0,1.23,0],.052,.05,skinMat);
  const faceGeo=new THREE.SphereGeometry(1,IS_MOBILE?32:64,IS_MOBILE?20:40);
@@ -622,11 +622,11 @@ function makeToken(color,index){
  }
  // Shirtless barbarian torso with fitted shorts; no chest armor or cloth shirt.
  // The shorts sit at the hips and end above the knees, leaving both legs clearly visible.
- const teamCloth=tokenMaterial[color];
- const shorts=mesh(new THREE.CylinderGeometry(.132,.145,.205,40,1,false),teamCloth,g,0,.245,0);
- shorts.scale.set(1,.9,.84);
- const shortsWaist=mesh(new THREE.TorusGeometry(.133,.014,10,48),gold,g,0,.338,0);shortsWaist.rotation.x=Math.PI/2;
- const shortsHem=mesh(new THREE.TorusGeometry(.141,.009,8,40),gold,g,0,.153,0);shortsHem.rotation.x=Math.PI/2;
+ const teamCloth=tokenMaterial[color].clone();teamCloth.roughness=.46;teamCloth.metalness=.045;teamCloth.clearcoat=.58;teamCloth.clearcoatRoughness=.24;
+ const shorts=mesh(new THREE.CylinderGeometry(.145,.157,.225,48,1,false),teamCloth,g,0,.245,0);
+ shorts.scale.set(1.04,.94,.9);
+ const shortsWaist=mesh(new THREE.TorusGeometry(.147,.015,10,48),gold,g,0,.338,0);shortsWaist.rotation.x=Math.PI/2;
+ const shortsHem=mesh(new THREE.TorusGeometry(.155,.011,8,40),gold,g,0,.153,0);shortsHem.rotation.x=Math.PI/2;
  const beltBuckle=mesh(new THREE.BoxGeometry(.052,.052,.018),gold,g,0,.337,.126);
  const buckleInset=mesh(new THREE.BoxGeometry(.026,.026,.009),leather,g,0,.337,.138);
  for(const side of [-1,1]){
@@ -724,8 +724,8 @@ function makeToken(color,index){
  makeSword(arms[1],1);
  // Turn the blade down and forward: the grip stays in the right palm while the point aims toward the ground ahead.
  swords[0].rotation.set(-.16,0,Math.PI+.18);
- swords[0].position.set(.07,-.49,.13);
- g.scale.set(.76,.80,.76);
+ swords[0].position.set(.07,-.49,.13);swords[0].scale.setScalar(1.12);
+ g.scale.set(1,1,1);
  g.userData={color,tokenIndex:index,legs,arms,head:headRoot,torso,cape:null,swords,walking:false,walkPhase:0,attackTime:0};
  scene.add(g);return g;
 }
