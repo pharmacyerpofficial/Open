@@ -806,15 +806,18 @@ function setPointerRay(e){const r=renderer.domElement.getBoundingClientRect();po
 renderer.domElement.addEventListener('pointerdown',e=>{
  if(dieDragging||!players.length)return;
  setPointerRay(e);
+ dieGroup.updateWorldMatrix(true,false);
  const dieHits=dieGroup.visible?raycaster.intersectObject(dieGroup,true):[];
  const dieRect=renderer.domElement.getBoundingClientRect();
- const dieScreen=dieGroup.position.clone().project(camera);
+ const dieScreen=dieGroup.getWorldPosition(new THREE.Vector3()).project(camera);
  const dieScreenX=dieRect.left+(dieScreen.x*.5+.5)*dieRect.width;
  const dieScreenY=dieRect.top+(-dieScreen.y*.5+.5)*dieRect.height;
- // Larger touch target prevents imprecise swipes from starting camera rotation.
- const nearDie=Math.hypot(e.clientX-dieScreenX,e.clientY-dieScreenY)<Math.max(118,dieRect.width*.30);
+ // Screen-space fallback is deliberately generous: camera orbit/tilt must never make the floating die untappable.
+ const touchRadius=Math.max(150,Math.min(dieRect.width,dieRect.height)*.34);
+ const onScreen=dieScreen.z>-1&&dieScreen.z<1&&dieScreen.x>-1.4&&dieScreen.x<1.4&&dieScreen.y>-1.4&&dieScreen.y<1.4;
+ const nearDie=onScreen&&Math.hypot(e.clientX-dieScreenX,e.clientY-dieScreenY)<touchRadius;
  if((dieHits.length||nearDie)&&dieGroup.visible&&!gameOver&&!dieThrowing){
-  e.preventDefault();dieDragging=true;diePointerId=e.pointerId;dieDragVelocity.set(0,0,0);dieTouchStartX=e.clientX;dieTouchStartY=e.clientY;
+  e.preventDefault();e.stopImmediatePropagation();dieDragging=true;diePointerId=e.pointerId;dieDragVelocity.set(0,0,0);dieTouchStartX=e.clientX;dieTouchStartY=e.clientY;
   try{renderer.domElement.setPointerCapture(e.pointerId);}catch(_){}
   document.querySelector('#message').textContent=dice===null&&!rolling?'Tap the floating die to roll.':'Move your highlighted warrior before rolling again.';return;
  }
