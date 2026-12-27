@@ -273,8 +273,20 @@ function rollDice(){
    for(const k of ["x","z"]){const limit=8.15;if(dieGroup.position[k]>limit){dieGroup.position[k]=limit;velocity[k]=-Math.abs(velocity[k])*.22;spin.multiplyScalar(.78);}else if(dieGroup.position[k]<-limit){dieGroup.position[k]=-limit;velocity[k]=Math.abs(velocity[k])*.22;spin.multiplyScalar(.78);}}
    const ground=floorAt(dieGroup.position.x,dieGroup.position.z),support=supportRadius();
    if(dieGroup.position.y-support<=ground){
-    dieGroup.position.y=ground+support;if(velocity.y<0)velocity.y=-velocity.y*.16;if(Math.abs(velocity.y)<.24)velocity.y=0;
-    contactTime+=fixed;const friction=Math.exp(-5.2*fixed);velocity.x*=friction;velocity.z*=friction;spin.multiplyScalar(Math.exp(-1.45*fixed));
+    dieGroup.position.y=ground+support;
+    if(velocity.y<0){
+     const impact=Math.min(Math.abs(velocity.y),7);
+     localUp.copy(up).applyQuaternion(dieGroup.quaternion.clone().invert());
+     spin.x+=localUp.z*impact*.72;spin.z-=localUp.x*impact*.72;
+     velocity.y=-velocity.y*.16;
+    }
+    if(Math.abs(velocity.y)<.24)velocity.y=0;
+    contactTime+=fixed;
+    // Ground contact converts a little forward travel into a believable tumble.
+    spin.x+=velocity.z*1.15*fixed;spin.z-=velocity.x*1.15*fixed;
+    const friction=Math.exp(-5.2*fixed);velocity.x*=friction;velocity.z*=friction;
+    spin.multiplyScalar(Math.exp(-1.35*fixed));
+    if(spin.length()>13)spin.setLength(13);
    }else{contactTime=0;velocity.x*=Math.exp(-.28*fixed);velocity.z*=Math.exp(-.28*fixed);spin.multiplyScalar(Math.exp(-.12*fixed));}
    accumulator-=fixed;
   }
