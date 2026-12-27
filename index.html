@@ -642,7 +642,13 @@ renderer.domElement.addEventListener('pointerdown',e=>{
  if(dieDragging||!players.length)return;
  setPointerRay(e);
  const dieHits=dieGroup.visible?raycaster.intersectObject(dieGroup,true):[];
- if(dieHits.length&&dice===null&&!rolling&&!gameOver&&!dieThrowing){
+ const dieRect=renderer.domElement.getBoundingClientRect();
+ const dieScreen=dieGroup.position.clone().project(camera);
+ const dieScreenX=dieRect.left+(dieScreen.x*.5+.5)*dieRect.width;
+ const dieScreenY=dieRect.top+(-dieScreen.y*.5+.5)*dieRect.height;
+ // Larger touch target prevents imprecise swipes from starting camera rotation.
+ const nearDie=Math.hypot(e.clientX-dieScreenX,e.clientY-dieScreenY)<Math.max(76,dieRect.width*.16);
+ if((dieHits.length||nearDie)&&dieGroup.visible&&dice===null&&!rolling&&!gameOver&&!dieThrowing){
   e.preventDefault();dieDragging=true;diePointerId=e.pointerId;dieDragVelocity.set(0,0,0);dieDragSampleTime=performance.now();dieSwipeLastX=e.clientX;dieSwipeLastY=e.clientY;
   renderer.domElement.setPointerCapture(e.pointerId);document.querySelector('#message').textContent='Swipe the floating die or tap it to roll!';return;
  }
