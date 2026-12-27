@@ -443,11 +443,11 @@ function makeToken(color,index){
  torsoGeo.setIndex(torsoIndices);torsoGeo.computeVertexNormals();
  const torso=mesh(torsoGeo,skinMat,g,0,.32,0);
  // Give the torso a believable adult-human shoulder-to-waist silhouette, not a narrow toy body.
- torso.scale.set(1.19,1.02,1.12);
+ torso.scale.set(1.25,1.04,1.16);
  // Rounded deltoids blend the chest into the upper arms; subtle pectorals and abdominal planes add anatomy without bodybuilder exaggeration.
  for(const side of [-1,1]){
-  const shoulder=ellipsoid(g,skinMat,side*.158,.905,0,.064,.079,.067);shoulder.rotation.z=-side*.16;
-  const pec=ellipsoid(g,skinLight,side*.073,.825,.093,.073,.105,.025);pec.rotation.z=-side*.09;
+  const shoulder=ellipsoid(g,skinMat,side*.165,.905,0,.073,.083,.073);shoulder.rotation.z=-side*.16;
+  const pec=ellipsoid(g,skinLight,side*.076,.825,.096,.079,.108,.029);pec.rotation.z=-side*.09;
   const upperAb=ellipsoid(g,skinLight,side*.043,.625,.105,.041,.072,.012);upperAb.rotation.z=-side*.08;
   const lowerAb=ellipsoid(g,skinMat,side*.038,.525,.104,.038,.061,.012);
  }
@@ -646,10 +646,10 @@ function makeToken(color,index){
 
  // Legs: continuous tapered anatomy with feet shaped for a grounded stance.
  for(const side of [-1,1]){
-  const pivot=new THREE.Group();pivot.position.set(side*.078,.34,0);g.add(pivot);
-  link(pivot,[0,-.02,0],[0,-.22,0],.036,.031,skinMat);
+  const pivot=new THREE.Group();pivot.position.set(side*.082,.34,0);g.add(pivot);
+  link(pivot,[0,-.02,0],[0,-.22,0],.041,.034,skinMat);
   ellipsoid(pivot,skinMat,0,-.22,.005,.032,.038,.034);
-  link(pivot,[0,-.22,0],[0,-.39,.018],.031,.036,skinMat);
+  link(pivot,[0,-.22,0],[0,-.39,.018],.034,.039,skinMat);
   // Deformed sphere forms a single foot volume: narrow heel, broad toe box, softly rounded.
   const footGeo=new THREE.SphereGeometry(1,IS_MOBILE?20:36,IS_MOBILE?12:24),fp=footGeo.attributes.position;
   for(let v=0;v<fp.count;v++){
@@ -669,12 +669,12 @@ function makeToken(color,index){
  }
  // Arms: slender continuous forms, articulated wrists and proper palms with separated fingers.
  for(const side of [-1,1]){
-  const pivot=new THREE.Group();pivot.position.set(side*.17,.91,0);g.add(pivot);
-  ellipsoid(pivot,skinMat,0,-.035,0,.046,.052,.047);
-  link(pivot,[0,-.04,0],[side*.018,-.25,.005],.038,.032,skinMat);
-  link(pivot,[side*.018,-.24,.005],[side*.025,-.43,.025],.032,.027,skinMat);
+  const pivot=new THREE.Group();pivot.position.set(side*.18,.91,0);g.add(pivot);
+  ellipsoid(pivot,skinMat,0,-.035,0,.052,.058,.052);
+  link(pivot,[0,-.04,0],[side*.018,-.25,.005],.044,.036,skinMat);
+  link(pivot,[side*.018,-.24,.005],[side*.025,-.43,.025],.036,.031,skinMat);
   // Palm is broad across the knuckles and tapers naturally into the wrist.
-  ellipsoid(pivot,skinMat,side*.025,-.477,.055,.041,.047,.024);
+  ellipsoid(pivot,skinMat,side*.025,-.477,.055,.045,.05,.027);
   for(let f=0;f<4;f++){
    const spread=(f-1.5)*.023,len=[.052,.061,.058,.048][f];
    const finger=mesh(new THREE.CapsuleGeometry(.0105,len,5,10),skinMat,pivot,side*.025+spread,-.526,.082);
@@ -725,7 +725,7 @@ function makeToken(color,index){
  // Turn the blade down and forward: the grip stays in the right palm while the point aims toward the ground ahead.
  swords[0].rotation.set(-.16,0,Math.PI+.18);
  swords[0].position.set(.07,-.49,.13);swords[0].scale.setScalar(1.12);
- g.scale.set(1,1,1);
+ g.scale.set(1.08,1.08,1.08);
  g.userData={color,tokenIndex:index,legs,arms,head:headRoot,torso,cape:null,swords,walking:false,walkPhase:0,attackTime:0};
  scene.add(g);return g;
 }
