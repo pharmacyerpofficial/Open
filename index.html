@@ -689,8 +689,32 @@ function makeToken(color,index){
    const wrap=mesh(new THREE.TorusGeometry(.037,.004,8,24),wrapMat,pivot,side*.025,-.408-band*.03,.025);
    wrap.rotation.x=Math.PI/2;
   }
+  // Layered leather forearm bracer with metal edging; keeps the arm readable while adding a crafted warrior finish.
+  const bracer=mesh(new THREE.CylinderGeometry(.038,.047,.145,28,1,false),leather,pivot,side*.022,-.322,.022);
+  bracer.rotation.z=-side*.075;
+  const bracerFace=mesh(new THREE.BoxGeometry(.052,.105,.012),steelDark,pivot,side*.022,-.322,.067);
+  bracerFace.rotation.z=-side*.075;
+  for(const y of [-.39,-.254]){
+   const rim=mesh(new THREE.TorusGeometry(.043,.006,8,28),gold,pivot,side*.022,y,.022);
+   rim.rotation.x=Math.PI/2;
+   rim.rotation.z=-side*.075;
+  }
+  // Small inset rivets catch highlights without making the arm bulky.
+  for(const y of [-.35,-.295]){
+   ellipsoid(pivot,gold,side*.022,y,.075,.008,.008,.006);
+  }
   arms.push(pivot);
  }
+ // A fine warrior's torque and central pendant add detail to the bare chest.
+ const neckCurve=new THREE.CatmullRomCurve3([
+  new THREE.Vector3(-.105,1.035,.055),new THREE.Vector3(-.075,.985,.105),
+  new THREE.Vector3(0,.965,.12),new THREE.Vector3(.075,.985,.105),
+  new THREE.Vector3(.105,1.035,.055)
+ ]);
+ mesh(new THREE.TubeGeometry(neckCurve,32,.009,8,false),gold,g);
+ const pendant=mesh(new THREE.OctahedronGeometry(.035,1),gold,g,0,.947,.126);
+ pendant.scale.set(.78,1.25,.42);
+ ellipsoid(g,tokenMaterial[color],0,.947,.145,.012,.019,.006);
  // One clearly visible forged short-sword in the right hand.
  // The left hand stays empty, so the silhouette never reads as two sword handles.
  const swords=[];
