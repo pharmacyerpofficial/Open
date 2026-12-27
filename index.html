@@ -180,42 +180,56 @@ const personTorso=new THREE.SphereGeometry(.235,48,32);
 const personHead=new THREE.SphereGeometry(.19,48,40);
 const personLimb=new THREE.CapsuleGeometry(.065,.23,8,20);
 function makeToken(color,index){
- const g=new THREE.Group();
- const cloth=tokenCloth[color],skin=skinMat;
- // Rounded cloth base and tunic, with a clearly human silhouette.
- const base=new THREE.Mesh(new THREE.CylinderGeometry(.29,.32,.13,64,4),tokenBoot);base.position.y=.12;base.castShadow=true;base.receiveShadow=true;g.add(base);
- const hem=new THREE.Mesh(new THREE.TorusGeometry(.265,.025,12,64),bandTrim);hem.rotation.x=Math.PI/2;hem.position.y=.205;g.add(hem);
- const robe=new THREE.Mesh(new THREE.CylinderGeometry(.19,.285,.43,48,8),cloth);robe.position.y=.43;robe.castShadow=true;robe.receiveShadow=true;g.add(robe);
- const robeHem=new THREE.Mesh(new THREE.TorusGeometry(.265,.018,10,64),bandTrim);robeHem.rotation.x=Math.PI/2;robeHem.position.y=.225;g.add(robeHem);
- const sash=new THREE.Mesh(new THREE.BoxGeometry(.09,.39,.018),bandTrim);sash.position.set(.105,.44,.177);sash.rotation.z=-.23;g.add(sash);
- // Neck and face.
- const neck=new THREE.Mesh(new THREE.CylinderGeometry(.075,.085,.12,32),skin);neck.position.y=.72;g.add(neck);
- const head=new THREE.Mesh(personHead,skin);head.position.y=.91;head.scale.set(.92,1.08,.92);head.castShadow=true;head.receiveShadow=true;g.add(head);
- // Ears.
- for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.SphereGeometry(.045,24,16),skin);ear.position.set(side*.178,.91,0);g.add(ear);}
- // Nose, eyes and brows face toward the camera-facing +Z direction.
- const nose=new THREE.Mesh(new THREE.SphereGeometry(.035,24,16),skinShade);nose.position.set(0,.91,.178);nose.scale.set(.72,1.1,1);g.add(nose);
+ const g=new THREE.Group(),cloth=tokenCloth[color],skin=skinMat;
+ const armor=new THREE.MeshStandardMaterial({color:0x8d969b,metalness:.72,roughness:.3});
+ const darkArmor=new THREE.MeshStandardMaterial({color:0x424d57,metalness:.62,roughness:.38});
+ const gold=new THREE.MeshStandardMaterial({color:0xd8ad58,metalness:.72,roughness:.25});
+ const leather=new THREE.MeshStandardMaterial({color:0x493126,roughness:.82});
+ // Warrior silhouette: tunic, plated chest, shoulder guards and a short cape.
+ const body=new THREE.Mesh(new THREE.CylinderGeometry(.19,.255,.43,24,5),cloth);body.position.y=.53;body.castShadow=true;g.add(body);
+ const chest=new THREE.Mesh(new THREE.BoxGeometry(.31,.29,.105),armor);chest.position.set(0,.59,.18);chest.rotation.x=-.08;chest.castShadow=true;g.add(chest);
+ const chestInset=new THREE.Mesh(new THREE.BoxGeometry(.19,.2,.018),darkArmor);chestInset.position.set(0,.59,.238);g.add(chestInset);
+ const crest=new THREE.Mesh(new THREE.BoxGeometry(.075,.16,.025),gold);crest.position.set(0,.59,.253);g.add(crest);
+ const belt=new THREE.Mesh(new THREE.TorusGeometry(.205,.035,8,32),leather);belt.rotation.x=Math.PI/2;belt.position.y=.36;g.add(belt);
+ const buckle=new THREE.Mesh(new THREE.BoxGeometry(.09,.075,.035),gold);buckle.position.set(0,.36,.21);g.add(buckle);
+ const cape=new THREE.Mesh(new THREE.ConeGeometry(.23,.58,4,1),cloth);cape.position.set(0,.48,-.19);cape.rotation.x=-Math.PI/2+.2;cape.rotation.z=Math.PI/4;cape.castShadow=true;g.add(cape);
+ const neck=new THREE.Mesh(new THREE.CylinderGeometry(.065,.075,.1,16),skin);neck.position.y=.81;g.add(neck);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.145,24,20),skin);head.position.y=.94;head.scale.set(.95,1.08,.92);head.castShadow=true;g.add(head);
+ const nose=new THREE.Mesh(new THREE.SphereGeometry(.025,12,10),skinShade);nose.position.set(0,.94,.139);g.add(nose);
  for(const side of [-1,1]){
-  const eye=new THREE.Mesh(new THREE.SphereGeometry(.018,16,12),tokenBoot);eye.position.set(side*.065,.965,.164);g.add(eye);
-  const brow=new THREE.Mesh(new THREE.BoxGeometry(.052,.012,.018),skinShade);brow.position.set(side*.065,.995,.16);g.add(brow);
+  const eye=new THREE.Mesh(new THREE.SphereGeometry(.012,10,8),tokenBoot);eye.position.set(side*.052,.965,.13);g.add(eye);
+  const ear=new THREE.Mesh(new THREE.SphereGeometry(.035,12,10),skin);ear.position.set(side*.14,.94,0);g.add(ear);
  }
- // Distinct colored cloth headband with a small tied tail at the back.
- const band=new THREE.Mesh(new THREE.TorusGeometry(.174,.035,16,64),cloth);band.position.y=1.005;band.scale.set(1,.76,1);band.castShadow=true;g.add(band);
- const bandFront=new THREE.Mesh(new THREE.BoxGeometry(.22,.055,.035),cloth);bandFront.position.set(0,1.005,.165);g.add(bandFront);
- const bandStitch=new THREE.Mesh(new THREE.BoxGeometry(.19,.009,.012),bandTrim);bandStitch.position.set(0,1.005,.187);g.add(bandStitch);
- const knot=new THREE.Mesh(new THREE.SphereGeometry(.055,24,16),cloth);knot.position.set(0,1.015,-.18);g.add(knot);
- const tail=new THREE.Mesh(new THREE.ConeGeometry(.045,.19,24),cloth);tail.position.set(.045,.91,-.22);tail.rotation.x=-.2;tail.rotation.z=-.25;g.add(tail);
- // Arms angled naturally down beside the tunic.
+ // Open-faced steel helmet with a colored crest.
+ const helmet=new THREE.Mesh(new THREE.SphereGeometry(.155,24,16,0,Math.PI*2,0,Math.PI*.55),armor);helmet.position.y=1.015;helmet.castShadow=true;g.add(helmet);
+ const helmetBand=new THREE.Mesh(new THREE.BoxGeometry(.25,.035,.035),gold);helmetBand.position.set(0,1.005,.105);g.add(helmetBand);
+ const plume=new THREE.Mesh(new THREE.ConeGeometry(.055,.22,12),cloth);plume.position.set(0,1.17,-.015);plume.rotation.z=-.15;g.add(plume);
+ const legs=[];
  for(const side of [-1,1]){
-  const arm=new THREE.Mesh(personLimb,cloth);arm.position.set(side*.235,.48,.015);arm.rotation.z=side*.32;arm.castShadow=true;g.add(arm);
-  const hand=new THREE.Mesh(new THREE.SphereGeometry(.065,24,16),skin);hand.position.set(side*.29,.32,.02);g.add(hand);
+  const pivot=new THREE.Group();pivot.position.set(side*.09,.34,0);g.add(pivot);
+  const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.055,.19,4,10),leather);leg.position.y=-.105;leg.castShadow=true;pivot.add(leg);
+  const boot=new THREE.Mesh(new THREE.BoxGeometry(.12,.075,.2),darkArmor);boot.position.set(0,-.22,.045);boot.castShadow=true;pivot.add(boot);
+  legs.push(pivot);
  }
- // Two short legs and visible boots below the robe.
+ const arms=[];
  for(const side of [-1,1]){
-  const leg=new THREE.Mesh(new THREE.CylinderGeometry(.065,.07,.17,24),tokenBoot);leg.position.set(side*.105,.205,.015);leg.castShadow=true;g.add(leg);
-  const boot=new THREE.Mesh(new THREE.SphereGeometry(.085,24,16),tokenBoot);boot.position.set(side*.105,.105,.055);boot.scale.set(1,.55,1.35);g.add(boot);
+  const pivot=new THREE.Group();pivot.position.set(side*.205,.72,0);g.add(pivot);
+  const upper=new THREE.Mesh(new THREE.CapsuleGeometry(.052,.19,4,10),cloth);upper.position.y=-.11;pivot.add(upper);
+  const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.105,16,12),armor);shoulder.position.set(side*.015,-.015,0);shoulder.scale.set(1,.8,1);pivot.add(shoulder);
+  const forearm=new THREE.Mesh(new THREE.CapsuleGeometry(.045,.15,4,8),armor);forearm.position.set(0,-.255,.015);pivot.add(forearm);
+  const hand=new THREE.Mesh(new THREE.SphereGeometry(.052,12,10),skin);hand.position.set(0,-.35,.025);pivot.add(hand);
+  arms.push(pivot);
  }
- g.userData={color,tokenIndex:index};scene.add(g);return g;
+ // Sword in the right hand: guard, wrapped grip and tapered steel blade.
+ const sword=new THREE.Group();sword.position.set(.205,.37,.08);sword.rotation.x=-.12;arms[1].add(sword);
+ const grip=new THREE.Mesh(new THREE.CylinderGeometry(.025,.03,.14,10),leather);grip.position.y=-.02;sword.add(grip);
+ const pommel=new THREE.Mesh(new THREE.SphereGeometry(.035,12,10),gold);pommel.position.y=-.095;sword.add(pommel);
+ const guard=new THREE.Mesh(new THREE.BoxGeometry(.2,.035,.055),gold);guard.position.y=.065;sword.add(guard);
+ const blade=new THREE.Mesh(new THREE.ConeGeometry(.055,.48,4),armor);blade.position.y=.31;blade.rotation.z=Math.PI;blade.castShadow=true;sword.add(blade);
+ const fuller=new THREE.Mesh(new THREE.BoxGeometry(.018,.31,.012),gold);fuller.position.set(0,.29,.035);sword.add(fuller);
+ g.scale.setScalar(.5);
+ g.userData={color,tokenIndex:index,legs,arms,walking:false,walkPhase:0};
+ scene.add(g);return g;
 }
 function homePosition(color,t){const [x,y]=BASES[color][t];return posCell(x,y)}
 function tokenPosition(player,t){const color=players[player].color,v=players[player].tokens[t];if(v<0)return homePosition(color,t);if(v>=52)return posCell(...LANES[color][Math.min(5,v-52)]);return posCell(...TRACK[(STARTS[color]-v+52)%52])}
@@ -228,7 +242,7 @@ function legalMoves(){if(dice===null)return [];return players[turn].tokens.map((
 function renderHud(){const pl=players[turn];if(!pl){placeTurnDie();document.querySelector('#turn').textContent='Choose players';document.querySelector('#hint').textContent='Build your kingdom';document.querySelector('#dice').textContent='⚄';document.querySelector('#roll').disabled=true;document.querySelector('#players').innerHTML='';return;}document.querySelector('#turn').textContent=gameOver?NAMES[pl.color]+' wins!':NAMES[pl.color]+"'s turn";document.querySelector('#turn').style.color='#'+COLORS[pl.color].toString(16).padStart(6,'0');document.querySelector('#hint').textContent=dice===null?'Roll the dice to play.':dice+' rolled — choose a glowing token.';document.querySelector('#dice').textContent=dice===null?'⚄':['','⚀','⚁','⚂','⚃','⚄','⚅'][dice];document.querySelector('#roll').disabled=gameOver||dice!==null||rolling;placeTurnDie();document.querySelector('#players').innerHTML=players.map((p,i)=>{const done=p.tokens.filter(v=>v===57).length;return '<div class="player '+(i===turn?'active':'')+'"><span><i class="dot" style="background:#'+COLORS[p.color].toString(16)+';box-shadow:0 0 9px #'+COLORS[p.color].toString(16)+'"></i>'+NAMES[p.color]+'</span><b>'+done+'/4 home</b><div class="progress"><i style="width:'+(done*25)+'%"></i></div></div>'}).join('');}
 function finishTurn(extra=false){dice=null;selected=null;if(!extra)turn=(turn+1)%players.length;renderHud();markLegal()}
 function capture(p,t){const v=players[p].tokens[t];if(v<0||v>=52)return false;const color=players[p].color,global=(STARTS[color]-v+52)%52;if(SAFE.has(global))return false;let did=false;players.forEach((other,q)=>{if(q===p)return;other.tokens.forEach((ov,j)=>{if(ov>=0&&ov<52&&(STARTS[other.color]-ov+52)%52===global){other.tokens[j]=-1;did=true;}})});if(did)updateTokenPositions();return did}
-function moveToken(t){if(dice===null||rolling||!legalMoves().some(m=>m.t===t))return;const p=turn,from=players[p].tokens[t],steps=from===-1?1:dice,target=from===-1?0:from+dice,extraSix=dice===6;dice=null;rolling=true;selected=t;let n=0;const timer=setInterval(()=>{n++;players[p].tokens[t]=from===-1?0:Math.min(57,from+n);updateTokenPositions();if(n>=steps){clearInterval(timer);players[p].tokens[t]=target;const didCapture=capture(p,t);const won=players[p].tokens.every(v=>v===57);rolling=false;selected=null;if(won){gameOver=true;renderHud();return;}finishTurn(extraSix||didCapture||target===57);}},145)}
+function moveToken(t){if(dice===null||rolling||!legalMoves().some(m=>m.t===t))return;const p=turn,from=players[p].tokens[t],steps=from===-1?1:dice,target=from===-1?0:from+dice,extraSix=dice===6;dice=null;rolling=true;selected=t;const warrior=tokenMeshes[players[p].color*4+t];warrior.userData.walking=true;let n=0;const timer=setInterval(()=>{n++;players[p].tokens[t]=from===-1?0:Math.min(57,from+n);updateTokenPositions();if(n>=steps){clearInterval(timer);players[p].tokens[t]=target;warrior.userData.walking=false;warrior.userData.legs.forEach(v=>v.rotation.x=0);warrior.userData.arms.forEach(v=>v.rotation.x=0);const didCapture=capture(p,t);const won=players[p].tokens.every(v=>v===57);rolling=false;selected=null;if(won){gameOver=true;renderHud();return;}finishTurn(extraSix||didCapture||target===57);}},145)}
 function markLegal(){const legal=new Set(legalMoves().map(m=>m.t));tokenMeshes.forEach((g,i)=>{const color=Math.floor(i/4),t=i%4;g.userData.legal=!rolling&&!gameOver&&players[turn]?.color===color&&legal.has(t);});}
 let dieDragVelocity=new THREE.Vector3(),dieLastDragPoint=new THREE.Vector3(),diePhysicsTimer=null,dieDragSampleTime=0;
 function rollDice(){
@@ -275,7 +289,7 @@ function rollDice(){
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();function setPointerRay(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-(e.clientY-r.top)/r.height*2+1;raycaster.setFromCamera(pointer,camera)}renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&activePointers.size>0)return;setPointerRay(e);const dh=raycaster.intersectObject(dieGroup,true);if(dh.length&&dieGroup.visible&&dice===null&&!rolling){dieDragging=true;diePointerId=e.pointerId;dieDragVelocity.set(0,0,0);dieDragSampleTime=performance.now();renderer.domElement.setPointerCapture(e.pointerId);document.querySelector('#message').textContent='Drag the die, then release to throw!';return;}const hits=raycaster.intersectObjects(tokenMeshes.filter(g=>g.visible).flatMap(g=>[g,...g.children]),true);if(hits.length){let obj=hits[0].object;while(obj&&obj.userData.tokenIndex===undefined&&obj.parent)obj=obj.parent;if(obj?.userData.tokenIndex!==undefined&&players[turn]?.color===obj.userData.color)moveToken(obj.userData.tokenIndex);}});renderer.domElement.addEventListener('pointermove',e=>{if(!dieDragging||e.pointerId!==diePointerId)return;setPointerRay(e);const hit=new THREE.Vector3();if(raycaster.ray.intersectPlane(boardPlane,hit)){const now=performance.now(),dt=Math.max(.008,(now-dieDragSampleTime)/1000),nextX=THREE.MathUtils.clamp(hit.x,-7.1,7.1),nextZ=THREE.MathUtils.clamp(hit.z,-7.1,7.1);dieDragVelocity.set((nextX-dieGroup.position.x)/dt,0,(nextZ-dieGroup.position.z)/dt);if(dieDragVelocity.length()>6)dieDragVelocity.setLength(6);dieDragSampleTime=now;dieGroup.position.set(nextX,1.12,nextZ);}});function finishDieDrag(e){if(!dieDragging||e.pointerId!==diePointerId)return;dieDragging=false;diePointerId=null;rollDice()}renderer.domElement.addEventListener('pointerup',finishDieDrag);renderer.domElement.addEventListener('pointercancel',finishDieDrag);
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();const v=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));const dist=Math.max(9/v,9/(v*camera.aspect))*1.16;const dir=new THREE.Vector3(17,20,21).normalize();camera.position.copy(dir.multiplyScalar(dist));camera.lookAt(0,0,0);}addEventListener('resize',resize);resize();
 const activePointers=new Map();let gesture=null;function clampZoom(){const d=camera.position.length();camera.position.setLength(THREE.MathUtils.clamp(d,15,58));camera.lookAt(0,0,0)}function pointerDistance(){const p=[...activePointers.values()];return Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)}renderer.domElement.addEventListener('pointerdown',e=>{if(dieDragging)return;renderer.domElement.setPointerCapture(e.pointerId);activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(activePointers.size===1)gesture={kind:'drag',x:e.clientX,y:e.clientY,az:camera.position.x,el:camera.position.z};else if(activePointers.size===2)gesture={kind:'pinch',distance:pointerDistance(),cameraDistance:camera.position.length()};});renderer.domElement.addEventListener('pointermove',e=>{if(dieDragging||!activePointers.has(e.pointerId))return;activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(activePointers.size>=2&&gesture?.kind==='pinch'){const d=pointerDistance(),next=gesture.cameraDistance*(gesture.distance/Math.max(1,d));camera.position.setLength(THREE.MathUtils.clamp(next,15,58));camera.lookAt(0,0,0)}else if(activePointers.size===1&&gesture?.kind==='drag'){const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;camera.position.x=gesture.az+dx*.018;camera.position.z=gesture.el+dy*.018;camera.lookAt(0,0,0)}});function endPointer(e){activePointers.delete(e.pointerId);gesture=activePointers.size===1?{kind:'drag',...(()=>{const p=[...activePointers.values()][0];return{x:p.x,y:p.y,az:camera.position.x,el:camera.position.z}})()}:null}renderer.domElement.addEventListener('pointerup',endPointer);renderer.domElement.addEventListener('pointercancel',endPointer);renderer.domElement.addEventListener('wheel',e=>{camera.position.multiplyScalar(e.deltaY>0?1.08:.92);clampZoom()},{passive:true});
-let lastFrame=0;function animate(now=0){requestAnimationFrame(animate);const frameInterval=IS_MOBILE?1000/30:1000/50;if(now-lastFrame<frameInterval)return;const delta=Math.min((now-lastFrame)/1000,.05);lastFrame=now;const time=now*.001;tokenMeshes.forEach((g,i)=>{if(!g.visible)return;const target=g.userData.target;if(target){g.position.x=THREE.MathUtils.damp(g.position.x,target.x,12,delta);g.position.z=THREE.MathUtils.damp(g.position.z,target.z,12,delta);}g.position.y=.18+Math.sin(time*3+i)*.025;g.rotation.y=THREE.MathUtils.damp(g.rotation.y,g.userData.legal?Math.sin(time*2+i)*.12:0,7,delta);if(g.userData.legal){g.scale.setScalar(1+.075*Math.sin(time*7));}else g.scale.setScalar(1);});renderer.render(scene,camera)}document.querySelectorAll('[data-count]').forEach(b=>b.onclick=()=>{count=+b.dataset.count;document.querySelectorAll('[data-count]').forEach(x=>x.classList.toggle('active',x===b))});
+let lastFrame=0;function animate(now=0){requestAnimationFrame(animate);const frameInterval=IS_MOBILE?1000/30:1000/50;if(now-lastFrame<frameInterval)return;const delta=Math.min((now-lastFrame)/1000,.05);lastFrame=now;const time=now*.001;tokenMeshes.forEach((g,i)=>{if(!g.visible)return;const target=g.userData.target;if(target){g.position.x=THREE.MathUtils.damp(g.position.x,target.x,12,delta);g.position.z=THREE.MathUtils.damp(g.position.z,target.z,12,delta);}const walking=!!g.userData.walking;const phase=time*11+i*.7;g.position.y=.18+(walking?Math.abs(Math.sin(phase))*.045:Math.sin(time*3+i)*.012);if(g.userData.legs){g.userData.legs.forEach((leg,k)=>{leg.rotation.x=THREE.MathUtils.damp(leg.rotation.x,walking?Math.sin(phase+k*Math.PI)*.58:0,walking?14:8,delta);});g.userData.arms.forEach((arm,k)=>{const swing=walking?Math.sin(phase+k*Math.PI)*.42:0;arm.rotation.x=THREE.MathUtils.damp(arm.rotation.x,swing,walking?14:8,delta);});}g.rotation.y=THREE.MathUtils.damp(g.rotation.y,g.userData.legal?Math.sin(time*2+i)*.12:0,7,delta);const pulse=g.userData.legal?1+.06*Math.sin(time*7):1;g.scale.setScalar(.5*pulse);});renderer.render(scene,camera)}document.querySelectorAll('[data-count]').forEach(b=>b.onclick=()=>{count=+b.dataset.count;document.querySelectorAll('[data-count]').forEach(x=>x.classList.toggle('active',x===b))});
 document.querySelector('#start').onclick=()=>{makePlayers();document.querySelector('#setup').classList.add('hidden');document.querySelector('#roll').disabled=false;document.querySelector('#message').textContent='A six gets a token out of its base.';markLegal()};
 document.querySelector('#roll').onclick=rollDice;
 document.querySelector('#new').onclick=()=>{document.querySelector('#setup').classList.remove('hidden');document.querySelector('#roll').disabled=true};
