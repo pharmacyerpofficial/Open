@@ -643,7 +643,7 @@ function tokenFacingAngle(player,t){
  let from,to;
  // While a step is in progress, face the actual destination tile being approached.
  if(activeMove&&activeMove.p===player&&activeMove.t===t&&activeMove.warrior.userData.walking){from=activeMove.fromPos;to=activeMove.toPos;}
- else if(v<0){from=homePosition(color,t);to=posCell(...tokenCell(color,0));}
+ else if(v<0){from=homePosition(color,t);to=new THREE.Vector3(0,0,0);}
  else if(v>=57){from=tokenPosition(player,t);to=new THREE.Vector3(0,0,0);}
  else {from=posCell(...tokenCell(color,v));to=posCell(...tokenCell(color,Math.min(57,v+1)));}
  const dx=to.x-from.x,dz=to.z-from.z;
