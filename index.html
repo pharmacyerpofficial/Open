@@ -573,22 +573,15 @@ function makeToken(color,index){
   );
   mesh(new THREE.TubeGeometry(curve,12,.0025,6,false),hairShadow,headRoot);
  }
- // Refined narrow leather belt and compact waist wrap follow the slim silhouette.
- const belt=mesh(new THREE.CylinderGeometry(.119,.126,.075,40,1,true),leather,g,0,.355,0);
- belt.scale.set(1,.9,.82);
- const beltEdge=mesh(new THREE.TorusGeometry(.122,.008,8,40),hairShadow,g,0,.394,0);beltEdge.rotation.x=Math.PI/2;
- const buckle=mesh(new THREE.BoxGeometry(.075,.067,.022),gold,g,0,.36,.113);
- const buckleInset=mesh(new THREE.BoxGeometry(.035,.033,.012),hairShadow,g,0,.36,.127);
+ // Shirtless barbarian torso with fitted shorts; no chest armor or cloth shirt.
+ // The shorts sit at the hips and end above the knees, leaving both legs clearly visible.
+ const shorts=mesh(new THREE.CylinderGeometry(.132,.145,.205,40,1,false),clothMat,g,0,.245,0);
+ shorts.scale.set(1,.9,.84);
+ const shortsWaist=mesh(new THREE.TorusGeometry(.133,.012,8,40),leather,g,0,.338,0);shortsWaist.rotation.x=Math.PI/2;
+ const shortsHem=mesh(new THREE.TorusGeometry(.141,.009,8,40),wrapMat,g,0,.153,0);shortsHem.rotation.x=Math.PI/2;
  for(const side of [-1,1]){
-  const rivet=mesh(new THREE.SphereGeometry(.008,10,8),steelDark,g,side*.025,.36,.137);
- }
- // Small fitted waist cloth, with stitched edge and two natural hanging tabs.
- const waist=mesh(new THREE.CylinderGeometry(.126,.139,.145,32,1,true),clothMat,g,0,.255,0);
- waist.scale.set(1,.9,.82);
- const hem=mesh(new THREE.TorusGeometry(.135,.006,7,36),wrapMat,g,0,.188,0);hem.rotation.x=Math.PI/2;
- for(const side of [-1,1]){
-  const strap=mesh(new THREE.BoxGeometry(.035,.135,.025),wrapMat,g,side*.105,.27,.09);strap.rotation.z=side*.16;
-  const stitch=mesh(new THREE.BoxGeometry(.006,.105,.006),hairShadow,g,side*.105,.27,.105);stitch.rotation.z=side*.16;
+  const seam=mesh(new THREE.BoxGeometry(.009,.14,.012),wrapMat,g,side*.126,.245,.035);
+  seam.rotation.z=side*.06;
  }
  // Subtle natural skin details: collarbone arcs and a soft navel, not exaggerated muscles.
  for(const side of [-1,1]){
@@ -639,10 +632,11 @@ function makeToken(color,index){
   }
   arms.push(pivot);
  }
- // Twin forged short-swords: both hands carry a distinct, readable blade.
+ // One clearly visible forged short-sword in the right hand.
+ // The left hand stays empty, so the silhouette never reads as two sword handles.
  const swords=[];
  function makeSword(arm,side){
-  const sword=new THREE.Group();sword.position.set(side*.025,-.49,.08);sword.rotation.z=side*.055;arm.add(sword);
+  const sword=new THREE.Group();sword.position.set(side*.07,-.49,.095);sword.rotation.z=-side*.92;arm.add(sword);
   mesh(new THREE.CylinderGeometry(.019,.024,.16,16),leather,sword,0,-.015,0);
   for(let r=0;r<5;r++){
    const wrap=mesh(new THREE.TorusGeometry(.021,.0035,7,16),wrapMat,sword,0,-.075+r*.03,.001);
@@ -668,7 +662,7 @@ function makeToken(color,index){
   }
   swords.push(sword);
  }
- makeSword(arms[0],-1);makeSword(arms[1],1);
+ makeSword(arms[1],1);
  g.scale.set(.76,.72,.76);
  g.userData={color,tokenIndex:index,legs,arms,head:headRoot,torso,cape:null,swords,walking:false,walkPhase:0,attackTime:0};
  scene.add(g);return g;
