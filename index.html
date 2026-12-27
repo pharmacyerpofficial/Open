@@ -253,7 +253,13 @@ function rollDice(){
  const swipeSpeed=Math.min(dieDragVelocity.length(),2.4);
  const velocity=new THREE.Vector3(dieDragVelocity.x*.42,1.8+swipeSpeed*.16,dieDragVelocity.z*.42);
  if(velocity.length()>3)velocity.setLength(3);
- const spin=new THREE.Vector3((Math.random()-.5)*(.9+swipeSpeed*.8),(.5-Math.random())*.45,(Math.random()-.5)*(.9+swipeSpeed*.8));
+ // Strong, visible angular velocity on all three axes. Swipe direction adds a little roll bias.
+ const spin=new THREE.Vector3(
+  (Math.random()-.5)*(7.5+swipeSpeed*2.2)+dieDragVelocity.z*.9,
+  (Math.random()-.5)*(4.5+swipeSpeed*1.2),
+  (Math.random()-.5)*(7.5+swipeSpeed*2.2)-dieDragVelocity.x*.9
+ );
+ if(spin.length()<7)spin.setLength(7);
  let previous=performance.now(),accumulator=0,elapsed=0,quietTime=0,contactTime=0;
  function supportRadius(){localUp.copy(up).applyQuaternion(dieGroup.quaternion.clone().invert());return half*(Math.abs(localUp.x)+Math.abs(localUp.y)+Math.abs(localUp.z));}
  dieGroup.position.y=Math.max(dieGroup.position.y,floorAt(dieGroup.position.x,dieGroup.position.z)+supportRadius()+.02);
@@ -268,11 +274,11 @@ function rollDice(){
    const ground=floorAt(dieGroup.position.x,dieGroup.position.z),support=supportRadius();
    if(dieGroup.position.y-support<=ground){
     dieGroup.position.y=ground+support;if(velocity.y<0)velocity.y=-velocity.y*.16;if(Math.abs(velocity.y)<.24)velocity.y=0;
-    contactTime+=fixed;const friction=Math.exp(-5.2*fixed);velocity.x*=friction;velocity.z*=friction;spin.multiplyScalar(Math.exp(-3.6*fixed));
-   }else{contactTime=0;velocity.x*=Math.exp(-.28*fixed);velocity.z*=Math.exp(-.28*fixed);spin.multiplyScalar(Math.exp(-.22*fixed));}
+    contactTime+=fixed;const friction=Math.exp(-5.2*fixed);velocity.x*=friction;velocity.z*=friction;spin.multiplyScalar(Math.exp(-1.45*fixed));
+   }else{contactTime=0;velocity.x*=Math.exp(-.28*fixed);velocity.z*=Math.exp(-.28*fixed);spin.multiplyScalar(Math.exp(-.12*fixed));}
    accumulator-=fixed;
   }
-  const slow=contactTime>.18&&Math.abs(velocity.x)+Math.abs(velocity.z)<.10&&Math.abs(velocity.y)<.12&&spin.length()<.24;
+  const slow=contactTime>.18&&Math.abs(velocity.x)+Math.abs(velocity.z)<.10&&Math.abs(velocity.y)<.12&&spin.length()<.42;
   quietTime=slow?quietTime+frame:0;
   if((quietTime>.22&&elapsed>.65)||elapsed>5.5){
    settleDieOnNearestFace(260).then(result=>{
