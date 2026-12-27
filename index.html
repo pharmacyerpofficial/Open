@@ -223,8 +223,18 @@ function makeToken(color,index){
  const headRoot=new THREE.Group();headRoot.position.y=-.22;headRoot.scale.set(1.2,1.2,1.2);g.add(headRoot);
  // Neck and sculpted head with a defined jaw.
  link(headRoot,[0,1.08,0],[0,1.23,0],.052,.05,skinMat);
- ellipsoid(headRoot,skinMat,0,1.34,0,.151,.19,.132);
- ellipsoid(headRoot,skinLight,0,1.255,.025,.125,.105,.115);
+ const faceGeo=new THREE.SphereGeometry(1,64,48);
+ const facePos=faceGeo.attributes.position;
+ for(let v=0;v<facePos.count;v++){
+  const x=facePos.getX(v),y=facePos.getY(v),z=facePos.getZ(v);
+  const jaw=THREE.MathUtils.smoothstep(y,-.72,-.08);
+  const cheek=Math.exp(-Math.pow((y+.12)/.34,2))*.055;
+  const width=.78+.22*jaw+cheek;
+  const forehead=1+.035*THREE.MathUtils.smoothstep(y,.15,.85);
+  facePos.setXYZ(v,x*.151*width,y*.19,z*.132*forehead);
+ }
+ faceGeo.computeVertexNormals();
+ mesh(faceGeo,skinMat,headRoot,0,1.34,0);
  for(const side of [-1,1]){
   ellipsoid(headRoot,skinMat,side*.105,1.31,.025,.052,.065,.064);
   // Deep eye socket, oversized whites, colored iris, pupil and catchlight.
