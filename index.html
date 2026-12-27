@@ -155,46 +155,64 @@ const skirtStone=mat(0x514b40,.82),skirtTrim=mat(0xc19a57,.48,.3);
 for(const z of [-9.02,9.02]){box(18.35,1.18,.34,skirtStone,0,-.72,z);box(18.55,.12,.48,skirtTrim,0,-.13,z);box(18.35,.1,.38,standStone,0,-1.29,z);}
 for(const x of [-9.02,9.02]){box(.34,1.18,18.35,skirtStone,x,-.72,0);box(.48,.12,18.55,skirtTrim,x,-.13,0);box(.38,.1,18.35,standStone,x,-1.29,0);}
 for(const [x,z] of [[-9.05,-9.05],[9.05,-9.05],[-9.05,9.05],[9.05,9.05]]){const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.38,.48,1.65,8),standStone);pillar.position.set(x,-.25,z);pillar.castShadow=!IS_MOBILE;scene.add(pillar);const cap=new THREE.Mesh(new THREE.CylinderGeometry(.53,.53,.16,8),standGold);cap.position.set(x,.61,z);scene.add(cap);}
-for(let i=0;i<24;i++){const a=i/24*Math.PI*2,x=Math.cos(a)*22,z=Math.sin(a)*22;const col=new THREE.Mesh(new THREE.CylinderGeometry(.22,.3,3.1,8),standStone);col.position.set(x,1.42,z);col.castShadow=!IS_MOBILE;scene.add(col);const capital=new THREE.Mesh(new THREE.CylinderGeometry(.38,.32,.22,8),standGold);capital.position.set(x,3.08,z);scene.add(capital);if(i%2===0){const flame=new THREE.Mesh(new THREE.ConeGeometry(.16,.48,7),flameMat);flame.position.set(x,3.48,z);scene.add(flame);}}
-const outerFloor=new THREE.Mesh(new THREE.PlaneGeometry(58,58),mat(0x303d37,.98));outerFloor.rotation.x=-Math.PI/2;outerFloor.position.y=-1.34;outerFloor.receiveShadow=true;scene.add(outerFloor);
-// Monumental outer amphitheatre shell: segmented stone walls leave eight open entrances.
-const arenaShellMat=new THREE.MeshStandardMaterial({color:0x59645c,roughness:.9,metalness:.04,side:THREE.DoubleSide});
-const arenaShellTrim=mat(0xb18a50,.42,.3),arenaShadowMat=mat(0x252f2b,.94);
-const shellRadius=24.4,shellSegments=8,shellStep=Math.PI*2/shellSegments;
+// Open grand colonnade: tall columns frame the stands without blocking the board.
+const grandColumnMat=mat(0x777466,.82),grandCapitalMat=mat(0xc0a16a,.42,.28);
+const grandColumns=new THREE.InstancedMesh(new THREE.CylinderGeometry(.24,.34,3.35,10),grandColumnMat,20),grandCaps=new THREE.InstancedMesh(new THREE.CylinderGeometry(.43,.36,.24,10),grandCapitalMat,20),grandBases=new THREE.InstancedMesh(new THREE.CylinderGeometry(.48,.48,.2,10),standStone,20),grandDummy=new THREE.Object3D();
+for(let i=0;i<20;i++){
+ const a=i/20*Math.PI*2,x=Math.cos(a)*22.7,z=Math.sin(a)*22.7;
+ grandDummy.position.set(x,1.05,z);grandDummy.rotation.y=-a;grandDummy.updateMatrix();grandColumns.setMatrixAt(i,grandDummy.matrix);
+ grandDummy.position.y=2.84;grandDummy.updateMatrix();grandCaps.setMatrixAt(i,grandDummy.matrix);
+ grandDummy.position.y=-.72;grandDummy.updateMatrix();grandBases.setMatrixAt(i,grandDummy.matrix);
+}
+grandColumns.instanceMatrix.needsUpdate=true;grandCaps.instanceMatrix.needsUpdate=true;grandBases.instanceMatrix.needsUpdate=true;
+grandColumns.castShadow=!IS_MOBILE;grandColumns.receiveShadow=true;scene.add(grandColumns);scene.add(grandCaps);scene.add(grandBases);
+// Five broad stepped seating terraces with visible stone risers and gold nosing.
+for(let row=0;row<5;row++){
+ const inner=13.35+row*1.18,outer=inner+1.12,y=.04+row*.43;
+ const tierGeo=new THREE.RingGeometry(inner,outer,128),tierMat=mat([0x77766b,0x686b62,0x77766b,0x686b62,0x77766b][row],.88);
+ const tier=new THREE.Mesh(tierGeo,tierMat);tier.rotation.x=-Math.PI/2;tier.position.y=y;tier.receiveShadow=true;scene.add(tier);
+ const riserGeo=new THREE.CylinderGeometry(outer,outer,.43,128,1,true);
+ const riser=new THREE.Mesh(riserGeo,standStone);riser.position.y=y-.215;riser.receiveShadow=true;scene.add(riser);
+ const nosing=new THREE.Mesh(new THREE.TorusGeometry(outer-.035,.055,6,128),standGold);
+ nosing.rotation.x=Math.PI/2;nosing.position.y=y+.035;scene.add(nosing);
+}
+// Recessed dark aisle channels divide the seating into clear spectator sections.
+for(let i=0;i<8;i++){
+ const a=i*Math.PI/4,aisle=new THREE.Mesh(new THREE.BoxGeometry(1.05,.12,6.2),mat(0x343d37,.94));
+ aisle.position.set(Math.cos(a)*16.4,.78,Math.sin(a)*16.4);aisle.rotation.y=-a;scene.add(aisle);
+}
+// Lower, broken perimeter wall keeps the amphitheatre open and the seating visible from the camera.
+const shellRadius=25.4,shellSegments=12,shellStep=Math.PI*2/shellSegments;
 for(let i=0;i<shellSegments;i++){
- const wallGeo=new THREE.CylinderGeometry(shellRadius,shellRadius,4.7,18,1,true,i*shellStep+.055,shellStep-.11);
- const wall=new THREE.Mesh(wallGeo,arenaShellMat);wall.position.y=1.05;wall.receiveShadow=true;wall.castShadow=!IS_MOBILE;scene.add(wall);
+ const wallGeo=new THREE.CylinderGeometry(shellRadius,shellRadius,2.25,12,1,true,i*shellStep+.12,shellStep-.24);
+ const wall=new THREE.Mesh(wallGeo,new THREE.MeshStandardMaterial({color:0x59645c,roughness:.9,side:THREE.DoubleSide}));
+ wall.position.y=-.05;wall.receiveShadow=true;wall.castShadow=!IS_MOBILE;scene.add(wall);
 }
-for(const [y,tube,color] of [[-1.28,.16,0x716b5d],[3.42,.22,0xb18a50],[3.68,.075,0xe0bd70]]){
+for(const [y,tube,color] of [[-1.18,.16,0x716b5d],[1.12,.17,0xb18a50],[1.34,.055,0xe0bd70]]){
  const rim=new THREE.Mesh(new THREE.TorusGeometry(shellRadius,tube,8,160),mat(color,.48,.26));
- rim.rotation.x=Math.PI/2;rim.position.y=y;rim.receiveShadow=true;scene.add(rim);
+ rim.rotation.x=Math.PI/2;rim.position.y=y;scene.add(rim);
 }
-const buttressGeo=new THREE.BoxGeometry(.58,4.9,.72),buttresses=new THREE.InstancedMesh(buttressGeo,standStone,32),buttressDummy=new THREE.Object3D();
-for(let i=0;i<32;i++){
- const a=i/32*Math.PI*2;buttressDummy.position.set(Math.cos(a)*24.25,1.05,Math.sin(a)*24.25);
- buttressDummy.rotation.y=-a;buttressDummy.updateMatrix();buttresses.setMatrixAt(i,buttressDummy.matrix);
- buttresses.setColorAt(i,new THREE.Color(i%4===0?0x777466:0x625f55));
-}
-buttresses.instanceMatrix.needsUpdate=true;buttresses.castShadow=!IS_MOBILE;buttresses.receiveShadow=true;scene.add(buttresses);
-// Radial stone paving and fine brass inlay make the arena floor read as a finished plaza.
-for(const [radius,tube,color] of [[18.9,.10,0x77796d],[19.18,.035,0xc3a064],[25.1,.11,0x4b554d],[27.1,.07,0x8e7957]]){
+// Radial stone paving and fine brass inlay create a finished entrance plaza.
+for(const [radius,tube,color] of [[19.1,.10,0x77796d],[19.38,.035,0xc3a064],[26.1,.11,0x4b554d],[27.1,.07,0x8e7957]]){
  const inlay=new THREE.Mesh(new THREE.TorusGeometry(radius,tube,6,160),mat(color,.72,.18));
  inlay.rotation.x=Math.PI/2;inlay.position.y=-1.285;scene.add(inlay);
 }
 const pavingGeo=new THREE.BoxGeometry(.16,.045,3.15),paving=new THREE.InstancedMesh(pavingGeo,arenaWallMat,64),pavingDummy=new THREE.Object3D();
 for(let i=0;i<64;i++){
- const a=i/64*Math.PI*2;pavingDummy.position.set(Math.cos(a)*20.95,-1.29,Math.sin(a)*20.95);
+ const a=i/64*Math.PI*2;pavingDummy.position.set(Math.cos(a)*21.1,-1.29,Math.sin(a)*21.1);
  pavingDummy.rotation.y=-a;pavingDummy.updateMatrix();paving.setMatrixAt(i,pavingDummy.matrix);
 }
 paving.instanceMatrix.needsUpdate=true;paving.receiveShadow=true;scene.add(paving);
-// Gold-capped entrance markers and broad stair-like thresholds at the eight wall openings.
+// Eight monumental entrance pylons with gold crowns and warm emissive lanterns.
+const pylonGeo=new THREE.CylinderGeometry(.34,.48,3.15,8),pylons=new THREE.InstancedMesh(pylonGeo,standStone,8),pylonCaps=new THREE.InstancedMesh(new THREE.CylinderGeometry(.58,.52,.24,8),standGold,8),pylonDummy=new THREE.Object3D();
 for(let i=0;i<8;i++){
- const a=(i+.5)*shellStep,x=Math.cos(a)*23.65,z=Math.sin(a)*23.65;
- const marker=new THREE.Mesh(new THREE.CylinderGeometry(.38,.48,.28,8),arenaShellTrim);
- marker.position.set(x,-1.12,z);marker.castShadow=!IS_MOBILE;scene.add(marker);
- const crest=new THREE.Mesh(new THREE.OctahedronGeometry(.22,0),arenaShellTrim);
- crest.position.set(x,3.88,z);crest.scale.set(1,1.35,1);scene.add(crest);
+ const a=(i+.5)*shellStep,x=Math.cos(a)*24.9,z=Math.sin(a)*24.9;
+ pylonDummy.position.set(x,.25,z);pylonDummy.updateMatrix();pylons.setMatrixAt(i,pylonDummy.matrix);
+ pylonDummy.position.y=1.95;pylonDummy.updateMatrix();pylonCaps.setMatrixAt(i,pylonDummy.matrix);
+ const lantern=new THREE.Mesh(new THREE.OctahedronGeometry(.22,0),flameMat);lantern.position.set(x,2.25,z);scene.add(lantern);
 }
+pylons.instanceMatrix.needsUpdate=true;pylonCaps.instanceMatrix.needsUpdate=true;pylons.castShadow=!IS_MOBILE;scene.add(pylons);scene.add(pylonCaps);
+const outerFloor=new THREE.Mesh(new THREE.PlaneGeometry(58,58),mat(0x303d37,.98));outerFloor.rotation.x=-Math.PI/2;outerFloor.position.y=-1.34;outerFloor.receiveShadow=true;scene.add(outerFloor);
 // Consolidate the completed static arena before creating dynamic dice and warriors.
 batchStaticScene();
 // Tiny fence posts around the colored gardens.
