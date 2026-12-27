@@ -199,6 +199,7 @@ async function loadWarriorAsset() {
       const base = bases[player];
       const [dx, dz] = pads[padIndex];
       const root = instance.rootNodes[0];
+      tokenRoots[i] = root;
       root.position = new Vector3(base.cx + dx * 1.05, 0.62, base.cz + dz * 1.05);
       root.scaling = new Vector3(0.72, 0.72, 0.72);
       placeholder.setEnabled(false);
@@ -206,6 +207,7 @@ async function loadWarriorAsset() {
       instance.rootNodes.forEach(node => {
         if (node.getChildMeshes) node.getChildMeshes().forEach(mesh => shadows.addShadowCaster(mesh));
       });
+      if (gameStarted) setTokenPickability();
     });
     status.textContent = "Babylon.js ready · 16 rigged GLB warriors instantiated · tap the die to roll";
   } catch {
@@ -312,7 +314,7 @@ const GAME_LANES = [
 const SAFE_SQUARES = new Set([1,9,14,22,27,35,40,48]);
 const playerNames = ["Red","Green","Yellow","Blue"];
 let activePlayers = [0,1,2,3], currentPlayer = 0, turnRoll = null;
-let gameStarted = true, moveBusy = false;
+let gameStarted = false, moveBusy = false;
 const progress = Array.from({length:4},()=>[-1,-1,-1,-1]);
 function homeSpot(color,index){
   const [dx,dz]=pads[index];
@@ -434,6 +436,16 @@ function rollTurn(){
 }
 diceBody.actionManager.actions.length=0;
 diceBody.actionManager.registerAction(new ExecuteCodeAction(ActionManager.OnPickTrigger,rollTurn));
+document.querySelectorAll("[data-player-count]").forEach(button=>button.addEventListener("click",()=>{
+  const count=Number(button.dataset.playerCount);
+  activePlayers=count===2?[0,2]:count===3?[0,1,2]:[0,1,2,3];
+  document.querySelectorAll("[data-player-count]").forEach(b=>b.classList.toggle("selected",b===button));
+}));
+document.querySelector("#startGame").addEventListener("click",()=>{
+  progress.forEach(row=>row.fill(-1));currentPlayer=0;turnRoll=null;moveBusy=false;gameStarted=true;
+  syncTokenPositions();document.querySelector("#startPanel").classList.add("closed");
+  say(playerNames[activePlayers[0]]+" starts · tap the die to roll");setTokenPickability();
+});
 scene.onPointerObservable.add(info=>{
   if(info.type!==PointerEventTypes.POINTERPICK||!info.pickInfo?.hit)return;
   const mesh=info.pickInfo.pickedMesh, meta=mesh?.metadata;
