@@ -164,7 +164,7 @@ dieDebugToggle.onclick=()=>{dieDebugEnabled=!dieDebugEnabled;dieDebugPanel.class
 function dieFaceScores(){const up=new THREE.Vector3(0,1,0);return Object.entries(dieFaceNormals).map(([value,n])=>({value:Number(value),dot:n.clone().applyQuaternion(dieGroup.quaternion).normalize().dot(up)})).sort((a,b)=>b.dot-a.dot);}
 function showDieDebug(data,force=false){if(!dieDebugEnabled)return;const now=performance.now();if(!force&&now-dieDebugLastUpdate<120)return;dieDebugLastUpdate=now;dieDebugPanel.textContent=data;}
 
-let dieDragging=false,diePointerId=null,dieHome=new THREE.Vector3(),dieMoveTarget=new THREE.Vector3(),dieMoveActive=false,dieThrowing=false,diePlacedColor=null;const boardPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);function placeTurnDie(){dieGroup.visible=!!players.length&&!gameOver;if(!dieGroup.visible)return;const color=players[turn].color;const center=posCell(color===0||color===3?3:11,color===0||color===1?3:11);dieHome.set(center.x,1.04,center.z);if(diePlacedColor!==color){if(diePlacedColor===null||!dieGroup.visible){dieGroup.position.copy(dieHome);dieMoveActive=false;}else{dieMoveTarget.copy(dieHome);dieMoveActive=true;}diePlacedColor=color;}dieGroup.scale.setScalar(.94);dieCube.material=[dieMaterial,dieEdgeMaterial];setDieFace(dice||lastRoll||5);}
+let dieDragging=false,diePointerId=null,dieHome=new THREE.Vector3(0,1.04,0),dieMoveTarget=new THREE.Vector3(),dieMoveActive=false,dieThrowing=false,dieInitialized=false;const boardPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);function placeTurnDie(){dieGroup.visible=!!players.length&&!gameOver;if(!dieGroup.visible)return;dieHome.set(0,1.04,0);if(!dieInitialized){dieGroup.position.copy(dieHome);dieInitialized=true;}dieGroup.scale.setScalar(.94);dieCube.material=[dieMaterial,dieEdgeMaterial];setDieFace(dice||lastRoll||5);}
 const tokenMaterial=COLORS.map(c=>new THREE.MeshPhysicalMaterial({color:c,roughness:.42,metalness:.02,clearcoat:.22,clearcoatRoughness:.35}));
 const tokenCloth=COLORS.map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.82,metalness:0}));
 const skinMat=new THREE.MeshStandardMaterial({color:0xc9875e,roughness:.78});
@@ -244,7 +244,7 @@ function rollDice(){
  if(dice!==null||rolling||gameOver||dieThrowing)return;
  rolling=true;dieThrowing=true;renderHud();
  const floorAt=(x,z)=>{const ax=Math.abs(x),az=Math.abs(z);if(ax<1.5&&az<1.5)return .52;if(ax>2.1&&ax<6.9&&az>2.1&&az<6.9)return .34;if(ax<7.1&&az<7.1)return .25;if(ax<8.85&&az<8.85)return -.01;return -.14;};
- const half=.355*dieGroup.scale.x,up=new THREE.Vector3(0,1,0),localUp=new THREE.Vector3(),axis=new THREE.Vector3();
+ const half=.355*dieGroup.scale.x,up=new THREE.Vector3(0,1,0),localUp=new THREE.Vector3(),axis=new THREE.Vector3(),faceWorld=new THREE.Vector3(),tiltAxis=new THREE.Vector3();
  // Sample a genuinely uniform random 3D orientation (Shoemake method).
  // No face/result is selected: the final upward face is still measured after the tumble.
  const u1=Math.random(),u2=Math.random(),u3=Math.random();
@@ -274,7 +274,7 @@ function rollDice(){
    velocity.y-=18*fixed;dieGroup.position.addScaledVector(velocity,fixed);
    const spinSpeed=spin.length();
    if(spinSpeed>.0001){axis.copy(spin).multiplyScalar(1/spinSpeed);dieGroup.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis,spinSpeed*fixed)).normalize();}
-   for(const k of ["x","z"]){const limit=2.15,low=dieHome[k]-limit,high=dieHome[k]+limit;if(dieGroup.position[k]>high){wallHits++;dieGroup.position[k]=high;velocity[k]=-Math.abs(velocity[k])*.28;spin.multiplyScalar(.88);}else if(dieGroup.position[k]<low){wallHits++;dieGroup.position[k]=low;velocity[k]=Math.abs(velocity[k])*.28;spin.multiplyScalar(.88);}}
+   for(const k of ["x","z"]){const limit=8.15;if(dieGroup.position[k]>limit){wallHits++;dieGroup.position[k]=limit;velocity[k]=-Math.abs(velocity[k])*.28;spin.multiplyScalar(.88);}else if(dieGroup.position[k]<-limit){wallHits++;dieGroup.position[k]=-limit;velocity[k]=Math.abs(velocity[k])*.28;spin.multiplyScalar(.88);}}
    const ground=floorAt(dieGroup.position.x,dieGroup.position.z),support=supportRadius();
    const groundGap=dieGroup.position.y-support-ground;
    // Treat tiny separation as resting contact when the die is no longer rising.
@@ -297,6 +297,11 @@ function rollDice(){
     spin.x+=velocity.z*.28*fixed;spin.z-=velocity.x*.28*fixed;
     const friction=Math.exp(-7.0*fixed);velocity.x*=friction;velocity.z*=friction;
     spin.multiplyScalar(Math.exp(-3.6*fixed));
+    // Ground reaction creates a restoring torque toward the nearest stable face.
+    // This is continuous physics, not a final orientation snap or a chosen dice result.
+    let bestDot=-Infinity,bestNormal=null;
+    for(const normal of Object.values(dieFaceNormals)){faceWorld.copy(normal).applyQuaternion(dieGroup.quaternion).normalize();const dot=faceWorld.dot(up);if(dot>bestDot){bestDot=dot;bestNormal=normal;}}
+    if(bestNormal){faceWorld.copy(bestNormal).applyQuaternion(dieGroup.quaternion).normalize();const tiltAngle=Math.acos(THREE.MathUtils.clamp(bestDot,-1,1));tiltAxis.crossVectors(faceWorld,up);if(tiltAxis.lengthSq()>.000001)spin.addScaledVector(tiltAxis.normalize(),tiltAngle*20*fixed);}
     if(spin.length()>13)spin.setLength(13);
    }else{wasGrounded=false;contactTime=0;velocity.x*=Math.exp(-.28*fixed);velocity.z*=Math.exp(-.28*fixed);spin.multiplyScalar(Math.exp(-.12*fixed));}
    accumulator-=fixed;
@@ -344,7 +349,7 @@ renderer.domElement.addEventListener('pointermove',e=>{
  const hit=new THREE.Vector3();
  if(raycaster.ray.intersectPlane(boardPlane,hit)){
   const now=performance.now(),dt=Math.max(.008,(now-dieDragSampleTime)/1000);
-  const x=THREE.MathUtils.clamp(hit.x,dieHome.x-2.15,dieHome.x+2.15),z=THREE.MathUtils.clamp(hit.z,dieHome.z-2.15,dieHome.z+2.15);
+  const x=THREE.MathUtils.clamp(hit.x,-8.15,8.15),z=THREE.MathUtils.clamp(hit.z,-8.15,8.15);
   dieDragVelocity.set((x-dieGroup.position.x)/dt,0,(z-dieGroup.position.z)/dt);
   if(dieDragVelocity.length()>3.2)dieDragVelocity.setLength(3.2);
   dieDragSampleTime=now;dieGroup.position.set(x,1.12,z);
