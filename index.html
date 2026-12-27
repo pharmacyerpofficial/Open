@@ -221,11 +221,11 @@ function makeToken(color,index){
   arms.push(pivot);
  }
  // Sword in the right hand: guard, wrapped grip and tapered steel blade.
- const sword=new THREE.Group();sword.position.set(.205,.37,.08);sword.rotation.x=-.12;arms[1].add(sword);
+ const sword=new THREE.Group();sword.position.set(0,-.36,.08);sword.rotation.x=-.12;arms[1].add(sword);
  const grip=new THREE.Mesh(new THREE.CylinderGeometry(.025,.03,.14,10),leather);grip.position.y=-.02;sword.add(grip);
  const pommel=new THREE.Mesh(new THREE.SphereGeometry(.035,12,10),gold);pommel.position.y=-.095;sword.add(pommel);
  const guard=new THREE.Mesh(new THREE.BoxGeometry(.2,.035,.055),gold);guard.position.y=.065;sword.add(guard);
- const blade=new THREE.Mesh(new THREE.ConeGeometry(.055,.48,4),armor);blade.position.y=.31;blade.rotation.z=Math.PI;blade.castShadow=true;sword.add(blade);
+ const blade=new THREE.Mesh(new THREE.ConeGeometry(.055,.48,4),armor);blade.position.y=.31;blade.castShadow=true;sword.add(blade);
  const fuller=new THREE.Mesh(new THREE.BoxGeometry(.018,.31,.012),gold);fuller.position.set(0,.29,.035);sword.add(fuller);
  g.scale.setScalar(.5);
  g.userData={color,tokenIndex:index,legs,arms,walking:false,walkPhase:0};
