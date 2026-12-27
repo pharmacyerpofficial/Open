@@ -206,9 +206,9 @@ async function loadWarriorAsset() {
         if (node.getChildMeshes) node.getChildMeshes().forEach(mesh => shadows.addShadowCaster(mesh));
       });
     });
-    status.textContent = "Babylon.js ready · 16 rigged GLB warriors instantiated · " + (mobile ? "mobile profile" : "high quality profile");
+    status.textContent = "Babylon.js ready · 16 rigged GLB warriors instantiated · tap the die to roll";
   } catch {
-    status.textContent = "Babylon.js scene ready · GLB warrior slot prepared · placeholder warriors active";
+    status.textContent = "Babylon.js ready · placeholder warriors active · tap the die to roll";
   }
 }
 loadWarriorAsset();
@@ -248,7 +248,7 @@ faceDefs.forEach(f=>{
   face.position.copy(normal.scale(.531));
   if(f.axis==="x") face.rotation.y=f.sign*Math.PI/2;
   if(f.axis==="z" && f.sign===-1) face.rotation.y=Math.PI;
-  if(f.axis==="y" && f.sign===-1) face.rotation.x=Math.PI;
+  if(f.axis==="y") face.rotation.x=f.sign===1?-Math.PI/2:Math.PI/2;
   pipLayouts[f.n].forEach(([x,y])=>{
     const pip=MeshBuilder.CreateSphere("die-pip",{diameter:.115,segments:12},scene);
     pip.parent=face; pip.position.set(x,y,-.008); pip.material=pipMat;
