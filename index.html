@@ -264,7 +264,7 @@ function rollDice(){
   (Math.random()<.5?-1:1)*(9+Math.random()*15),
   (Math.random()<.5?-1:1)*(13+Math.random()*17)-dieDragVelocity.x*1.1
  );
- let previous=performance.now(),accumulator=0,elapsed=0,quietTime=0,contactTime=0,impactCount=0,wallHits=0;dieDebugRoll++;
+ let previous=performance.now(),accumulator=0,elapsed=0,quietTime=0,contactTime=0,impactCount=0,wallHits=0,wasGrounded=false;dieDebugRoll++;
  function supportRadius(){localUp.copy(up).applyQuaternion(dieGroup.quaternion.clone().invert());return half*(Math.abs(localUp.x)+Math.abs(localUp.y)+Math.abs(localUp.z));}
  dieGroup.position.y=Math.max(dieGroup.position.y,floorAt(dieGroup.position.x,dieGroup.position.z)+supportRadius()+.02);
  const fixed=1/120;
@@ -277,6 +277,8 @@ function rollDice(){
    for(const k of ["x","z"]){const limit=8.15;if(dieGroup.position[k]>limit){wallHits++;dieGroup.position[k]=limit;velocity[k]=-Math.abs(velocity[k])*.22;spin.multiplyScalar(.78);}else if(dieGroup.position[k]<-limit){wallHits++;dieGroup.position[k]=-limit;velocity[k]=Math.abs(velocity[k])*.22;spin.multiplyScalar(.78);}}
    const ground=floorAt(dieGroup.position.x,dieGroup.position.z),support=supportRadius();
    if(dieGroup.position.y-support<=ground){
+    if(!wasGrounded&&velocity.y<-.8)impactCount++;
+    wasGrounded=true;
     dieGroup.position.y=ground+support;
     if(velocity.y<0){
      const impact=Math.min(Math.abs(velocity.y),7);
@@ -291,7 +293,7 @@ function rollDice(){
     const friction=Math.exp(-5.2*fixed);velocity.x*=friction;velocity.z*=friction;
     spin.multiplyScalar(Math.exp(-1.35*fixed));
     if(spin.length()>13)spin.setLength(13);
-   }else{contactTime=0;velocity.x*=Math.exp(-.28*fixed);velocity.z*=Math.exp(-.28*fixed);spin.multiplyScalar(Math.exp(-.12*fixed));}
+   }else{wasGrounded=false;contactTime=0;velocity.x*=Math.exp(-.28*fixed);velocity.z*=Math.exp(-.28*fixed);spin.multiplyScalar(Math.exp(-.12*fixed));}
    accumulator-=fixed;
   }
   const slow=contactTime>.18&&Math.abs(velocity.x)+Math.abs(velocity.z)<.10&&Math.abs(velocity.y)<.12&&spin.length()<.42;
@@ -300,11 +302,14 @@ function rollDice(){
   showDieDebug('ROLL #'+dieDebugRoll+'  '+elapsed.toFixed(2)+'s\\n'+'phase: '+(slow?'SETTLING':'TUMBLING')+' | slow: '+slow+'\\n'+'position: '+[p.x,p.y,p.z].map(v=>v.toFixed(3)).join(' / ')+'\\n'+'velocity: '+[velocity.x,velocity.y,velocity.z].map(v=>v.toFixed(3)).join(' / ')+'\\n'+'angular speed: '+spin.length().toFixed(3)+' rad/s\\n'+'spin xyz: '+[spin.x,spin.y,spin.z].map(v=>v.toFixed(2)).join(' / ')+'\\n'+'quaternion xyzw: '+[q.x,q.y,q.z,q.w].map(v=>v.toFixed(3)).join(' / ')+'\\n'+'face-up scores: '+fs.map(f=>f.value+':'+f.dot.toFixed(3)).join('  ')+'\\n'+'contact: '+contactTime.toFixed(2)+'s | quiet: '+quietTime.toFixed(2)+'s\\n'+'impacts: '+impactCount+' | wall hits: '+wallHits);
 
   if((quietTime>.22&&elapsed>.65)||elapsed>5.5){
-   settleDieOnNearestFace(260).then(result=>{
+   const endReason=quietTime>.22&&elapsed>.65?'NATURAL SETTLE':'TIMEOUT';
+   const preSnapY=dieGroup.position.y,preSnapGap=preSnapY-supportRadius()-floorAt(dieGroup.position.x,dieGroup.position.z);
+   const finalVelocity=velocity.clone(),finalSpin=spin.clone(),finalContactTime=contactTime;
+   settleDieOnNearestFace().then(result=>{
     dieGroup.position.y=floorAt(dieGroup.position.x,dieGroup.position.z)+supportRadius();
     dice=result;lastRoll=result;setDieFace(result);document.querySelector('#dice').textContent=['','⚀','⚁','⚂','⚃','⚄','⚅'][result];
     rolling=false;dieThrowing=false;dieDragVelocity.set(0,0,0);renderHud();markLegal();
-     showDieDebug("FINAL ROLL #"+dieDebugRoll+"\\nresult: "+result+"\\nface scores: "+(dieGroup.userData.faceDebug||[]).map(f=>f.value+":"+f.dot.toFixed(4)).join("  ")+"\\nposition: "+dieGroup.position.toArray().map(v=>v.toFixed(3)).join(" / ")+"\\nquaternion: "+[dieGroup.quaternion.x,dieGroup.quaternion.y,dieGroup.quaternion.z,dieGroup.quaternion.w].map(v=>v.toFixed(4)).join(" / ")+"\\nphysics: "+elapsed.toFixed(2)+"s | impacts "+impactCount+" | wall hits "+wallHits,true);
+     showDieDebug("FINAL ROLL #"+dieDebugRoll+"\\nresult: "+result+"\\nface scores: "+(dieGroup.userData.faceDebug||[]).map(f=>f.value+":"+f.dot.toFixed(4)).join("  ")+"\\nposition: "+dieGroup.position.toArray().map(v=>v.toFixed(3)).join(" / ")+"\\nquaternion: "+[dieGroup.quaternion.x,dieGroup.quaternion.y,dieGroup.quaternion.z,dieGroup.quaternion.w].map(v=>v.toFixed(4)).join(" / ")+"\\nphysics: "+elapsed.toFixed(2)+"s | "+endReason+" | impacts "+impactCount+" | wall hits "+wallHits+"\\ncontact: "+finalContactTime.toFixed(2)+"s | pre-snap gap "+preSnapGap.toFixed(3)+" | pre-snap y "+preSnapY.toFixed(3)+"\\nlinear speed: "+finalVelocity.length().toFixed(3)+" | angular speed: "+finalSpin.length().toFixed(3),true);
     if(!legalMoves().length){document.querySelector('#message').textContent=result===6?'No legal move for this six. Roll again.':'No legal move for '+result+'. Turn passes.';setTimeout(()=>finishTurn(result===6),1100);}
     else {const d=dieGroup.userData.faceDebug||[];document.querySelector('#message').textContent='Measured '+result+' | face alignment: '+d.map(x=>x.value+':'+x.dot.toFixed(2)).join('  ');}
    });
