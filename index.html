@@ -341,23 +341,37 @@ function makeToken(color,index){
  for(const side of [-1,1]){
   const curl=ellipsoid(headRoot,hairMat,side*.145,1.405,.012,.045,.085,.052);curl.rotation.z=side*.35;
  }
+ // Sculpted beard silhouette: continuous cheek panels taper into a single pointed chin.
+ const beardShape=new THREE.Shape();
+ beardShape.moveTo(-.115,1.285);
+ beardShape.quadraticCurveTo(-.145,1.22,-.112,1.145);
+ beardShape.quadraticCurveTo(-.075,1.07,0,1.035);
+ beardShape.quadraticCurveTo(.075,1.07,.112,1.145);
+ beardShape.quadraticCurveTo(.145,1.22,.115,1.285);
+ beardShape.quadraticCurveTo(.065,1.245,0,1.255);
+ beardShape.quadraticCurveTo(-.065,1.245,-.115,1.285);
+ const beardGeo=new THREE.ExtrudeGeometry(beardShape,{depth:.035,bevelEnabled:true,bevelSegments:5,steps:1,bevelSize:.012,bevelThickness:.018,curveSegments:24});
+ beardGeo.computeVertexNormals();
+ const beard=mesh(beardGeo,beardMat,headRoot,0,0,.105);
+ // Curved moustache wings merge into the beard instead of sitting as separate capsules.
  for(const side of [-1,1]){
-  const sideLock=mesh(new THREE.CapsuleGeometry(.042,.13,5,12),hairMat,headRoot,side*.135,1.36,.005);sideLock.rotation.z=side*.12;
-  // Full beard follows the jaw and tapers to a strong point.
-  ellipsoid(headRoot,beardMat,side*.045,1.19,.093,.065,.09,.06);
-  const moustache=mesh(new THREE.CapsuleGeometry(.026,.065,5,10),beardMat,headRoot,side*.034,1.265,.145);moustache.rotation.z=side*.25;
+  const moustacheCurve=new THREE.CatmullRomCurve3([
+   new THREE.Vector3(0,1.268,.153),
+   new THREE.Vector3(side*.035,1.285,.158),
+   new THREE.Vector3(side*.075,1.27,.15),
+   new THREE.Vector3(side*.095,1.245,.132)
+  ]);
+  mesh(new THREE.TubeGeometry(moustacheCurve,24,.018,12,false),beardMat,headRoot);
  }
- const beardShape=new THREE.Shape();beardShape.moveTo(-.095,0);beardShape.quadraticCurveTo(-.11,.13,-.06,.18);beardShape.quadraticCurveTo(0,.22,.06,.18);beardShape.quadraticCurveTo(.11,.13,.095,0);beardShape.quadraticCurveTo(.02,-.11,0,-.16);beardShape.quadraticCurveTo(-.02,-.11,-.095,0);
- const beardGeo=new THREE.ExtrudeGeometry(beardShape,{depth:.045,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.018,bevelThickness:.025,curveSegments:12});
- const beard=mesh(beardGeo,beardMat,headRoot,0,1.13,.11);beard.scale.set(.82,.78,.8);
- // Fine tapered beard grooves give the beard a layered, hand-sculpted finish.
- for(let strand=-2;strand<=2;strand++){
+ // Fine directional grooves follow the beard growth and fade toward its pointed end.
+ for(let strand=-3;strand<=3;strand++){
+  const x=strand*.024;
   const curve=new THREE.QuadraticBezierCurve3(
-   new THREE.Vector3(strand*.025,1.235,.16),
-   new THREE.Vector3(strand*.03,1.17,.19),
-   new THREE.Vector3(strand*.012,1.075,.16)
+   new THREE.Vector3(x*.72,1.245,.148),
+   new THREE.Vector3(x,1.17,.158),
+   new THREE.Vector3(x*.18,1.065,.145)
   );
-  mesh(new THREE.TubeGeometry(curve,10,.004,5,false),hairShadow,headRoot);
+  mesh(new THREE.TubeGeometry(curve,18,.0028,6,false),hairShadow,headRoot);
  }
  // Refined narrow leather belt and compact waist wrap follow the slim silhouette.
  const belt=mesh(new THREE.CylinderGeometry(.119,.126,.075,40,1,true),leather,g,0,.355,0);
