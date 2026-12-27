@@ -77,7 +77,7 @@ const trackMeshes=[];
 TRACK.forEach(([gx,gy],i)=>{const p=posCell(gx,gy);const m=mat(SAFE.has(i)?0xf4e6bd:0xf4f0e4,.58);box(.98,.12,.98,mat(0x68745f),p.x,.08,p.z);const tile=box(.88,.16,.88,m,p.x,.17,p.z);trackMeshes.push(tile);if(STARTS.includes(i)){const c=COLORS[STARTS.indexOf(i)];box(.69,.045,.69,mat(c,.38,.12),p.x,.275,p.z);const marker=new THREE.Mesh(new THREE.TorusGeometry(.34,.035,10,32),gold);marker.rotation.x=-Math.PI/2;marker.position.set(p.x,.31,p.z);scene.add(marker)}if(STAR_COLORS.has(i)){const shape=new THREE.Shape();for(let k=0;k<10;k++){const a=Math.PI/2+k*Math.PI/5,r=k%2===0?.19:.085,x=Math.cos(a)*r,z=Math.sin(a)*r;if(k===0)shape.moveTo(x,z);else shape.lineTo(x,z)}shape.closePath();const star=new THREE.Mesh(new THREE.ShapeGeometry(shape),mat(STAR_COLORS.get(i),.48));star.rotation.x=-Math.PI/2;star.position.set(p.x,.285,p.z);star.castShadow=true;scene.add(star)}});
 // Home territories and lanes
 const basesGroup=[];
-BASES.forEach((arr,p)=>{const cx=p===0||p===3?-4.5:4.5,cz=p===0||p===1?-4.5:4.5;box(5.7,.28,5.7,mat(COLORS[p]),cx,.08,cz);box(4.9,.12,4.9,mat(0xf3ecd9),cx,.28,cz);
+BASES.forEach((arr,p)=>{const cx=p===0||p===3?-4.5:4.5,cz=p===0||p===1?-4.5:4.5;box(5.7,.28,5.7,mat(COLORS[p]),cx,.08,cz);box(4.9,.12,4.9,mat(0xe9dfc8,.88),cx,.28,cz);box(4.72,.035,4.72,mat(0xf7f0df,.78),cx,.355,cz);
  const borderMat=mat(0xe6d3a7,.58,.12);for(let k=-2;k<=2;k++){box(.14,.32,.14,borderMat,cx+k,.48,cz-2.45);box(.14,.32,.14,borderMat,cx+k,.48,cz+2.45);box(.14,.32,.14,borderMat,cx-2.45,.48,cz+k);box(.14,.32,.14,borderMat,cx+2.45,.48,cz+k);}
  const trim=mat([0xd95c50,0x36a96d,0xe5b83f,0x438bd0][p],.42,.08);box(5.48,.07,.12,trim,cx,.255,cz-2.82);box(5.48,.07,.12,trim,cx,.255,cz+2.82);box(.12,.07,5.48,trim,cx-2.82,.255,cz);box(.12,.07,5.48,trim,cx+2.82,.255,cz);
  arr.forEach(([x,y])=>{const v=posCell(x,y);const ring=new THREE.Mesh(new THREE.TorusGeometry(.31,.045,8,24),mat(COLORS[p]));ring.rotation.x=-Math.PI/2;ring.position.set(v.x,.39,v.z);ring.castShadow=true;scene.add(ring);});
@@ -92,7 +92,7 @@ const bushMat=[mat(0x3d873e,.92),mat(0x68a94b,.9),mat(0x8abf58,.9)];
 for(let i=0;i<(IS_MOBILE?18:30);i++){const a=i/(IS_MOBILE?18:30)*Math.PI*2,r=9.05+(i%3)*.22,x=Math.cos(a)*r,z=Math.sin(a)*r;const bush=sphere(.28,bushMat[i%3],x,-.015,z);bush.scale.set(1.35,.72,1);bush.castShadow=true;}
 // Decorative miniature trees and rocks around the arena.
 const trunk=mat(0x704326),leafMats=[mat(0x28743b,.9),mat(0x3b9146,.88),mat(0x65a94b,.9)],leafHighlight=mat(0x8bc85a,.82);
-function tree(x,z,s=1){const base=-.105*s;const stem=box(.19*s,.72*s,.19*s,trunk,x,base+.36*s,z);stem.castShadow=true;for(let j=0;j<3;j++){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry((.49-j*.045)*s,1),leafMats[(Math.abs(Math.floor(x+z+20))+j)%3]);crown.position.set(x+(j%2?-.07:.04)*s,base+.82*s+j*.34*s,z);crown.scale.set(1,.95,1);crown.castShadow=true;crown.receiveShadow=true;scene.add(crown)}const glint=sphere(.13*s,leafHighlight,x-.18*s,base+1.35*s,z+.12*s);glint.scale.set(1,.72,1);glint.castShadow=false}
+function tree(x,z,s=1){const base=-.105*s;const stem=box(.2*s,.78*s,.2*s,trunk,x,base+.39*s,z);stem.castShadow=true;const crown=sphere(.49*s,leafMats[(Math.abs(Math.floor(x+z+20)))%3],x,base+1.12*s,z);crown.scale.set(1.02,1.12,.96);const left=sphere(.34*s,leafMats[(Math.abs(Math.floor(x+z+21)))%3],x-.27*s,base+1.02*s,z+.04*s);left.scale.set(1,.95,.9);const right=sphere(.33*s,leafMats[(Math.abs(Math.floor(x+z+22)))%3],x+.26*s,base+1.04*s,z-.03*s);right.scale.set(1,.98,.92);const glint=sphere(.14*s,leafHighlight,x-.17*s,base+1.38*s,z+.2*s);glint.scale.set(1,.72,.82);glint.castShadow=false}
 for(let i=0;i<(IS_MOBILE?26:36);i++){const a=i/42*Math.PI*2,r=9.4+(i%3)*.35;tree(Math.cos(a)*r,Math.sin(a)*r,.75+(i%4)*.09)}
 for(let i=0;i<(IS_MOBILE?12:20);i++){const x=(Math.random()-.5)*15,z=(Math.random()-.5)*15;if(Math.abs(x)>7||Math.abs(z)>7) sphere(.18,stone,x,.05,z)}
 // Tiny fence posts around the colored gardens.
@@ -219,6 +219,11 @@ function makeToken(color,index){
   const hand=new THREE.Mesh(new THREE.SphereGeometry(.052,12,10),skin);hand.position.set(0,-.35,.025);pivot.add(hand);
   arms.push(pivot);
  }
+ // Rounded heraldic shield on the left arm, with a raised gold rim and colored enamel.
+ const shield=new THREE.Group();shield.position.set(-.015,-.2,.09);shield.rotation.x=-.12;arms[0].add(shield);
+ const shieldRim=new THREE.Mesh(new THREE.SphereGeometry(.145,16,12),gold);shieldRim.scale.set(.82,1.08,.22);shieldRim.castShadow=true;shield.add(shieldRim);
+ const shieldFace=new THREE.Mesh(new THREE.SphereGeometry(.125,16,12),cloth);shieldFace.scale.set(.82,1.08,.24);shieldFace.position.z=.018;shield.add(shieldFace);
+ const shieldBoss=new THREE.Mesh(new THREE.SphereGeometry(.038,12,10),gold);shieldBoss.position.set(0,.015,.052);shield.add(shieldBoss);
  // Sword in the right hand: guard, wrapped grip and tapered steel blade.
  const sword=new THREE.Group();sword.position.set(0,-.36,.08);sword.rotation.x=-.12;arms[1].add(sword);
  const grip=new THREE.Mesh(new THREE.CylinderGeometry(.025,.03,.14,10),leather);grip.position.y=-.02;sword.add(grip);
@@ -226,7 +231,7 @@ function makeToken(color,index){
  const guard=new THREE.Mesh(new THREE.BoxGeometry(.2,.035,.055),gold);guard.position.y=.065;sword.add(guard);
  const blade=new THREE.Mesh(new THREE.ConeGeometry(.055,.48,4),armor);blade.position.y=.31;blade.castShadow=true;sword.add(blade);
  const fuller=new THREE.Mesh(new THREE.BoxGeometry(.018,.31,.012),gold);fuller.position.set(0,.29,.035);sword.add(fuller);
- g.scale.setScalar(.5);
+ g.scale.setScalar(.58);
  g.userData={color,tokenIndex:index,legs,arms,walking:false,walkPhase:0};
  scene.add(g);return g;
 }
