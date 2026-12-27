@@ -54,7 +54,7 @@ const STAR_COLORS=new Map([[1,COLORS[1]],[14,COLORS[0]],[27,COLORS[3]],[40,COLOR
 const world=document.querySelector('#world');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fc9d5);scene.fog=new THREE.Fog(0x9fc9d5,28,58);
 const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.1,100);camera.position.set(17,20,21);camera.lookAt(0,0,0);
-const IS_MOBILE=matchMedia('(max-width: 900px), (pointer: coarse)').matches;const renderer=new THREE.WebGLRenderer({antialias:!IS_MOBILE,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,IS_MOBILE?1.35:1.75));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;world.appendChild(renderer.domElement);
+const IS_MOBILE=matchMedia('(max-width: 900px), (pointer: coarse)').matches;const renderer=new THREE.WebGLRenderer({antialias:!IS_MOBILE,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,IS_MOBILE?1.2:1.75));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;world.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xe8f6ff,0x526343,2.35));
 const fill=new THREE.DirectionalLight(0xffffff,1.05);fill.position.set(12,10,-10);scene.add(fill);
 const sun=new THREE.DirectionalLight(0xfff0cf,3.6);sun.position.set(-9,18,12);sun.castShadow=true;sun.shadow.mapSize.set(IS_MOBILE?1024:1536,IS_MOBILE?1024:1536);sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.025;sun.shadow.camera.left=-14;sun.shadow.camera.right=14;sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;scene.add(sun);
@@ -250,15 +250,15 @@ function rollDice(){
  rolling=true;dieThrowing=true;renderHud();
  const floorAt=(x,z)=>{if(Math.abs(x)<1.5&&Math.abs(z)<1.5)return .725;if(Math.abs(x)>2.1&&Math.abs(x)<6.9&&Math.abs(z)>2.1&&Math.abs(z)<6.9)return .635;const gx=Math.round(x),gz=Math.round(z);if(Math.abs(x-gx)<.49&&Math.abs(z-gz)<.49)return .545;return .45;};
  const half=.355*dieGroup.scale.x,mass=1,inertia=(mass/6)*Math.pow(half*2,2);
- const velocity=new THREE.Vector3(dieDragVelocity.x*1.45,2.9,dieDragVelocity.z*1.45);
+ const velocity=new THREE.Vector3(dieDragVelocity.x*1.65,4.15,dieDragVelocity.z*1.65);
  if(velocity.length()>8)velocity.setLength(8);
- const spin=new THREE.Vector3((Math.random()-.5)*2.2,0,(Math.random()-.5)*2.2);
- const up=new THREE.Vector3(0,1,0),localUp=new THREE.Vector3(),axis=new THREE.Vector3(),r=new THREE.Vector3(),gravity=new THREE.Vector3(0,-9.81,0);
+ const spin=new THREE.Vector3((Math.random()-.5)*3.6,0,(Math.random()-.5)*3.6);
+ const up=new THREE.Vector3(0,1,0),localUp=new THREE.Vector3(),axis=new THREE.Vector3(),r=new THREE.Vector3(),gravity=new THREE.Vector3(0,-15.5,0);
  let previous=performance.now(),elapsed=0,quietTime=0,contactTime=0;
  function supportRadius(){localUp.copy(up).applyQuaternion(dieGroup.quaternion.clone().invert());return half*(Math.abs(localUp.x)+Math.abs(localUp.y)+Math.abs(localUp.z));}
  dieGroup.position.y=Math.max(dieGroup.position.y,floorAt(dieGroup.position.x,dieGroup.position.z)+supportRadius()+.025);
  const tick=()=>{
-  const now=performance.now(),dt=Math.min((now-previous)/1000,.018);previous=now;elapsed+=dt;
+  const now=performance.now(),dt=Math.min((now-previous)/1000,.05);previous=now;elapsed+=dt;
   velocity.addScaledVector(gravity,dt);dieGroup.position.addScaledVector(velocity,dt);
   const speed=spin.length();if(speed>.0001){axis.copy(spin).multiplyScalar(1/speed);dieGroup.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(axis,speed*dt)).normalize();}
   for(const k of ["x","z"]){const limit=7.05;if(dieGroup.position[k]>limit){dieGroup.position[k]=limit;velocity[k]*=-.42;spin.multiplyScalar(.82);}else if(dieGroup.position[k]<-limit){dieGroup.position[k]=-limit;velocity[k]*=-.42;spin.multiplyScalar(.82);}}
@@ -276,8 +276,8 @@ function rollDice(){
    if(Math.abs(velocity.y)<.22){const torque=new THREE.Vector3().crossVectors(r,gravity);spin.addScaledVector(torque,dt/inertia*.22);}
    contactTime+=dt;
   }else contactTime=0;
-  const air=Math.exp(-.12*dt);velocity.x*=air;velocity.z*=air;spin.multiplyScalar(Math.exp(-.16*dt));
-  if(contactTime>.08){const surface=Math.exp(-1.05*dt);velocity.x*=surface;velocity.z*=surface;spin.multiplyScalar(Math.exp(-.48*dt));}
+  const air=Math.exp(-.20*dt);velocity.x*=air;velocity.z*=air;spin.multiplyScalar(Math.exp(-.24*dt));
+  if(contactTime>.08){const surface=Math.exp(-1.35*dt);velocity.x*=surface;velocity.z*=surface;spin.multiplyScalar(Math.exp(-.68*dt));}
   const slow=contactTime>.18&&Math.abs(velocity.x)+Math.abs(velocity.z)<.12&&Math.abs(velocity.y)<.16&&spin.length()<.72;
   quietTime=slow?quietTime+dt:0;
   if((quietTime>.24&&elapsed>.55)||elapsed>6){
