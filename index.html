@@ -147,15 +147,16 @@ function buildDiePips(){
 function setDieFace(value){diePips.visible=true;dieGroup.userData.topValue=value;}
 buildDiePips();
 function settleDieOnNearestFace(){
- // Preserve the exact physical resting orientation; never rotate the die after motion ends.
+ // Read the face that is actually uppermost; do not alter the die orientation.
  const up=new THREE.Vector3(0,1,0);
- let bestValue=1,bestDot=-Infinity;
+ const scores=[];
  for(const [value,localNormal] of Object.entries(dieFaceNormals)){
   const worldNormal=localNormal.clone().applyQuaternion(dieGroup.quaternion).normalize();
-  const dot=worldNormal.dot(up);
-  if(dot>bestDot){bestDot=dot;bestValue=Number(value);}
+  scores.push({value:Number(value),dot:worldNormal.dot(up)});
  }
- return Promise.resolve(bestValue);
+ scores.sort((a,b)=>b.dot-a.dot);
+ dieGroup.userData.faceDebug=scores;
+ return Promise.resolve(scores[0].value);
 }
 let dieDragging=false,diePointerId=null,dieHome=new THREE.Vector3(),dieThrowing=false,diePlacedColor=null;const boardPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);function placeTurnDie(){dieGroup.visible=!!players.length&&!gameOver;if(!dieGroup.visible)return;const color=players[turn].color;const center=posCell(color===0||color===3?3:11,color===0||color===1?3:11);dieHome.set(center.x,1.04,center.z);if(diePlacedColor!==color){dieGroup.position.copy(dieHome);diePlacedColor=color;}dieGroup.scale.setScalar(.94);dieCube.material=[dieMaterial,dieEdgeMaterial];setDieFace(dice||lastRoll||5);}
 const tokenMaterial=COLORS.map(c=>new THREE.MeshPhysicalMaterial({color:c,roughness:.42,metalness:.02,clearcoat:.22,clearcoatRoughness:.35}));
@@ -295,7 +296,7 @@ function rollDice(){
     dice=result;lastRoll=result;setDieFace(result);document.querySelector('#dice').textContent=['','⚀','⚁','⚂','⚃','⚄','⚅'][result];
     rolling=false;dieThrowing=false;dieDragVelocity.set(0,0,0);renderHud();markLegal();
     if(!legalMoves().length){document.querySelector('#message').textContent=result===6?'No legal move for this six. Roll again.':'No legal move for '+result+'. Turn passes.';setTimeout(()=>finishTurn(result===6),1100);}
-    else document.querySelector('#message').textContent='Select a glowing token to move.';
+    else {const d=dieGroup.userData.faceDebug||[];document.querySelector('#message').textContent='Measured '+result+' | face alignment: '+d.map(x=>x.value+':'+x.dot.toFixed(2)).join('  ');}
    });
    return;
   }
