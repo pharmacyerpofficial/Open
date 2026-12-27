@@ -407,7 +407,8 @@ function makeToken(color,index){
  for(const side of [-1,1])ellipsoid(g,skinMat,side*.142,.895,0,.047,.064,.052);
  ellipsoid(g,skinMat,0,.395,.012,.115,.065,.094);
  // Compact head proportions with a clean, modern stylized silhouette.
- const headRoot=new THREE.Group();headRoot.position.y=-.22;headRoot.scale.set(1.035,1.035,1.035);g.add(headRoot);
+ // Head is scaled to approximately one quarter of the warrior's total height, with its neck connection preserved.
+ const headRoot=new THREE.Group();headRoot.position.y=.02;headRoot.scale.set(1.035,.82,1.035);g.add(headRoot);
  // Neck and sculpted head with a defined jaw.
  link(headRoot,[0,1.08,0],[0,1.23,0],.052,.05,skinMat);
  const faceGeo=new THREE.SphereGeometry(1,IS_MOBILE?32:64,IS_MOBILE?20:40);
@@ -812,17 +813,20 @@ renderer.domElement.addEventListener('pointerdown',e=>{
  const dieScreenY=dieRect.top+(-dieScreen.y*.5+.5)*dieRect.height;
  // Larger touch target prevents imprecise swipes from starting camera rotation.
  const nearDie=Math.hypot(e.clientX-dieScreenX,e.clientY-dieScreenY)<Math.max(118,dieRect.width*.30);
- if((dieHits.length||nearDie)&&dieGroup.visible&&dice===null&&!rolling&&!gameOver&&!dieThrowing){
+ if((dieHits.length||nearDie)&&dieGroup.visible&&!gameOver&&!dieThrowing){
   e.preventDefault();dieDragging=true;diePointerId=e.pointerId;dieDragVelocity.set(0,0,0);dieTouchStartX=e.clientX;dieTouchStartY=e.clientY;
-  renderer.domElement.setPointerCapture(e.pointerId);document.querySelector('#message').textContent='Tap the floating die to roll. Swiping will not roll it.';return;
+  try{renderer.domElement.setPointerCapture(e.pointerId);}catch(_){}
+  document.querySelector('#message').textContent=dice===null&&!rolling?'Tap the floating die to roll.':'Move your highlighted warrior before rolling again.';return;
  }
  const tokenHits=raycaster.intersectObjects(tokenPickables.filter(o=>o.visible),true);
  if(tokenHits.length){let obj=tokenHits[0].object;while(obj&&obj.userData.tokenIndex===undefined&&obj.parent)obj=obj.parent;if(obj&&obj.userData.tokenIndex!==undefined&&players[turn]?.color===obj.userData.color)moveToken(obj.userData.tokenIndex);}
 });
 renderer.domElement.addEventListener('pointermove',e=>{if(!dieDragging||e.pointerId!==diePointerId)return;e.preventDefault();});
- function finishDieTouch(e){if(!dieDragging||e.pointerId!==diePointerId)return;e.preventDefault();const moved=Math.hypot(e.clientX-dieTouchStartX,e.clientY-dieTouchStartY);dieDragging=false;diePointerId=null;dieDragVelocity.set(0,0,0);if(e.type==='pointerup'&&moved<14)rollDice();}
+ function finishDieTouch(e){if(!dieDragging||e.pointerId!==diePointerId)return;e.preventDefault();const moved=Math.hypot(e.clientX-dieTouchStartX,e.clientY-dieTouchStartY),wasTap=e.type==='pointerup'&&moved<18;dieDragging=false;diePointerId=null;dieDragVelocity.set(0,0,0);if(wasTap){if(dice===null&&!rolling)rollDice();else if(dice!==null)document.querySelector('#message').textContent='Move your highlighted warrior first. The die is ready for the next turn.';}}
  renderer.domElement.addEventListener('pointerup',finishDieTouch);
  renderer.domElement.addEventListener('pointercancel',finishDieTouch);
+ renderer.domElement.addEventListener('lostpointercapture',finishDieTouch);
+ window.addEventListener('blur',()=>{dieDragging=false;diePointerId=null;dieDragVelocity.set(0,0,0);});
  const activePointers=new Map();let gesture=null;
  const cameraTarget=new THREE.Vector3(0,0,0);
  const initialSpherical=new THREE.Spherical().setFromVector3(camera.position.clone().sub(cameraTarget));
