@@ -199,29 +199,22 @@ function makeToken(color,index){
  const mesh=(geo,material,parent,x=0,y=0,z=0)=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m};
  const ellipsoid=(parent,material,x,y,z,sx,sy,sz)=>{const m=mesh(new THREE.SphereGeometry(1,32,24),material,parent,x,y,z);m.scale.set(sx,sy,sz);return m};
  const link=(parent,a,b,r1,r2,material,radial=16)=>{const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A);const m=mesh(new THREE.CylinderGeometry(r2,r1,d.length(),radial,1),material,parent);m.position.copy(A.add(B).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return m};
- // Compact heroic proportions: broad shoulders, short limbs and a large readable head.
- // The whole rig is compressed vertically at the root while retaining its local animation pivots.
- // One continuous tapered ribcage/abdomen silhouette instead of stacked torso balls.
+ // Slim stylized adventurer proportions: narrow shoulders, soft torso and slender limbs.
+ // Smooth continuous torso replaces exaggerated bodybuilder chest and segmented abs.
  const torsoProfile=[
-  new THREE.Vector2(.105,0),new THREE.Vector2(.145,.08),new THREE.Vector2(.16,.2),
-  new THREE.Vector2(.19,.34),new THREE.Vector2(.225,.49),new THREE.Vector2(.255,.64),
-  new THREE.Vector2(.245,.75),new THREE.Vector2(.19,.82),new THREE.Vector2(.105,.86)
+  new THREE.Vector2(.09,0),new THREE.Vector2(.112,.08),new THREE.Vector2(.125,.2),
+  new THREE.Vector2(.14,.34),new THREE.Vector2(.155,.49),new THREE.Vector2(.17,.64),
+  new THREE.Vector2(.16,.75),new THREE.Vector2(.13,.82),new THREE.Vector2(.085,.86)
  ];
- const torsoGeo=new THREE.LatheGeometry(torsoProfile,40);torsoGeo.computeVertexNormals();
+ const torsoGeo=new THREE.LatheGeometry(torsoProfile,48);torsoGeo.computeVertexNormals();
  const torso=mesh(torsoGeo,skinMat,g,0,.32,0);
- // Chest planes and abdominal forms follow the ribcage, with restrained highlights.
- for(const side of [-1,1]){
-  ellipsoid(g,skinLight,side*.112,.84,.095,.125,.082,.052);
-  ellipsoid(g,skinMat,side*.075,.61,.125,.068,.065,.035);
-  ellipsoid(g,skinLight,side*.075,.52,.12,.064,.052,.03);
-  ellipsoid(g,skinMat,side*.072,.44,.113,.061,.047,.028);
-  ellipsoid(g,skinLight,side*.19,.91,0,.085,.09,.09);
- }
- ellipsoid(g,skinMat,0,.39,.015,.16,.08,.12);
+ // Subtle shoulder and hip transitions only—no bulky pecs, six-pack or bodybuilder definition.
+ for(const side of [-1,1])ellipsoid(g,skinMat,side*.145,.91,0,.062,.075,.067);
+ ellipsoid(g,skinMat,0,.39,.015,.125,.07,.105);
  // Oversized head rig: larger facial silhouette gives the warrior a readable toy-like cartoon style.
  const headRoot=new THREE.Group();headRoot.position.y=-.22;headRoot.scale.set(1.2,1.2,1.2);g.add(headRoot);
  // Neck and sculpted head with a defined jaw.
- link(headRoot,[0,1.08,0],[0,1.23,0],.075,.07,skinMat);
+ link(headRoot,[0,1.08,0],[0,1.23,0],.052,.05,skinMat);
  ellipsoid(headRoot,skinMat,0,1.34,0,.151,.19,.132);
  ellipsoid(headRoot,skinLight,0,1.255,.025,.125,.105,.115);
  for(const side of [-1,1]){
@@ -284,26 +277,26 @@ function makeToken(color,index){
  }
  // Legs use articulated tapered segments and rounded joints.
  for(const side of [-1,1]){
-  const pivot=new THREE.Group();pivot.position.set(side*.105,.34,0);g.add(pivot);
-  link(pivot,[0,-.02,0],[0,-.22,0],.068,.052,skinMat);
-  ellipsoid(pivot,skinLight,0,-.22,.005,.058,.065,.06);
-  link(pivot,[0,-.22,0],[0,-.39,.018],.052,.062,skinMat);
-  ellipsoid(pivot,skinMat,0,-.415,.07,.075,.035,.12);
+  const pivot=new THREE.Group();pivot.position.set(side*.078,.34,0);g.add(pivot);
+  link(pivot,[0,-.02,0],[0,-.22,0],.043,.037,skinMat);
+  ellipsoid(pivot,skinLight,0,-.22,.005,.041,.05,.043);
+  link(pivot,[0,-.22,0],[0,-.39,.018],.037,.043,skinMat);
+  ellipsoid(pivot,skinMat,0,-.415,.07,.062,.03,.105);
   legs.push(pivot);
  }
  // Broad arms with shoulder caps, biceps and forearms.
  for(const side of [-1,1]){
-  const pivot=new THREE.Group();pivot.position.set(side*.235,.98,0);g.add(pivot);
-  ellipsoid(pivot,skinLight,0,-.035,0,.095,.105,.095);
-  link(pivot,[0,-.04,0],[side*.018,-.25,.005],.078,.061,skinMat);
-  ellipsoid(pivot,skinLight,side*.018,-.18,.025,.075,.095,.068);
-  link(pivot,[side*.018,-.24,.005],[side*.025,-.43,.025],.06,.047,skinMat);
-  ellipsoid(pivot,skinMat,side*.025,-.47,.035,.052,.067,.05);
+  const pivot=new THREE.Group();pivot.position.set(side*.17,.91,0);g.add(pivot);
+  ellipsoid(pivot,skinLight,0,-.035,0,.061,.072,.062);
+  link(pivot,[0,-.04,0],[side*.018,-.25,.005],.052,.043,skinMat);
+  ellipsoid(pivot,skinLight,side*.018,-.18,.025,.048,.07,.047);
+  link(pivot,[side*.018,-.24,.005],[side*.025,-.43,.025],.043,.034,skinMat);
+  ellipsoid(pivot,skinMat,side*.025,-.47,.035,.038,.052,.038);
   for(let f=0;f<4;f++){const finger=mesh(new THREE.CapsuleGeometry(.012,.045,4,8),skinLight,pivot,side*.025+(f-1.5)*.023,-.515,.07);finger.rotation.z=(f-1.5)*-.08;}
   // Leather wrist guards with pale crossed bindings.
-  const cuff=mesh(new THREE.CylinderGeometry(.061,.058,.105,14),leather,pivot,side*.025,-.405,.027);
+  const cuff=mesh(new THREE.CylinderGeometry(.047,.045,.105,14),leather,pivot,side*.025,-.405,.027);
   for(let band=0;band<2;band++){
-   const wrap=mesh(new THREE.TorusGeometry(.06,.009,6,16),wrapMat,pivot,side*.025,-.39-band*.035,.027);
+   const wrap=mesh(new THREE.TorusGeometry(.046,.007,6,16),wrapMat,pivot,side*.025,-.39-band*.035,.027);
    wrap.rotation.x=Math.PI/2;
   }
   arms.push(pivot);
@@ -323,7 +316,7 @@ function makeToken(color,index){
   swords.push(sword);
  }
  makeSword(arms[0],-1);makeSword(arms[1],1);
- g.scale.set(.84,.62,.88);
+ g.scale.set(.9,.68,.9);
  g.userData={color,tokenIndex:index,legs,arms,cape:null,swords,walking:false,walkPhase:0,attackTime:0};
  scene.add(g);return g;
 }
@@ -460,7 +453,7 @@ function finishDieDrag(e){if(!dieDragging||e.pointerId!==diePointerId)return;e.p
 renderer.domElement.addEventListener('pointerup',finishDieDrag);
 renderer.domElement.addEventListener('pointercancel',finishDieDrag);
 const activePointers=new Map();let gesture=null;function clampZoom(){const d=camera.position.length();camera.position.setLength(THREE.MathUtils.clamp(d,15,58));camera.lookAt(0,0,0)}function pointerDistance(){const p=[...activePointers.values()];return Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)}renderer.domElement.addEventListener('pointerdown',e=>{if(dieDragging)return;renderer.domElement.setPointerCapture(e.pointerId);activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(activePointers.size===1)gesture={kind:'drag',x:e.clientX,y:e.clientY,az:camera.position.x,el:camera.position.z};else if(activePointers.size===2)gesture={kind:'pinch',distance:pointerDistance(),cameraDistance:camera.position.length()};});renderer.domElement.addEventListener('pointermove',e=>{if(dieDragging||!activePointers.has(e.pointerId))return;activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(activePointers.size>=2&&gesture?.kind==='pinch'){const d=pointerDistance(),next=gesture.cameraDistance*(gesture.distance/Math.max(1,d));camera.position.setLength(THREE.MathUtils.clamp(next,15,58));camera.lookAt(0,0,0)}else if(activePointers.size===1&&gesture?.kind==='drag'){const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;camera.position.x=gesture.az+dx*.018;camera.position.z=gesture.el+dy*.018;camera.lookAt(0,0,0)}});function endPointer(e){activePointers.delete(e.pointerId);gesture=activePointers.size===1?{kind:'drag',...(()=>{const p=[...activePointers.values()][0];return{x:p.x,y:p.y,az:camera.position.x,el:camera.position.z}})()}:null}renderer.domElement.addEventListener('pointerup',endPointer);renderer.domElement.addEventListener('pointercancel',endPointer);renderer.domElement.addEventListener('wheel',e=>{camera.position.multiplyScalar(e.deltaY>0?1.08:.92);clampZoom()},{passive:true});
-let lastFrame=0;function animate(now=0){requestAnimationFrame(animate);const frameInterval=IS_MOBILE?1000/30:1000/50;if(now-lastFrame<frameInterval)return;const delta=Math.min((now-lastFrame)/1000,.05);lastFrame=now;const time=now*.001;if(dieMoveActive&&!dieDragging&&!dieThrowing){dieGroup.position.x=THREE.MathUtils.damp(dieGroup.position.x,dieMoveTarget.x,3.8,delta);dieGroup.position.z=THREE.MathUtils.damp(dieGroup.position.z,dieMoveTarget.z,3.8,delta);dieGroup.position.y=THREE.MathUtils.damp(dieGroup.position.y,dieMoveTarget.y,3.8,delta);if(Math.abs(dieGroup.position.x-dieMoveTarget.x)+Math.abs(dieGroup.position.z-dieMoveTarget.z)<.025){dieGroup.position.copy(dieMoveTarget);dieMoveActive=false;}}tokenMeshes.forEach((g,i)=>{if(!g.visible)return;const target=g.userData.target;if(target){g.position.x=THREE.MathUtils.damp(g.position.x,target.x,12,delta);g.position.z=THREE.MathUtils.damp(g.position.z,target.z,12,delta);}const walking=!!g.userData.walking;const phase=time*11+i*.7;g.position.y=.18+(walking?Math.abs(Math.sin(phase))*.045:Math.sin(time*3+i)*.012);if(g.userData.legs){g.userData.legs.forEach((leg,k)=>{leg.rotation.x=THREE.MathUtils.damp(leg.rotation.x,walking?Math.sin(phase+k*Math.PI)*.58:0,walking?14:8,delta);});g.userData.arms.forEach((arm,k)=>{let swing=walking?Math.sin(phase+k*Math.PI)*.42:0;if(g.userData.attackTime>0){const p=1-g.userData.attackTime/.66,slash=p<.32?-1.15:p<.68?1.35:-.18;swing+=k===1?slash:-slash*.72;}arm.rotation.x=THREE.MathUtils.damp(arm.rotation.x,swing,walking||g.userData.attackTime>0?18:8,delta);});if(g.userData.attackTime>0)g.userData.attackTime=Math.max(0,g.userData.attackTime-delta);if(g.userData.cape){g.userData.cape.rotation.x=THREE.MathUtils.damp(g.userData.cape.rotation.x,walking?-.08+Math.sin(phase*1.7)*.16:-.08+Math.sin(time*2+i)*.025,walking?9:5,delta);g.userData.cape.rotation.z=THREE.MathUtils.damp(g.userData.cape.rotation.z,walking?Math.sin(phase*1.15)*.07:0,walking?8:4,delta);}}g.rotation.y=THREE.MathUtils.damp(g.rotation.y,g.userData.legal?Math.sin(time*2+i)*.12:0,7,delta);const pulse=g.userData.legal?1+.06*Math.sin(time*7):1;g.scale.set(.84*pulse,.62*pulse,.88*pulse);});renderer.render(scene,camera)}document.querySelectorAll('[data-count]').forEach(b=>b.onclick=()=>{count=+b.dataset.count;document.querySelectorAll('[data-count]').forEach(x=>x.classList.toggle('active',x===b))});
+let lastFrame=0;function animate(now=0){requestAnimationFrame(animate);const frameInterval=IS_MOBILE?1000/30:1000/50;if(now-lastFrame<frameInterval)return;const delta=Math.min((now-lastFrame)/1000,.05);lastFrame=now;const time=now*.001;if(dieMoveActive&&!dieDragging&&!dieThrowing){dieGroup.position.x=THREE.MathUtils.damp(dieGroup.position.x,dieMoveTarget.x,3.8,delta);dieGroup.position.z=THREE.MathUtils.damp(dieGroup.position.z,dieMoveTarget.z,3.8,delta);dieGroup.position.y=THREE.MathUtils.damp(dieGroup.position.y,dieMoveTarget.y,3.8,delta);if(Math.abs(dieGroup.position.x-dieMoveTarget.x)+Math.abs(dieGroup.position.z-dieMoveTarget.z)<.025){dieGroup.position.copy(dieMoveTarget);dieMoveActive=false;}}tokenMeshes.forEach((g,i)=>{if(!g.visible)return;const target=g.userData.target;if(target){g.position.x=THREE.MathUtils.damp(g.position.x,target.x,12,delta);g.position.z=THREE.MathUtils.damp(g.position.z,target.z,12,delta);}const walking=!!g.userData.walking;const phase=time*11+i*.7;g.position.y=.18+(walking?Math.abs(Math.sin(phase))*.045:Math.sin(time*3+i)*.012);if(g.userData.legs){g.userData.legs.forEach((leg,k)=>{leg.rotation.x=THREE.MathUtils.damp(leg.rotation.x,walking?Math.sin(phase+k*Math.PI)*.58:0,walking?14:8,delta);});g.userData.arms.forEach((arm,k)=>{let swing=walking?Math.sin(phase+k*Math.PI)*.42:0;if(g.userData.attackTime>0){const p=1-g.userData.attackTime/.66,slash=p<.32?-1.15:p<.68?1.35:-.18;swing+=k===1?slash:-slash*.72;}arm.rotation.x=THREE.MathUtils.damp(arm.rotation.x,swing,walking||g.userData.attackTime>0?18:8,delta);});if(g.userData.attackTime>0)g.userData.attackTime=Math.max(0,g.userData.attackTime-delta);if(g.userData.cape){g.userData.cape.rotation.x=THREE.MathUtils.damp(g.userData.cape.rotation.x,walking?-.08+Math.sin(phase*1.7)*.16:-.08+Math.sin(time*2+i)*.025,walking?9:5,delta);g.userData.cape.rotation.z=THREE.MathUtils.damp(g.userData.cape.rotation.z,walking?Math.sin(phase*1.15)*.07:0,walking?8:4,delta);}}g.rotation.y=THREE.MathUtils.damp(g.rotation.y,g.userData.legal?Math.sin(time*2+i)*.12:0,7,delta);const pulse=g.userData.legal?1+.06*Math.sin(time*7):1;g.scale.set(.9*pulse,.68*pulse,.9*pulse);});renderer.render(scene,camera)}document.querySelectorAll('[data-count]').forEach(b=>b.onclick=()=>{count=+b.dataset.count;document.querySelectorAll('[data-count]').forEach(x=>x.classList.toggle('active',x===b))});
 document.querySelector('#start').onclick=()=>{makePlayers();document.querySelector('#setup').classList.add('hidden');document.querySelector('#roll').disabled=false;document.querySelector('#message').textContent='A six gets a token out of its base.';markLegal()};
 document.querySelector('#roll').onclick=rollDice;
 document.querySelector('#new').onclick=()=>{document.querySelector('#setup').classList.remove('hidden');document.querySelector('#roll').disabled=true};
