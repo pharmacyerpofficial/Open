@@ -29,7 +29,8 @@ const STARTS=[9,48,35,22];
 const LANES=[[[1,7],[2,7],[3,7],[4,7],[5,7],[6,7]],[[7,1],[7,2],[7,3],[7,4],[7,5],[7,6]],[[13,7],[12,7],[11,7],[10,7],[9,7],[8,7]],[[7,13],[7,12],[7,11],[7,10],[7,9],[7,8]]];
 const BASES=[[[2,2],[4,2],[2,4],[4,4]],[[10,2],[12,2],[10,4],[12,4]],[[10,10],[12,10],[10,12],[12,12]],[[2,10],[4,10],[2,12],[4,12]]];
 // Safe squares include all four correctly aligned player start tiles.
-const SAFE=new Set([8,9,21,22,34,35,47,48]);
+const SAFE=new Set([1,9,14,22,27,35,40,48]);
+const STAR_COLORS=new Map([[1,COLORS[1]],[14,COLORS[0]],[27,COLORS[3]],[40,COLORS[2]]]);
 const world=document.querySelector('#world');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fc9d5);scene.fog=new THREE.Fog(0x9fc9d5,28,58);
 const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.1,100);camera.position.set(17,20,21);camera.lookAt(0,0,0);
@@ -50,7 +51,7 @@ for(let i=0;i<150;i++){const x=(Math.random()-.5)*17,z=(Math.random()-.5)*17;con
 for(let i=-8;i<=8;i++){for(const z of [-8,8])box(.9,.28,.38,stone,i,-.03,z);for(const x of [-8,8])box(.38,.28,.9,stone,x,-.03,i)}
 // Track cells
 const trackMeshes=[];
-TRACK.forEach(([gx,gy],i)=>{const p=posCell(gx,gy);const m=mat(SAFE.has(i)?0xf4e6bd:0xf4f0e4,.58);box(.98,.12,.98,mat(0x68745f),p.x,.08,p.z);const tile=box(.88,.16,.88,m,p.x,.17,p.z);trackMeshes.push(tile);if(STARTS.includes(i)){const c=COLORS[STARTS.indexOf(i)];box(.69,.045,.69,mat(c,.38,.12),p.x,.275,p.z);const marker=new THREE.Mesh(new THREE.TorusGeometry(.34,.035,10,32),gold);marker.rotation.x=-Math.PI/2;marker.position.set(p.x,.31,p.z);scene.add(marker)}if(SAFE.has(i)){sphere(.105,gold,p.x,.29,p.z)}});
+TRACK.forEach(([gx,gy],i)=>{const p=posCell(gx,gy);const m=mat(SAFE.has(i)?0xf4e6bd:0xf4f0e4,.58);box(.98,.12,.98,mat(0x68745f),p.x,.08,p.z);const tile=box(.88,.16,.88,m,p.x,.17,p.z);trackMeshes.push(tile);if(STARTS.includes(i)){const c=COLORS[STARTS.indexOf(i)];box(.69,.045,.69,mat(c,.38,.12),p.x,.275,p.z);const marker=new THREE.Mesh(new THREE.TorusGeometry(.34,.035,10,32),gold);marker.rotation.x=-Math.PI/2;marker.position.set(p.x,.31,p.z);scene.add(marker)}if(STAR_COLORS.has(i)){const shape=new THREE.Shape();for(let k=0;k<10;k++){const a=Math.PI/2+k*Math.PI/5,r=k%2===0?.19:.085,x=Math.cos(a)*r,z=Math.sin(a)*r;if(k===0)shape.moveTo(x,z);else shape.lineTo(x,z)}shape.closePath();const star=new THREE.Mesh(new THREE.ShapeGeometry(shape),mat(STAR_COLORS.get(i),.48));star.rotation.x=-Math.PI/2;star.position.set(p.x,.285,p.z);star.castShadow=true;scene.add(star)}});
 // Home territories and lanes
 const basesGroup=[];
 BASES.forEach((arr,p)=>{const cx=p===0||p===3?-4.5:4.5,cz=p===0||p===1?-4.5:4.5;box(5.7,.28,5.7,mat(COLORS[p]),cx,.08,cz);box(4.9,.12,4.9,mat(0xf3ecd9),cx,.28,cz);
