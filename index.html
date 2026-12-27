@@ -201,7 +201,7 @@ dieDebugToggle.onclick=()=>{dieDebugEnabled=!dieDebugEnabled;dieDebugPanel.class
 function dieFaceScores(){const up=new THREE.Vector3(0,1,0);return Object.entries(dieFaceNormals).map(([value,n])=>({value:Number(value),dot:n.clone().applyQuaternion(dieGroup.quaternion).normalize().dot(up)})).sort((a,b)=>b.dot-a.dot);}
 function showDieDebug(data,force=false){if(!dieDebugEnabled)return;const now=performance.now();if(!force&&now-dieDebugLastUpdate<120)return;dieDebugLastUpdate=now;dieDebugPanel.textContent=data;}
 
-let dieDragging=false,diePointerId=null,dieHome=new THREE.Vector3(0,1.04,0),dieMoveTarget=new THREE.Vector3(),dieMoveActive=false,dieThrowing=false,dieInitialized=false,dieSwipeLastX=0,dieSwipeLastY=0;const boardPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);function placeTurnDie(){dieGroup.visible=!!players.length&&!gameOver;if(!dieGroup.visible)return;dieHome.set(0,1.04,0);if(!dieInitialized){dieGroup.position.copy(dieHome);dieInitialized=true;}dieGroup.scale.setScalar(1.25);dieCube.material=[dieMaterial,dieEdgeMaterial];setDieFace(dice||lastRoll||5);}
+let dieDragging=false,diePointerId=null,dieHome=new THREE.Vector3(0,1.04,0),dieMoveTarget=new THREE.Vector3(),dieMoveActive=false,dieThrowing=false,dieInitialized=false,dieSwipeLastX=0,dieSwipeLastY=0;const boardPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);function placeTurnDie(){dieGroup.visible=!!players.length&&!gameOver;if(!dieGroup.visible)return;dieHome.set(0,1.04,0);if(!dieInitialized){dieGroup.position.copy(dieHome);dieInitialized=true;}dieGroup.scale.setScalar(1.65);dieCube.material=[dieMaterial,dieEdgeMaterial];setDieFace(dice||lastRoll||5);}
 const tokenMaterial=COLORS.map(c=>new THREE.MeshPhysicalMaterial({color:c,roughness:.32,metalness:.03,clearcoat:.32}));
 const skinMat=new THREE.MeshPhysicalMaterial({color:0xb97850,roughness:.52,metalness:0,clearcoat:.24,clearcoatRoughness:.38,sheen:.18,sheenColor:0x9b5942,sheenRoughness:.72});
 const skinLight=new THREE.MeshPhysicalMaterial({color:0xd18a61,roughness:.56,clearcoat:.18,clearcoatRoughness:.42,sheen:.12,sheenColor:0xb66f50,sheenRoughness:.76});
@@ -647,7 +647,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{
  const dieScreenX=dieRect.left+(dieScreen.x*.5+.5)*dieRect.width;
  const dieScreenY=dieRect.top+(-dieScreen.y*.5+.5)*dieRect.height;
  // Larger touch target prevents imprecise swipes from starting camera rotation.
- const nearDie=Math.hypot(e.clientX-dieScreenX,e.clientY-dieScreenY)<Math.max(76,dieRect.width*.16);
+ const nearDie=Math.hypot(e.clientX-dieScreenX,e.clientY-dieScreenY)<Math.max(118,dieRect.width*.30);
  if((dieHits.length||nearDie)&&dieGroup.visible&&dice===null&&!rolling&&!gameOver&&!dieThrowing){
   e.preventDefault();dieDragging=true;diePointerId=e.pointerId;dieDragVelocity.set(0,0,0);dieDragSampleTime=performance.now();dieSwipeLastX=e.clientX;dieSwipeLastY=e.clientY;
   renderer.domElement.setPointerCapture(e.pointerId);document.querySelector('#message').textContent='Swipe the floating die or tap it to roll!';return;
