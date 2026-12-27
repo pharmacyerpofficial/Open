@@ -248,7 +248,7 @@ let dieDragVelocity=new THREE.Vector3(),dieLastDragPoint=new THREE.Vector3(),die
 function rollDice(){
  if(dice!==null||rolling||gameOver||dieThrowing)return;
  rolling=true;dieThrowing=true;renderHud();
- const floorAt=(x,z)=>{if(Math.abs(x)<1.5&&Math.abs(z)<1.5)return .725;if(Math.abs(x)>2.1&&Math.abs(x)<6.9&&Math.abs(z)>2.1&&Math.abs(z)<6.9)return .635;const gx=Math.round(x),gz=Math.round(z);if(Math.abs(x-gx)<.49&&Math.abs(z-gz)<.49)return .545;return .45;};
+ const floorAt=(x,z)=>{const ax=Math.abs(x),az=Math.abs(z);if(ax<1.5&&az<1.5)return .52;if(ax>2.1&&ax<6.9&&az>2.1&&az<6.9)return .34;if(ax<7.1&&az<7.1)return .25;if(ax<8.85&&az<8.85)return -.01;return -.14;};
  const half=.355*dieGroup.scale.x,mass=1,inertia=(mass/6)*Math.pow(half*2,2);
  const velocity=new THREE.Vector3(dieDragVelocity.x*1.65,4.15,dieDragVelocity.z*1.65);
  if(velocity.length()>8)velocity.setLength(8);
@@ -261,7 +261,7 @@ function rollDice(){
   const now=performance.now(),dt=Math.min((now-previous)/1000,.05);previous=now;elapsed+=dt;
   velocity.addScaledVector(gravity,dt);dieGroup.position.addScaledVector(velocity,dt);
   const speed=spin.length();if(speed>.0001){axis.copy(spin).multiplyScalar(1/speed);dieGroup.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(axis,speed*dt)).normalize();}
-  for(const k of ["x","z"]){const limit=7.05;if(dieGroup.position[k]>limit){dieGroup.position[k]=limit;velocity[k]*=-.42;spin.multiplyScalar(.82);}else if(dieGroup.position[k]<-limit){dieGroup.position[k]=-limit;velocity[k]*=-.42;spin.multiplyScalar(.82);}}
+  for(const k of ["x","z"]){const limit=8.2;if(dieGroup.position[k]>limit){dieGroup.position[k]=limit;velocity[k]*=-.42;spin.multiplyScalar(.82);}else if(dieGroup.position[k]<-limit){dieGroup.position[k]=-limit;velocity[k]*=-.42;spin.multiplyScalar(.82);}}
   const ground=floorAt(dieGroup.position.x,dieGroup.position.z),support=supportRadius(),bottom=dieGroup.position.y-support;
   if(bottom<=ground){
    dieGroup.position.y=ground+support;localUp.copy(up).applyQuaternion(dieGroup.quaternion.clone().invert());
@@ -285,7 +285,7 @@ function rollDice(){
    dieGroup.position.y=floorAt(dieGroup.position.x,dieGroup.position.z)+supportRadius();dice=result;lastRoll=result;setDieFace(result);
    document.querySelector('#dice').textContent=['','⚀','⚁','⚂','⚃','⚄','⚅'][result];
    rolling=false;dieThrowing=false;dieDragVelocity.set(0,0,0);renderHud();markLegal();
-   if(!legalMoves().length){document.querySelector('#message').textContent=result===6?'No legal move. Roll again.':'No legal move. Turn passes.';setTimeout(()=>finishTurn(result===6),850);}
+   if(!legalMoves().length){document.querySelector('#message').textContent=result===6?'No legal move for this six. Roll again.':'No legal move for '+result+'. Turn passes.';setTimeout(()=>finishTurn(result===6),1100);}
    else document.querySelector('#message').textContent='Select a glowing token to move.';
    return;
   }
@@ -313,7 +313,7 @@ renderer.domElement.addEventListener('pointermove',e=>{
  const hit=new THREE.Vector3();
  if(raycaster.ray.intersectPlane(boardPlane,hit)){
   const now=performance.now(),dt=Math.max(.008,(now-dieDragSampleTime)/1000);
-  const x=THREE.MathUtils.clamp(hit.x,-7.1,7.1),z=THREE.MathUtils.clamp(hit.z,-7.1,7.1);
+  const x=THREE.MathUtils.clamp(hit.x,-8.15,8.15),z=THREE.MathUtils.clamp(hit.z,-8.15,8.15);
   dieDragVelocity.set((x-dieGroup.position.x)/dt,0,(z-dieGroup.position.z)/dt);
   if(dieDragVelocity.length()>6)dieDragVelocity.setLength(6);
   dieDragSampleTime=now;dieGroup.position.set(x,1.12,z);
