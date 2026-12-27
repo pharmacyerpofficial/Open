@@ -250,10 +250,12 @@ function rollDice(){
  rolling=true;dieThrowing=true;renderHud();
  const floorAt=(x,z)=>{const ax=Math.abs(x),az=Math.abs(z);if(ax<1.5&&az<1.5)return .52;if(ax>2.1&&ax<6.9&&az>2.1&&az<6.9)return .34;if(ax<7.1&&az<7.1)return .25;if(ax<8.85&&az<8.85)return -.01;return -.14;};
  const half=.355*dieGroup.scale.x,mass=1,inertia=(mass/6)*Math.pow(half*2,2);
- const velocity=new THREE.Vector3(dieDragVelocity.x*1.65,4.15,dieDragVelocity.z*1.65);
- if(velocity.length()>8)velocity.setLength(8);
- const spin=new THREE.Vector3((Math.random()-.5)*3.6,0,(Math.random()-.5)*3.6);
- const up=new THREE.Vector3(0,1,0),localUp=new THREE.Vector3(),axis=new THREE.Vector3(),r=new THREE.Vector3(),gravity=new THREE.Vector3(0,-15.5,0);
+ // A gentle tap gives a calm toss; a deliberate swipe adds only proportional travel.
+ const swipeSpeed=Math.min(dieDragVelocity.length(),3.2);
+ const velocity=new THREE.Vector3(dieDragVelocity.x*.38,2.45+swipeSpeed*.28,dieDragVelocity.z*.38);
+ if(velocity.length()>4.2)velocity.setLength(4.2);
+ const spin=new THREE.Vector3((Math.random()-.5)*(1.8+swipeSpeed*.65),0,(Math.random()-.5)*(1.8+swipeSpeed*.65));
+ const up=new THREE.Vector3(0,1,0),localUp=new THREE.Vector3(),axis=new THREE.Vector3(),r=new THREE.Vector3(),gravity=new THREE.Vector3(0,-18,0);
  let previous=performance.now(),elapsed=0,quietTime=0,contactTime=0;
  function supportRadius(){localUp.copy(up).applyQuaternion(dieGroup.quaternion.clone().invert());return half*(Math.abs(localUp.x)+Math.abs(localUp.y)+Math.abs(localUp.z));}
  dieGroup.position.y=Math.max(dieGroup.position.y,floorAt(dieGroup.position.x,dieGroup.position.z)+supportRadius()+.025);
@@ -268,7 +270,7 @@ function rollDice(){
    r.set(-Math.sign(localUp.x)*half,-Math.sign(localUp.y)*half,-Math.sign(localUp.z)*half).applyQuaternion(dieGroup.quaternion);
    const contactVelocity=velocity.clone().add(new THREE.Vector3().crossVectors(spin,r)),vn=contactVelocity.y;
    if(vn<0){
-    const rn=new THREE.Vector3().crossVectors(r,up),denom=1+rn.lengthSq()/inertia,jn=-(1+.28)*vn/denom;
+    const rn=new THREE.Vector3().crossVectors(r,up),denom=1+rn.lengthSq()/inertia,jn=-(1+.18)*vn/denom;
     velocity.y+=jn;spin.addScaledVector(rn,-jn/inertia);
     const tangent=new THREE.Vector3(contactVelocity.x,0,contactVelocity.z),tl=tangent.length();
     if(tl>.0001){tangent.multiplyScalar(1/tl);const rt=new THREE.Vector3().crossVectors(r,tangent),jt=Math.min(tl/(1+rt.lengthSq()/inertia),.62*jn);velocity.addScaledVector(tangent,-jt);spin.addScaledVector(rt,-jt/inertia);}
@@ -276,9 +278,9 @@ function rollDice(){
    if(Math.abs(velocity.y)<.22){const torque=new THREE.Vector3().crossVectors(r,gravity);spin.addScaledVector(torque,dt/inertia*.22);}
    contactTime+=dt;
   }else contactTime=0;
-  const air=Math.exp(-.20*dt);velocity.x*=air;velocity.z*=air;spin.multiplyScalar(Math.exp(-.24*dt));
-  if(contactTime>.08){const surface=Math.exp(-1.35*dt);velocity.x*=surface;velocity.z*=surface;spin.multiplyScalar(Math.exp(-.68*dt));}
-  const slow=contactTime>.18&&Math.abs(velocity.x)+Math.abs(velocity.z)<.12&&Math.abs(velocity.y)<.16&&spin.length()<.72;
+  const air=Math.exp(-.42*dt);velocity.x*=air;velocity.z*=air;spin.multiplyScalar(Math.exp(-.55*dt));
+  if(contactTime>.045){const surface=Math.exp(-3.1*dt);velocity.x*=surface;velocity.z*=surface;spin.multiplyScalar(Math.exp(-1.75*dt));}
+  const slow=contactTime>.16&&Math.abs(velocity.x)+Math.abs(velocity.z)<.09&&Math.abs(velocity.y)<.13&&spin.length()<.48;
   quietTime=slow?quietTime+dt:0;
   if((quietTime>.24&&elapsed>.55)||elapsed>6){
    let result=1,best=-Infinity;for(const [value,n] of Object.entries(dieFaceNormals)){const d=n.clone().applyQuaternion(dieGroup.quaternion).normalize().dot(up);if(d>best){best=d;result=Number(value);}}
@@ -315,7 +317,7 @@ renderer.domElement.addEventListener('pointermove',e=>{
   const now=performance.now(),dt=Math.max(.008,(now-dieDragSampleTime)/1000);
   const x=THREE.MathUtils.clamp(hit.x,-8.15,8.15),z=THREE.MathUtils.clamp(hit.z,-8.15,8.15);
   dieDragVelocity.set((x-dieGroup.position.x)/dt,0,(z-dieGroup.position.z)/dt);
-  if(dieDragVelocity.length()>6)dieDragVelocity.setLength(6);
+  if(dieDragVelocity.length()>3.2)dieDragVelocity.setLength(3.2);
   dieDragSampleTime=now;dieGroup.position.set(x,1.12,z);
  }
 });
