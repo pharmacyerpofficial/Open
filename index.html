@@ -660,6 +660,50 @@ function makeToken(color,index){
   const sidePanel=mesh(new THREE.BoxGeometry(.018,.13,.012),teamCloth,g,side*.119,.245,.105);
   sidePanel.rotation.z=-side*.08;
  }
+ // Layered warrior waist regalia: a shaped front sash, side tabs and restrained gold piping.
+ // These broad forms create a readable designed silhouette at board distance rather than relying on tiny surface details.
+ const sashShape=new THREE.Shape();
+ sashShape.moveTo(-.112,.305);
+ sashShape.quadraticCurveTo(-.075,.325,0,.316);
+ sashShape.quadraticCurveTo(.075,.325,.112,.305);
+ sashShape.lineTo(.096,.115);
+ sashShape.quadraticCurveTo(.052,.092,0,.105);
+ sashShape.quadraticCurveTo(-.052,.092,-.096,.115);
+ sashShape.closePath();
+ const sashGeo=new THREE.ExtrudeGeometry(sashShape,{depth:.018,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.008,bevelThickness:.006,curveSegments:12});
+ const frontSash=mesh(sashGeo,teamCloth,g,0,0,.119);
+ // Three shallow raised folds catch the key light and make the fabric feel tailored.
+ for(let fold=-1;fold<=1;fold++){
+  const x=fold*.045;
+  const foldCurve=new THREE.CatmullRomCurve3([
+   new THREE.Vector3(x*.72,.292,.142),new THREE.Vector3(x,.235,.145),new THREE.Vector3(x*.82,.145,.142)
+  ]);
+  mesh(new THREE.TubeGeometry(foldCurve,16,.0045,7,false),fold===0?teamCloth:leather,g);
+ }
+ const sashEdge=new THREE.CatmullRomCurve3([
+  new THREE.Vector3(-.104,.29,.143),new THREE.Vector3(-.11,.22,.143),new THREE.Vector3(-.092,.125,.14),
+  new THREE.Vector3(0,.108,.14),new THREE.Vector3(.092,.125,.14),new THREE.Vector3(.11,.22,.143),new THREE.Vector3(.104,.29,.143)
+ ]);
+ mesh(new THREE.TubeGeometry(sashEdge,48,.006,8,false),gold,g);
+ // Split side tabs sit over the shorts and swing visually with the legs without hiding them.
+ for(const side of [-1,1]){
+  const tabShape=new THREE.Shape();
+  tabShape.moveTo(0,.30);tabShape.quadraticCurveTo(.045,.27,.04,.22);
+  tabShape.lineTo(.025,.12);tabShape.quadraticCurveTo(0,.105,-.018,.13);
+  tabShape.lineTo(-.012,.25);tabShape.closePath();
+  const tabGeo=new THREE.ExtrudeGeometry(tabShape,{depth:.014,bevelEnabled:true,bevelSegments:2,bevelSize:.005,bevelThickness:.004,curveSegments:10});
+  const tab=mesh(tabGeo,teamCloth,g,side*.126,0,.055);tab.rotation.y=side*.18;
+  const tabTrim=new THREE.CatmullRomCurve3([
+   new THREE.Vector3(side*.12,.28,.075),new THREE.Vector3(side*.16,.22,.082),new THREE.Vector3(side*.145,.125,.078)
+  ]);
+  mesh(new THREE.TubeGeometry(tabTrim,18,.0045,7,false),gold,g);
+ }
+ // Embossed belt medallion anchors the sash to the waist.
+ const medallion=mesh(new THREE.CylinderGeometry(.028,.028,.012,24),gold,g,0,.337,.151);
+ medallion.rotation.x=Math.PI/2;
+ const medallionInset=mesh(new THREE.CircleGeometry(.018,24),steelDark,g,0,.337,.159);
+ medallionInset.rotation.x=0;
+ ellipsoid(g,tokenMaterial[color],0,.337,.163,.009,.012,.004);
  // Subtle natural skin details: collarbone arcs and a soft navel, not exaggerated muscles.
  for(const side of [-1,1]){
   const clavicle=new THREE.QuadraticBezierCurve3(new THREE.Vector3(0,1.005,.075),new THREE.Vector3(side*.075,1.025,.09),new THREE.Vector3(side*.14,.99,.045));
