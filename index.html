@@ -32,13 +32,14 @@
 .setup{box-shadow:0 20px 70px #000b,inset 0 1px #ffffff18}
 .setup h1{letter-spacing:-.6px;text-shadow:0 3px 18px #0008}
 @media(max-width:700px){.player{min-height:43px}.player b{font-size:10px}.topbar{border-radius:14px}.bottom{border-radius:14px}}
-</style></head><body>
+#dieDebugToggle{position:fixed;z-index:20;left:8px;top:76px;padding:8px 11px;border:1px solid #ffe19a88;border-radius:9px;background:#17271fee;color:#ffe19a;font-weight:800;font-size:11px}#dieDebugPanel{position:fixed;z-index:19;left:8px;top:116px;width:min(370px,calc(100vw - 16px));max-height:48vh;overflow:auto;padding:10px;border:1px solid #ffe19a88;border-radius:12px;background:#08130ff2;color:#e9f2e9;box-shadow:0 8px 28px #000b;font:11px/1.45 ui-monospace,monospace;white-space:pre-wrap;pointer-events:auto}#dieDebugPanel.hidden{display:none!important}</style></head><body>
 <div id="world"></div>
 <div class="hud" id="hud">
  <header class="topbar"><div><div class="brand">LUDO <span>KINGDOM 3D</span></div><div class="small">A miniature world • local multiplayer</div></div><div><div class="turn" id="turn">Choose players</div><div class="hint" id="hint">Build your kingdom</div></div></header>
  <div class="middle"><section class="sidepanel"><div class="dicebox"><div class="dice" id="dice">⚄</div><button class="btn" id="roll" disabled>ROLL</button></div><div class="players" id="players"></div></section></div>
  <footer class="bottom"><div class="message" id="message">Roll a six to bring a token onto the path.</div><button class="btn" id="new">NEW GAME</button></footer>
 </div>
+<button id="dieDebugToggle" type="button">DIE DEBUG: ON</button><pre id="dieDebugPanel">Waiting for first throw…</pre>
 <section class="setup" id="setup"><h1>Enter the Ludo Kingdom</h1><p>Choose the number of local players.</p><div class="choices"><button data-count="2">2 Players</button><button data-count="3">3 Players</button><button data-count="4" class="active">4 Players</button></div><button class="btn" id="start">START GAME</button><p class="small">3D terrain and pieces powered by Three.js.</p></section>
 <script type="module">
 import * as THREE from 'three';
@@ -158,6 +159,11 @@ function settleDieOnNearestFace(){
  dieGroup.userData.faceDebug=scores;
  return Promise.resolve(scores[0].value);
 }
+const dieDebugPanel=document.querySelector('#dieDebugPanel'),dieDebugToggle=document.querySelector('#dieDebugToggle');let dieDebugEnabled=true,dieDebugLastUpdate=0,dieDebugRoll=0;
+dieDebugToggle.onclick=()=>{dieDebugEnabled=!dieDebugEnabled;dieDebugPanel.classList.toggle('hidden',!dieDebugEnabled);dieDebugToggle.textContent='DIE DEBUG: '+(dieDebugEnabled?'ON':'OFF');};
+function dieFaceScores(){const up=new THREE.Vector3(0,1,0);return Object.entries(dieFaceNormals).map(([value,n])=>({value:Number(value),dot:n.clone().applyQuaternion(dieGroup.quaternion).normalize().dot(up)})).sort((a,b)=>b.dot-a.dot);}
+function showDieDebug(data,force=false){if(!dieDebugEnabled)return;const now=performance.now();if(!force&&now-dieDebugLastUpdate<120)return;dieDebugLastUpdate=now;dieDebugPanel.textContent=data;}
+
 let dieDragging=false,diePointerId=null,dieHome=new THREE.Vector3(),dieThrowing=false,diePlacedColor=null;const boardPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);function placeTurnDie(){dieGroup.visible=!!players.length&&!gameOver;if(!dieGroup.visible)return;const color=players[turn].color;const center=posCell(color===0||color===3?3:11,color===0||color===1?3:11);dieHome.set(center.x,1.04,center.z);if(diePlacedColor!==color){dieGroup.position.copy(dieHome);diePlacedColor=color;}dieGroup.scale.setScalar(.94);dieCube.material=[dieMaterial,dieEdgeMaterial];setDieFace(dice||lastRoll||5);}
 const tokenMaterial=COLORS.map(c=>new THREE.MeshPhysicalMaterial({color:c,roughness:.42,metalness:.02,clearcoat:.22,clearcoatRoughness:.35}));
 const tokenCloth=COLORS.map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.82,metalness:0}));
@@ -258,7 +264,7 @@ function rollDice(){
   (Math.random()<.5?-1:1)*(9+Math.random()*15),
   (Math.random()<.5?-1:1)*(13+Math.random()*17)-dieDragVelocity.x*1.1
  );
- let previous=performance.now(),accumulator=0,elapsed=0,quietTime=0,contactTime=0;
+ let previous=performance.now(),accumulator=0,elapsed=0,quietTime=0,contactTime=0,impactCount=0,wallHits=0;dieDebugRoll++;
  function supportRadius(){localUp.copy(up).applyQuaternion(dieGroup.quaternion.clone().invert());return half*(Math.abs(localUp.x)+Math.abs(localUp.y)+Math.abs(localUp.z));}
  dieGroup.position.y=Math.max(dieGroup.position.y,floorAt(dieGroup.position.x,dieGroup.position.z)+supportRadius()+.02);
  const fixed=1/120;
@@ -268,7 +274,7 @@ function rollDice(){
    velocity.y-=18*fixed;dieGroup.position.addScaledVector(velocity,fixed);
    const spinSpeed=spin.length();
    if(spinSpeed>.0001){axis.copy(spin).multiplyScalar(1/spinSpeed);dieGroup.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis,spinSpeed*fixed)).normalize();}
-   for(const k of ["x","z"]){const limit=8.15;if(dieGroup.position[k]>limit){dieGroup.position[k]=limit;velocity[k]=-Math.abs(velocity[k])*.22;spin.multiplyScalar(.78);}else if(dieGroup.position[k]<-limit){dieGroup.position[k]=-limit;velocity[k]=Math.abs(velocity[k])*.22;spin.multiplyScalar(.78);}}
+   for(const k of ["x","z"]){const limit=8.15;if(dieGroup.position[k]>limit){wallHits++;dieGroup.position[k]=limit;velocity[k]=-Math.abs(velocity[k])*.22;spin.multiplyScalar(.78);}else if(dieGroup.position[k]<-limit){wallHits++;dieGroup.position[k]=-limit;velocity[k]=Math.abs(velocity[k])*.22;spin.multiplyScalar(.78);}}
    const ground=floorAt(dieGroup.position.x,dieGroup.position.z),support=supportRadius();
    if(dieGroup.position.y-support<=ground){
     dieGroup.position.y=ground+support;
@@ -290,11 +296,15 @@ function rollDice(){
   }
   const slow=contactTime>.18&&Math.abs(velocity.x)+Math.abs(velocity.z)<.10&&Math.abs(velocity.y)<.12&&spin.length()<.42;
   quietTime=slow?quietTime+frame:0;
+  const q=dieGroup.quaternion,p=dieGroup.position,fs=dieFaceScores();
+  showDieDebug('ROLL #'+dieDebugRoll+'  '+elapsed.toFixed(2)+'s\\n'+'phase: '+(slow?'SETTLING':'TUMBLING')+' | slow: '+slow+'\\n'+'position: '+[p.x,p.y,p.z].map(v=>v.toFixed(3)).join(' / ')+'\\n'+'velocity: '+[velocity.x,velocity.y,velocity.z].map(v=>v.toFixed(3)).join(' / ')+'\\n'+'angular speed: '+spin.length().toFixed(3)+' rad/s\\n'+'spin xyz: '+[spin.x,spin.y,spin.z].map(v=>v.toFixed(2)).join(' / ')+'\\n'+'quaternion xyzw: '+[q.x,q.y,q.z,q.w].map(v=>v.toFixed(3)).join(' / ')+'\\n'+'face-up scores: '+fs.map(f=>f.value+':'+f.dot.toFixed(3)).join('  ')+'\\n'+'contact: '+contactTime.toFixed(2)+'s | quiet: '+quietTime.toFixed(2)+'s\\n'+'impacts: '+impactCount+' | wall hits: '+wallHits);
+
   if((quietTime>.22&&elapsed>.65)||elapsed>5.5){
    settleDieOnNearestFace(260).then(result=>{
     dieGroup.position.y=floorAt(dieGroup.position.x,dieGroup.position.z)+supportRadius();
     dice=result;lastRoll=result;setDieFace(result);document.querySelector('#dice').textContent=['','⚀','⚁','⚂','⚃','⚄','⚅'][result];
     rolling=false;dieThrowing=false;dieDragVelocity.set(0,0,0);renderHud();markLegal();
+     showDieDebug("FINAL ROLL #"+dieDebugRoll+"\\nresult: "+result+"\\nface scores: "+(dieGroup.userData.faceDebug||[]).map(f=>f.value+":"+f.dot.toFixed(4)).join("  ")+"\\nposition: "+dieGroup.position.toArray().map(v=>v.toFixed(3)).join(" / ")+"\\nquaternion: "+[dieGroup.quaternion.x,dieGroup.quaternion.y,dieGroup.quaternion.z,dieGroup.quaternion.w].map(v=>v.toFixed(4)).join(" / ")+"\\nphysics: "+elapsed.toFixed(2)+"s | impacts "+impactCount+" | wall hits "+wallHits,true);
     if(!legalMoves().length){document.querySelector('#message').textContent=result===6?'No legal move for this six. Roll again.':'No legal move for '+result+'. Turn passes.';setTimeout(()=>finishTurn(result===6),1100);}
     else {const d=dieGroup.userData.faceDebug||[];document.querySelector('#message').textContent='Measured '+result+' | face alignment: '+d.map(x=>x.value+':'+x.dot.toFixed(2)).join('  ');}
    });
