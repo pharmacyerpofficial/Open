@@ -110,6 +110,7 @@ function makeDetailMaps(kind,size=128){
   if(kind==='stone'){const seam=Math.pow(Math.max(0,Math.sin(u*19+Math.sin(v*13)*1.8)*Math.cos(v*17-u*3)),9);pattern=hash(x>>2,y>>2)*.55+grain*.2-seam*.16;base=246;rough=205+grain*22;}
   else if(kind==='wood'){const wave=Math.sin(v*size*.19+Math.sin(u*19)*2.5+Math.sin(v*31)*.7);pattern=wave*.48+Math.sin(v*size*.055+Math.sin(u*8)*1.2)*.2+grain*.12;base=241;rough=218+grain*13;}
   else if(kind==='grass'){pattern=hash(x>>1,y>>1)*.42+grain*.2+Math.sin(u*31+Math.sin(v*22))*Math.cos(v*27)*.1;base=242;rough=224+grain*12;}
+  else if(kind==='fabric'){pattern=(Math.sin(x*1.55)*.12+Math.sin(y*1.55)*.12)+grain*.08;base=246;rough=232+grain*8;}
   else {pattern=Math.sin(u*size*.34+grain)*.12+grain*.12;base=249;rough=125+grain*16;}
   const k=(y*size+x)*4,val=Math.max(205,Math.min(255,Math.round(base+pattern*18)));
   ci[k]=val;ci[k+1]=val;ci[k+2]=val;ci[k+3]=255;h[y*size+x]=pattern;
@@ -124,6 +125,7 @@ function makeDetailMaps(kind,size=128){
  return maps;
 }
 const detailTextures={stone:makeDetailMaps('stone'),wood:makeDetailMaps('wood'),grass:makeDetailMaps('grass'),metal:makeDetailMaps('metal')};
+const fabricTextures=makeDetailMaps('fabric');
 for(const m of [stone,darkstone]){m.map=detailTextures.stone[0];m.normalMap=detailTextures.stone[1];m.roughnessMap=detailTextures.stone[2];}
 wood.map=detailTextures.wood[0];wood.normalMap=detailTextures.wood[1];wood.roughnessMap=detailTextures.wood[2];
 for(const m of [grass,grass2]){m.map=detailTextures.grass[0];m.normalMap=detailTextures.grass[1];m.roughnessMap=detailTextures.grass[2];}
@@ -778,7 +780,7 @@ function makeToken(color,index){
  }
  // Shirtless barbarian torso with fitted shorts; no chest armor or cloth shirt.
  // The shorts sit at the hips and end above the knees, leaving both legs clearly visible.
- const teamCloth=tokenMaterial[color].clone();teamCloth.roughness=.46;teamCloth.metalness=.045;teamCloth.clearcoat=.58;teamCloth.clearcoatRoughness=.24;
+ const teamCloth=tokenMaterial[color].clone();teamCloth.roughness=.46;teamCloth.metalness=.045;teamCloth.clearcoat=.58;teamCloth.clearcoatRoughness=.24;teamCloth.map=fabricTextures[0];teamCloth.normalMap=fabricTextures[1];teamCloth.roughnessMap=fabricTextures[2];teamCloth.normalScale.set(.055,.055);
  const shorts=mesh(new THREE.CylinderGeometry(.145,.157,.225,48,1,false),teamCloth,g,0,.245,0);
  shorts.scale.set(1.04,.94,.9);
  const shortsWaist=mesh(new THREE.TorusGeometry(.147,.015,10,48),gold,g,0,.338,0);shortsWaist.rotation.x=Math.PI/2;
