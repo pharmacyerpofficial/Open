@@ -32,7 +32,49 @@
 .setup{box-shadow:0 20px 70px #000b,inset 0 1px #ffffff18}
 .setup h1{letter-spacing:-.6px;text-shadow:0 3px 18px #0008}
 @media(max-width:700px){.player{min-height:43px}.player b{font-size:10px}.topbar{border-radius:14px}.bottom{border-radius:14px}}
-#dieDebugToggle{position:fixed;z-index:20;left:8px;top:76px;padding:8px 11px;border:1px solid #ffe19a88;border-radius:9px;background:#17271fee;color:#ffe19a;font-weight:800;font-size:11px}#dieDebugPanel{position:fixed;z-index:19;left:8px;top:116px;width:min(370px,calc(100vw - 16px));max-height:48vh;overflow:auto;padding:10px;border:1px solid #ffe19a88;border-radius:12px;background:#08130ff2;color:#e9f2e9;box-shadow:0 8px 28px #000b;font:11px/1.45 ui-monospace,monospace;white-space:pre-wrap;pointer-events:auto}#dieDebugPanel.hidden{display:none!important}</style></head><body>
+#dieDebugToggle{position:fixed;z-index:20;left:8px;top:76px;padding:8px 11px;border:1px solid #ffe19a88;border-radius:9px;background:#17271fee;color:#ffe19a;font-weight:800;font-size:11px}#dieDebugPanel{position:fixed;z-index:19;left:8px;top:116px;width:min(370px,calc(100vw - 16px));max-height:48vh;overflow:auto;padding:10px;border:1px solid #ffe19a88;border-radius:12px;background:#08130ff2;color:#e9f2e9;box-shadow:0 8px 28px #000b;font:11px/1.45 ui-monospace,monospace;white-space:pre-wrap;pointer-events:auto}#dieDebugPanel.hidden{display:none!important}
+/* Mobile-first framing and HUD readability pass */
+html,body{min-height:100%;overscroll-behavior:none}
+.hud{padding:calc(8px + env(safe-area-inset-top)) calc(9px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(9px + env(safe-area-inset-left));gap:8px}
+.topbar{min-height:54px;padding:9px 12px}
+.brand{font-size:14px;line-height:1.15}
+.small{font-size:11px}
+.turn{font-size:14px;line-height:1.2}
+.hint{font-size:11px;line-height:1.2}
+.sidepanel{max-width:430px;width:min(100%,430px)}
+.players{gap:6px}
+.player{min-width:0;padding:8px 7px;line-height:1.2}
+.player b{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player .progress{height:4px}
+.bottom{min-height:56px;padding:8px 10px}
+.message{font-size:12px;line-height:1.35}
+.btn{min-height:44px;padding:10px 14px}
+#new{white-space:nowrap}
+@media(max-width:700px) and (orientation:portrait){
+ .hud{gap:6px}
+ .topbar{min-height:52px;padding:8px 10px}
+ .brand{font-size:13px}
+ .turn{font-size:13px}
+ .hint{font-size:10px}
+ .middle{align-items:stretch;justify-content:flex-end;min-height:0;padding-bottom:4px}
+ .sidepanel{align-self:flex-end;width:100%;padding:7px;border-radius:13px}
+ .players{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ .player{min-height:43px;padding:6px}
+ .player b{font-size:10px}
+ .bottom{min-height:54px}
+ .message{font-size:11px}
+ .btn{min-height:44px}
+}
+@media(max-height:560px) and (orientation:landscape){
+ .hud{padding:6px 9px;gap:5px}
+ .topbar{min-height:42px;padding:5px 9px}
+ .middle{justify-content:flex-end}
+ .sidepanel{width:min(42vw,330px);padding:6px}
+ .players{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .player{min-height:36px;padding:5px}
+ .bottom{min-height:44px;padding:5px 9px}
+}
+</style></head><body>
 <div id="world"></div>
 <div class="hud" id="hud">
  <header class="topbar"><div><div class="brand">LUDO <span>KINGDOM 3D</span></div><div class="small">A miniature world • local multiplayer</div></div><div><div class="turn" id="turn">Choose players</div><div class="hint" id="hint">Build your kingdom</div></div></header>
