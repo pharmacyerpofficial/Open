@@ -1073,6 +1073,6 @@ document.querySelector('#new').onclick=()=>{document.querySelector('#setup').cla
 for(let i=0;i<16;i++){const color=Math.floor(i/4);tokenMeshes.push(makeToken(color,i%4));tokenMeshes[i].visible=false;}for(const token of tokenMeshes)token.traverse(o=>{if(o.isMesh)tokenPickables.push(o)});
 // Mobile rendering fallback: remove generated tangent-space normal maps, which can
 // produce severe darkening on some Android GPU/driver combinations. Keep albedo textures.
-if(IS_MOBILE)scene.traverse(o=>{if(!o.isMesh)return;const source=Array.isArray(o.material)?o.material:[o.material];const converted=source.map(m=>{if(!m||(!m.isMeshStandardMaterial&&!m.isMeshPhysicalMaterial))return m;return new THREE.MeshBasicMaterial({color:m.color?m.color.clone():0xffffff,map:m.map||null,alphaMap:m.alphaMap||null,transparent:m.transparent,opacity:m.opacity,side:m.side,vertexColors:m.vertexColors,depthWrite:m.depthWrite,depthTest:m.depthTest,wireframe:m.wireframe});});o.material=Array.isArray(o.material)?converted:converted[0];});
+if(IS_MOBILE){scene.fog=null;scene.traverse(o=>{if(!o.isMesh)return;const source=Array.isArray(o.material)?o.material:[o.material];const converted=source.map(m=>new THREE.MeshBasicMaterial({color:0xffffff,side:m?.side??THREE.FrontSide,transparent:!!m?.transparent,opacity:m?.opacity??1,depthWrite:m?.depthWrite??true,depthTest:m?.depthTest??true,fog:false,wireframe:!!m?.wireframe}));o.material=Array.isArray(o.material)?converted:converted[0];});}
 renderHud();animate();
 </script></body></html>
