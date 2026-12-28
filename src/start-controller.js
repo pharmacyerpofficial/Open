@@ -17,7 +17,8 @@ export function createStartController({button,diagnostic}) {
     event.preventDefault();
     if (state === 'starting' || state === 'started') return;
     if (!action) {
-      show('ENGINE STILL LOADING — ' + (window.__ludoStartupStage || 'waiting for game module'));
+      const stage = typeof window !== 'undefined' ? window.__ludoStartupStage : 'waiting for game module';
+      show('ENGINE STILL LOADING — ' + (stage || 'waiting for game module'));
       return;
     }
     state = 'starting';
