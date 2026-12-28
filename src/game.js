@@ -953,7 +953,39 @@ function safeSquare(pos){return pos>=0&&pos<52&&SAFE.has((STARTS[players[turn].c
 function isBlocked(p,progress){if(progress<0||progress>=52)return false;const global=(STARTS[players[p].color]-progress+52)%52;return players.some(other=>other.tokens.filter(v=>v>=0&&v<52&&(STARTS[other.color]-v+52)%52===global).length>=2)}
 function canMove(p,from,steps){if(from===-1)return steps===6;const to=from+steps;if(to>57)return false;for(let s=from+1;s<=Math.min(to,51);s++)if(isBlocked(p,s))return false;return true}
 function legalMoves(){if(dice===null)return [];return players[turn].tokens.map((v,t)=>({t,v})).filter(o=>canMove(turn,o.v,dice))}
-function renderHud(){const pl=players[turn];if(!pl){placeTurnDie();document.querySelector('#turn').textContent='Choose players';document.querySelector('#hint').textContent='Build your kingdom';document.querySelector('#dice').textContent='⚄';document.querySelector('#roll').disabled=true;document.querySelector('#players').innerHTML='';return;}document.querySelector('#turn').textContent=gameOver?NAMES[pl.color]+' wins!':NAMES[pl.color]+"'s turn";document.querySelector('#turn').style.color='#'+COLORS[pl.color].toString(16).padStart(6,'0');dieTargetColor.setHex(COLORS[pl.color]);dieTargetEdgeColor.copy(dieTargetColor).multiplyScalar(.72);dieCoatUniforms.uCoatColor.value.copy(dieTargetColor);dieCoatUniforms.uCoatDirection.value=turn%2===0?1:-1;if(dieCoatOwner!==turn){dieCoatOwner=turn;dieCoatElapsed=0;dieCoatUniforms.uCoatProgress.value=0;dieMaterial.color.setHex(0xffffff);dieEdgeMaterial.color.copy(dieTargetColor);}document.querySelector('#hint').textContent=gameOver?'Victory!':dice===null?'Tap the die to play.':'Choose your glowing warrior.';document.querySelector('#dice').textContent=dice===null?'⚄':['','⚀','⚁','⚂','⚃','⚄','⚅'][dice];document.querySelector('#roll').disabled=gameOver||dice!==null||rolling;placeTurnDie();document.querySelector('#players').innerHTML='';}
+function renderHud(){
+ const turnLabel=document.querySelector('#turn'),hint=document.querySelector('#hint'),playerPanel=document.querySelector('#players');
+ const pl=players[turn];
+ if(!pl){
+  placeTurnDie();
+  turnLabel.textContent='Choose players';
+  hint.textContent='Build your kingdom';
+  document.querySelector('#dice').textContent='⚄';
+  document.querySelector('#roll').disabled=true;
+  playerPanel.innerHTML='';
+  return;
+ }
+ turnLabel.textContent=gameOver?NAMES[pl.color]+' wins!':NAMES[pl.color]+"'s turn";
+ turnLabel.style.color='#'+COLORS[pl.color].toString(16).padStart(6,'0');
+ dieTargetColor.setHex(COLORS[pl.color]);
+ dieTargetEdgeColor.copy(dieTargetColor).multiplyScalar(.72);
+ dieCoatUniforms.uCoatColor.value.copy(dieTargetColor);
+ dieCoatUniforms.uCoatDirection.value=turn%2===0?1:-1;
+ if(dieCoatOwner!==turn){
+  dieCoatOwner=turn;dieCoatElapsed=0;dieCoatUniforms.uCoatProgress.value=0;
+  dieMaterial.color.setHex(0xffffff);dieEdgeMaterial.color.copy(dieTargetColor);
+ }
+ hint.textContent=gameOver?'Victory!':dice===null?'Tap the die to play.':'Choose your glowing warrior.';
+ document.querySelector('#dice').textContent=dice===null?'⚄':['','⚀','⚁','⚂','⚃','⚄','⚅'][dice];
+ document.querySelector('#roll').disabled=gameOver||dice!==null||rolling;
+ playerPanel.innerHTML=players.map((player,index)=>{
+  const finished=player.tokens.filter(value=>value===57).length;
+  const onBoard=player.tokens.filter(value=>value>=0&&value<57).length;
+  const active=index===turn&&!gameOver;
+  return '<div class="player'+(active?' active':'')+'"><span class="dot" style="background:#'+COLORS[player.color].toString(16).padStart(6,'0')+'"></span>'+NAMES[player.color]+'<b>'+(finished===4?'Winner':onBoard+' on board · '+finished+'/4 home')+'</b><div class="progress"><i style="width:'+(finished*25)+'%"></i></div></div>';
+ }).join('');
+ placeTurnDie();
+}
 function finishTurn(extra=false){dice=null;selected=null;if(!extra)turn=(turn+1)%players.length;renderHud();markLegal()}
 function capture(p,t){const v=players[p].tokens[t];if(v<0||v>=52)return false;const color=players[p].color,global=(STARTS[color]-v+52)%52;if(SAFE.has(global))return false;let did=false;players.forEach((other,q)=>{if(q===p)return;other.tokens.forEach((ov,j)=>{if(ov>=0&&ov<52&&(STARTS[other.color]-ov+52)%52===global){other.tokens[j]=-1;did=true;}})});if(did)updateTokenPositions();return did}
 let activeMove=null;function moveToken(t){if(dice===null||rolling||activeMove||!legalMoves().some(m=>m.t===t))return;const p=turn,from=players[p].tokens[t],steps=from===-1?1:dice,target=from===-1?0:from+dice,extraSix=dice===6,warrior=tokenMeshes[players[p].color*4+t];dice=null;rolling=true;selected=t;warrior.userData.walking=true;players[p].tokens[t]=from===-1?0:from+1;const dest=tokenPosition(p,t);dest.y=.45;warrior.userData.target=dest.clone();activeMove={p,t,from,steps,target,extraSix,warrior,step:0,elapsed:0,duration:.48,fromPos:warrior.position.clone(),toPos:dest};}
