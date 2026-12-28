@@ -126,12 +126,12 @@ const arenaRing=new THREE.Mesh(new THREE.TorusGeometry(12.1,.22,12,96),mat(0x9b8
 const arenaWallMat=mat(0x477b78,.86),arenaTrim=mat(0xf0c15d,.48,.22);
 for(const [radius,tube,color] of [[10.9,.055,0x6e776b],[11.35,.035,0xb08a55],[13.2,.07,0x777e73]]){const ring=new THREE.Mesh(new THREE.TorusGeometry(radius,tube,8,96),mat(color,.62,.22));ring.rotation.x=Math.PI/2;ring.position.y=-.025;scene.add(ring);}
 // Repeated perimeter pillars and caps use two instanced batches instead of 64 meshes.
-const wallPillarCount=32,wallPillarGeo=new THREE.BoxGeometry(.62,2.6,.62),wallCapGeo=new THREE.BoxGeometry(.82,.18,.82);
+const wallPillarCount=32,wallPillarGeo=new THREE.BoxGeometry(.62,2.05,.62),wallCapGeo=new THREE.BoxGeometry(.82,.18,.82);
 const wallPillars=new THREE.InstancedMesh(wallPillarGeo,arenaWallMat,wallPillarCount),wallCaps=new THREE.InstancedMesh(wallCapGeo,arenaTrim,wallPillarCount),wallDummy=new THREE.Object3D();
 for(let i=0;i<wallPillarCount;i++){
  const a=i/wallPillarCount*Math.PI*2,x=Math.cos(a)*12.5,z=Math.sin(a)*12.5;
- wallDummy.position.set(x,1.18,z);wallDummy.rotation.set(0,0,0);wallDummy.scale.set(1,1,1);wallDummy.updateMatrix();wallPillars.setMatrixAt(i,wallDummy.matrix);
- wallDummy.position.y=2.55;wallDummy.updateMatrix();wallCaps.setMatrixAt(i,wallDummy.matrix);
+ wallDummy.position.set(x,.88,z);wallDummy.rotation.set(0,0,0);wallDummy.scale.set(1,1,1);wallDummy.updateMatrix();wallPillars.setMatrixAt(i,wallDummy.matrix);
+ wallDummy.position.y=1.97;wallDummy.updateMatrix();wallCaps.setMatrixAt(i,wallDummy.matrix);
 }
 wallPillars.instanceMatrix.needsUpdate=true;wallCaps.instanceMatrix.needsUpdate=true;
 wallPillars.castShadow=true;wallCaps.castShadow=true;wallPillars.receiveShadow=true;wallCaps.receiveShadow=true;
@@ -264,9 +264,9 @@ for(const x of [-9.02,9.02]){box(.34,1.18,18.35,skirtStone,x,-.72,0);box(.48,.12
 for(const [x,z] of [[-9.05,-9.05],[9.05,-9.05],[-9.05,9.05],[9.05,9.05]]){const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.38,.48,1.65,8),standStone);pillar.position.set(x,-.25,z);pillar.castShadow=!IS_MOBILE;scene.add(pillar);const cap=new THREE.Mesh(new THREE.CylinderGeometry(.53,.53,.16,8),standGold);cap.position.set(x,.61,z);scene.add(cap);}
 // Open grand colonnade: tall columns frame the stands without blocking the board.
 const grandColumnMat=mat(0x5a9c99,.76),grandCapitalMat=mat(0xf5cc72,.38,.28);
-const grandColumns=new THREE.InstancedMesh(new THREE.CylinderGeometry(.24,.34,3.35,10),grandColumnMat,20),grandCaps=new THREE.InstancedMesh(new THREE.CylinderGeometry(.43,.36,.24,10),grandCapitalMat,20),grandBases=new THREE.InstancedMesh(new THREE.CylinderGeometry(.48,.48,.2,10),standStone,20),grandDummy=new THREE.Object3D();
+const grandColumns=new THREE.InstancedMesh(new THREE.CylinderGeometry(.24,.34,2.75,10),grandColumnMat,20),grandCaps=new THREE.InstancedMesh(new THREE.CylinderGeometry(.43,.36,.24,10),grandCapitalMat,20),grandBases=new THREE.InstancedMesh(new THREE.CylinderGeometry(.48,.48,.2,10),standStone,20),grandDummy=new THREE.Object3D();
 for(let i=0;i<20;i++){
- const a=i/20*Math.PI*2,x=Math.cos(a)*22.7,z=Math.sin(a)*22.7;
+ const a=i/20*Math.PI*2,x=Math.cos(a)*30.5,z=Math.sin(a)*30.5;
  grandDummy.position.set(x,1.05,z);grandDummy.rotation.y=-a;grandDummy.updateMatrix();grandColumns.setMatrixAt(i,grandDummy.matrix);
  grandDummy.position.y=2.84;grandDummy.updateMatrix();grandCaps.setMatrixAt(i,grandDummy.matrix);
  grandDummy.position.y=-.72;grandDummy.updateMatrix();grandBases.setMatrixAt(i,grandDummy.matrix);
@@ -289,7 +289,7 @@ for(let i=0;i<8;i++){
  aisle.position.set(Math.cos(a)*16.4,.78,Math.sin(a)*16.4);aisle.rotation.y=-a;scene.add(aisle);
 }
 // Lower, broken perimeter wall keeps the amphitheatre open and the seating visible from the camera.
-const shellRadius=25.4,shellSegments=12,shellStep=Math.PI*2/shellSegments;
+const shellRadius=34.5,shellSegments=12,shellStep=Math.PI*2/shellSegments;
 for(let i=0;i<shellSegments;i++){
  const wallGeo=new THREE.CylinderGeometry(shellRadius,shellRadius,2.25,12,1,true,i*shellStep+.12,shellStep-.24);
  const wall=new THREE.Mesh(wallGeo,new THREE.MeshStandardMaterial({color:0x59645c,roughness:.9,side:THREE.DoubleSide}));
@@ -300,26 +300,26 @@ for(const [y,tube,color] of [[-1.18,.16,0x716b5d],[1.12,.17,0xb18a50],[1.34,.055
  rim.rotation.x=Math.PI/2;rim.position.y=y;scene.add(rim);
 }
 // Radial stone paving and fine brass inlay create a finished entrance plaza.
-for(const [radius,tube,color] of [[19.1,.10,0x77796d],[19.38,.035,0xc3a064],[26.1,.11,0x4b554d],[27.1,.07,0x8e7957]]){
+for(const [radius,tube,color] of [[19.1,.10,0x77796d],[19.38,.035,0xc3a064],[35.1,.11,0x4b554d],[36.1,.07,0x8e7957]]){
  const inlay=new THREE.Mesh(new THREE.TorusGeometry(radius,tube,6,160),mat(color,.72,.18));
  inlay.rotation.x=Math.PI/2;inlay.position.y=-1.285;scene.add(inlay);
 }
 const pavingGeo=new THREE.BoxGeometry(.16,.045,3.15),paving=new THREE.InstancedMesh(pavingGeo,arenaWallMat,64),pavingDummy=new THREE.Object3D();
 for(let i=0;i<64;i++){
- const a=i/64*Math.PI*2;pavingDummy.position.set(Math.cos(a)*21.1,-1.29,Math.sin(a)*21.1);
+ const a=i/64*Math.PI*2;pavingDummy.position.set(Math.cos(a)*29.5,-1.29,Math.sin(a)*29.5);
  pavingDummy.rotation.y=-a;pavingDummy.updateMatrix();paving.setMatrixAt(i,pavingDummy.matrix);
 }
 paving.instanceMatrix.needsUpdate=true;paving.receiveShadow=true;scene.add(paving);
 // Eight monumental entrance pylons with gold crowns and warm emissive lanterns.
 const pylonGeo=new THREE.CylinderGeometry(.34,.48,3.15,8),pylons=new THREE.InstancedMesh(pylonGeo,standStone,8),pylonCaps=new THREE.InstancedMesh(new THREE.CylinderGeometry(.58,.52,.24,8),standGold,8),pylonDummy=new THREE.Object3D();
 for(let i=0;i<8;i++){
- const a=(i+.5)*shellStep,x=Math.cos(a)*24.9,z=Math.sin(a)*24.9;
+ const a=(i+.5)*shellStep,x=Math.cos(a)*33.7,z=Math.sin(a)*33.7;
  pylonDummy.position.set(x,.25,z);pylonDummy.updateMatrix();pylons.setMatrixAt(i,pylonDummy.matrix);
  pylonDummy.position.y=1.95;pylonDummy.updateMatrix();pylonCaps.setMatrixAt(i,pylonDummy.matrix);
  const lantern=new THREE.Mesh(new THREE.OctahedronGeometry(.22,0),flameMat);lantern.position.set(x,2.25,z);scene.add(lantern);
 }
 pylons.instanceMatrix.needsUpdate=true;pylonCaps.instanceMatrix.needsUpdate=true;pylons.castShadow=!IS_MOBILE;scene.add(pylons);scene.add(pylonCaps);
-const outerFloor=new THREE.Mesh(new THREE.PlaneGeometry(58,58),mat(0x303d37,.98));outerFloor.rotation.x=-Math.PI/2;outerFloor.position.y=-1.34;outerFloor.receiveShadow=true;scene.add(outerFloor);
+const outerFloor=new THREE.Mesh(new THREE.PlaneGeometry(76,76),mat(0x303d37,.98));outerFloor.rotation.x=-Math.PI/2;outerFloor.position.y=-1.34;outerFloor.receiveShadow=true;scene.add(outerFloor);
 // Consolidate the completed static arena before creating dynamic dice and warriors.
 batchStaticScene();
 // Tiny fence posts around the colored gardens.
@@ -1048,7 +1048,7 @@ function rollDice(){
  };
  requestAnimationFrame(tick);
 }
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);composer.setSize(w,h);ssaoPass.setSize(Math.max(1,Math.floor(w*(IS_MOBILE?.62:1))),Math.max(1,Math.floor(h*(IS_MOBILE?.62:1))));camera.aspect=w/h;camera.updateProjectionMatrix();const v=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));const dist=IS_MOBILE?25:Math.max(9/v,9/(v*camera.aspect))*1.02;const dir=new THREE.Vector3(17,20,21).normalize();camera.position.copy(dir.multiplyScalar(dist));camera.lookAt(0,0,0);}addEventListener('resize',resize);resize();
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);composer.setSize(w,h);ssaoPass.setSize(Math.max(1,Math.floor(w*(IS_MOBILE?.62:1))),Math.max(1,Math.floor(h*(IS_MOBILE?.62:1))));camera.aspect=w/h;camera.updateProjectionMatrix();const v=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));const dist=IS_MOBILE?31.5:Math.max(9/v,9/(v*camera.aspect))*1.02;const dir=new THREE.Vector3(17,20,21).normalize();camera.position.copy(dir.multiplyScalar(dist));camera.lookAt(0,0,0);}addEventListener('resize',resize);resize();
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),tokenPickables=[];
 function setPointerRay(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-(e.clientY-r.top)/r.height*2+1;raycaster.setFromCamera(pointer,camera);}
 renderer.domElement.addEventListener('pointerdown',e=>{
@@ -1081,11 +1081,11 @@ renderer.domElement.addEventListener('pointermove',e=>{if(!dieDragging||e.pointe
  const activePointers=new Map();let gesture=null;
  const cameraTarget=new THREE.Vector3(0,0,0);
  const initialSpherical=new THREE.Spherical().setFromVector3(camera.position.clone().sub(cameraTarget));
- let cameraRadius=IS_MOBILE?25:THREE.MathUtils.clamp(initialSpherical.radius,13,42);
+ let cameraRadius=IS_MOBILE?31.5:THREE.MathUtils.clamp(initialSpherical.radius,13,42);
  let cameraTheta=initialSpherical.theta;
  // Keep the camera above the board: never allow an underside/back-of-board view.
  let cameraPhi=THREE.MathUtils.clamp(initialSpherical.phi,THREE.MathUtils.degToRad(45),THREE.MathUtils.degToRad(75));
- const MIN_CAMERA_DISTANCE=15,MAX_CAMERA_DISTANCE=36;
+ const MIN_CAMERA_DISTANCE=IS_MOBILE?27:15,MAX_CAMERA_DISTANCE=IS_MOBILE?43:36;
  const MIN_CAMERA_PHI=THREE.MathUtils.degToRad(45),MAX_CAMERA_PHI=THREE.MathUtils.degToRad(75);
  function updateOrbitCamera(){cameraRadius=THREE.MathUtils.clamp(cameraRadius,MIN_CAMERA_DISTANCE,MAX_CAMERA_DISTANCE);cameraPhi=THREE.MathUtils.clamp(cameraPhi,MIN_CAMERA_PHI,MAX_CAMERA_PHI);camera.position.setFromSpherical(new THREE.Spherical(cameraRadius,cameraPhi,cameraTheta)).add(cameraTarget);camera.lookAt(cameraTarget);}
  updateOrbitCamera();
