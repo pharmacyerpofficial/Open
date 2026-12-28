@@ -1071,5 +1071,8 @@ document.querySelector('#start').onclick=()=>{makePlayers();document.querySelect
 document.querySelector('#roll').onclick=rollDice;
 document.querySelector('#new').onclick=()=>{document.querySelector('#setup').classList.remove('hidden');document.querySelector('#roll').disabled=true};
 for(let i=0;i<16;i++){const color=Math.floor(i/4);tokenMeshes.push(makeToken(color,i%4));tokenMeshes[i].visible=false;}for(const token of tokenMeshes)token.traverse(o=>{if(o.isMesh)tokenPickables.push(o)});
+// Mobile rendering fallback: remove generated tangent-space normal maps, which can
+// produce severe darkening on some Android GPU/driver combinations. Keep albedo textures.
+if(IS_MOBILE)scene.traverse(o=>{if(o.isMesh){const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(m&&m.isMaterial&&m.normalMap){m.normalMap=null;m.needsUpdate=true;}}}});
 renderHud();animate();
 </script></body></html>
