@@ -40,12 +40,12 @@
  <footer class="bottom"><div class="message" id="message">Roll a six to bring a token onto the path.</div><button class="btn" id="new">NEW GAME</button></footer>
 </div>
 <button id="dieDebugToggle" type="button">DIE DEBUG: ON</button><pre id="dieDebugPanel">Waiting for first throw…</pre>
-<section class="setup" id="setup"><h1>Enter the Ludo Kingdom</h1><p>Choose the number of local players.</p><div class="choices"><button data-count="2">2 Players</button><button data-count="3">3 Players</button><button data-count="4" class="active">4 Players</button></div><button class="btn" id="start">START GAME</button><p id="startDiag" class="small" role="status" aria-live="polite">INPUT DIAGNOSTIC: waiting for tap</p><p class="small">3D terrain and pieces powered by Three.js.</p></section>
+<section class="setup" id="setup"><h1>Enter the Ludo Kingdom</h1><p>Choose the number of local players.</p><div class="choices"><button data-count="2">2 Players</button><button data-count="3">3 Players</button><button data-count="4" class="active">4 Players</button></div><button class="btn" id="start">START GAME</button><p id="startDiag" class="small" role="status" aria-live="polite">LOADING: preparing game engine…</p><p class="small">3D terrain and pieces powered by Three.js.</p></section>
 <script>
 (function(){
  function report(kind,message){
   var el=document.getElementById('startDiag');
-  if(el)el.textContent='STARTUP '+kind+': '+String(message||'unknown error').slice(0,220);
+  if(el)el.textContent='STARTUP '+kind+' at '+(window.__ludoStartupStage||'unknown stage')+': '+String(message||'unknown error').slice(0,180);
  }
  window.addEventListener('error',function(e){report('ERROR',e.message||((e.filename||'')+':'+(e.lineno||'')));},true);
  window.addEventListener('unhandledrejection',function(e){var r=e.reason;report('REJECTION',r&&r.message?r.message:r);});
