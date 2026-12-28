@@ -173,7 +173,19 @@ grassInstances.castShadow=false;
 grassInstances.receiveShadow=false;
 scene.add(grassInstances);
 // Stone arena border
-for(let i=-8;i<=8;i++){for(const z of [-8,8])box(.9,.28,.38,stone,i,-.03,z);for(const x of [-8,8])box(.38,.28,.9,stone,x,-.03,i)}
+// Border stones are two instanced batches, preserving the original 17-by-4 layout.
+const borderStoneCount=17,borderLongGeo=new THREE.BoxGeometry(.9,.28,.38),borderSideGeo=new THREE.BoxGeometry(.38,.28,.9);
+const borderLong=new THREE.InstancedMesh(borderLongGeo,stone,borderStoneCount*2),borderSide=new THREE.InstancedMesh(borderSideGeo,stone,borderStoneCount*2),borderDummy=new THREE.Object3D();
+let borderIndex=0;
+for(let i=-8;i<=8;i++){
+ for(const z of [-8,8]){borderDummy.position.set(i,-.03,z);borderDummy.rotation.set(0,0,0);borderDummy.updateMatrix();borderLong.setMatrixAt(borderIndex,borderDummy.matrix);borderIndex++;}
+}
+borderIndex=0;
+for(let i=-8;i<=8;i++){
+ for(const x of [-8,8]){borderDummy.position.set(x,-.03,i);borderDummy.rotation.set(0,0,0);borderDummy.updateMatrix();borderSide.setMatrixAt(borderIndex,borderDummy.matrix);borderIndex++;}
+}
+borderLong.instanceMatrix.needsUpdate=true;borderSide.instanceMatrix.needsUpdate=true;
+borderLong.receiveShadow=true;borderSide.receiveShadow=true;scene.add(borderLong);scene.add(borderSide);
 // Track cells
 const trackMeshes=[];
 TRACK.forEach(([gx,gy],i)=>{const p=posCell(gx,gy);const m=mat(SAFE.has(i)?0xf4e6bd:0xf4f0e4,.58);box(.98,.12,.98,mat(0x68745f),p.x,.08,p.z);const tile=roundedTile(.88,.14,.11,m,p.x,.17,p.z);trackMeshes.push(tile);if(STARTS.includes(i)){const c=COLORS[STARTS.indexOf(i)];box(.69,.045,.69,mat(c,.38,.12),p.x,.275,p.z);const marker=new THREE.Mesh(new THREE.TorusGeometry(.34,.035,10,32),gold);marker.rotation.x=-Math.PI/2;marker.position.set(p.x,.31,p.z);scene.add(marker)}if(STAR_COLORS.has(i)){const shape=new THREE.Shape();for(let k=0;k<10;k++){const a=Math.PI/2+k*Math.PI/5,r=k%2===0?.19:.085,x=Math.cos(a)*r,z=Math.sin(a)*r;if(k===0)shape.moveTo(x,z);else shape.lineTo(x,z)}shape.closePath();const star=new THREE.Mesh(new THREE.ShapeGeometry(shape),mat(STAR_COLORS.get(i),.48));star.rotation.x=-Math.PI/2;star.position.set(p.x,.285,p.z);star.castShadow=true;scene.add(star)}});
