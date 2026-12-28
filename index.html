@@ -65,6 +65,33 @@ scene.add(new THREE.HemisphereLight(0xdff4ff,0x52633b,2.0));
 scene.add(new THREE.AmbientLight(0xffffff,.28));
 const fill=new THREE.DirectionalLight(0xd9e8ff,1.25);fill.position.set(12,10,-10);scene.add(fill);
 const sun=new THREE.DirectionalLight(0xffedc5,3.15);sun.position.set(-9,18,12);sun.castShadow=!IS_MOBILE;sun.shadow.mapSize.set(IS_MOBILE?512:1280,IS_MOBILE?512:1280);sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.025;sun.shadow.camera.left=-14;sun.shadow.camera.right=14;sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;scene.add(sun);
+function makeGroundMaps(size=256){
+ const height=new Float32Array(size*size),diffuse=document.createElement('canvas'),normal=document.createElement('canvas');
+ diffuse.width=diffuse.height=normal.width=normal.height=size;
+ const dc=diffuse.getContext('2d'),nc=normal.getContext('2d');
+ const di=dc.createImageData(size,size),ni=nc.createImageData(size,size);
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const u=x/size*Math.PI*2,v=y/size*Math.PI*2;
+  const broad=Math.sin(u*3+Math.sin(v*2))*0.34+Math.cos(v*4-u*2)*0.23;
+  const fine=Math.sin(u*17+v*11)*0.12+Math.cos(v*23-u*13)*0.08;
+  const grain=Math.sin((x*127.1+y*311.7)*.017)*.055;
+  height[y*size+x]=broad+fine+grain;
+ }
+ const at=(x,y)=>height[((y+size)%size)*size+((x+size)%size)];
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const k=(y*size+x)*4,h=height[y*size+x],shade=Math.round(248+h*4);
+  di[k]=shade;di[k+1]=shade+2;di[k+2]=shade-5;di[k+3]=255;
+  const dx=(at(x+1,y)-at(x-1,y))*1.8,dy=(at(x,y+1)-at(x,y-1))*1.8;
+  const nx=-dx,ny=-dy,nz=1,len=Math.hypot(nx,ny,nz);
+  ni[k]=Math.round((nx/len*.5+.5)*255);ni[k+1]=Math.round((ny/len*.5+.5)*255);ni[k+2]=Math.round((nz/len*.5+.5)*255);ni[k+3]=255;
+ }
+ dc.putImageData(di,0,0);nc.putImageData(ni,0,0);
+ const colorMap=new THREE.CanvasTexture(diffuse),normalMap=new THREE.CanvasTexture(normal);
+ for(const t of [colorMap,normalMap]){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(12,12);t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());}
+ colorMap.colorSpace=THREE.SRGBColorSpace;
+ return {colorMap,normalMap};
+}
+const groundMaps=makeGroundMaps();
 const surfaceColorMap=groundMaps.colorMap.clone(),surfaceNormalMap=groundMaps.normalMap.clone();
 surfaceColorMap.repeat.set(2.5,2.5);surfaceNormalMap.repeat.set(2.5,2.5);
 const materialCache=new Map();const mat=(color,roughness=.82,metalness=0)=>{const key=[color,roughness,metalness].join(':');if(!materialCache.has(key))materialCache.set(key,new THREE.MeshStandardMaterial({color,roughness,metalness,map:surfaceColorMap,normalMap:surfaceNormalMap,normalScale:new THREE.Vector2(metalness>.35?.07:.16,metalness>.35?.07:.16)}));return materialCache.get(key)};
@@ -97,33 +124,6 @@ function batchStaticScene(){
 
 // Stone arena floor and perimeter: trees now stand on continuous ground.
 // Procedural grass surface detail: color + tangent-space normal maps, with no added geometry.
-function makeGroundMaps(size=256){
- const height=new Float32Array(size*size),diffuse=document.createElement('canvas'),normal=document.createElement('canvas');
- diffuse.width=diffuse.height=normal.width=normal.height=size;
- const dc=diffuse.getContext('2d'),nc=normal.getContext('2d');
- const di=dc.createImageData(size,size),ni=nc.createImageData(size,size);
- for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-  const u=x/size*Math.PI*2,v=y/size*Math.PI*2;
-  const broad=Math.sin(u*3+Math.sin(v*2))*0.34+Math.cos(v*4-u*2)*0.23;
-  const fine=Math.sin(u*17+v*11)*0.12+Math.cos(v*23-u*13)*0.08;
-  const grain=Math.sin((x*127.1+y*311.7)*.017)*.055;
-  height[y*size+x]=broad+fine+grain;
- }
- const at=(x,y)=>height[((y+size)%size)*size+((x+size)%size)];
- for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-  const k=(y*size+x)*4,h=height[y*size+x],shade=Math.round(248+h*4);
-  di[k]=shade;di[k+1]=shade+2;di[k+2]=shade-5;di[k+3]=255;
-  const dx=(at(x+1,y)-at(x-1,y))*1.8,dy=(at(x,y+1)-at(x,y-1))*1.8;
-  const nx=-dx,ny=-dy,nz=1,len=Math.hypot(nx,ny,nz);
-  ni[k]=Math.round((nx/len*.5+.5)*255);ni[k+1]=Math.round((ny/len*.5+.5)*255);ni[k+2]=Math.round((nz/len*.5+.5)*255);ni[k+3]=255;
- }
- dc.putImageData(di,0,0);nc.putImageData(ni,0,0);
- const colorMap=new THREE.CanvasTexture(diffuse),normalMap=new THREE.CanvasTexture(normal);
- for(const t of [colorMap,normalMap]){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(12,12);t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());}
- colorMap.colorSpace=THREE.SRGBColorSpace;
- return {colorMap,normalMap};
-}
-const groundMaps=makeGroundMaps();
 const arenaGroundMaterial=new THREE.MeshStandardMaterial({color:0x4f8b55,map:groundMaps.colorMap,normalMap:groundMaps.normalMap,normalScale:new THREE.Vector2(.2,.2),roughness:.96});
 const arenaFloor=new THREE.Mesh(new THREE.PlaneGeometry(42,42),arenaGroundMaterial);arenaFloor.rotation.x=-Math.PI/2;arenaFloor.position.y=-.14;arenaFloor.receiveShadow=true;scene.add(arenaFloor);
 const arenaRing=new THREE.Mesh(new THREE.TorusGeometry(12.1,.22,12,96),mat(0x9b8058,.55,.18));arenaRing.rotation.x=Math.PI/2;arenaRing.position.y=-.02;scene.add(arenaRing);
