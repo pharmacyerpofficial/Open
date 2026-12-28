@@ -33,7 +33,7 @@ export function createStartController({button,diagnostic}) {
     } catch (error) {
       setReady();
       show('START FAILED: ' + String(error?.message || error).slice(0, 180));
-      console.error('Start game failed:', error);
+      if (typeof console !== 'undefined') console.error('Start game failed:', error);
     }
   });
 
