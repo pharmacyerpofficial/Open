@@ -144,7 +144,24 @@ for(const [x,z] of [[-10.8,-10.8],[10.8,-10.8],[-10.8,10.8],[10.8,10.8]]){box(.2
 function roundedSlab(w,d,h,r,material,y){const sh=new THREE.Shape();sh.moveTo(-w/2+r,-d/2);sh.lineTo(w/2-r,-d/2);sh.quadraticCurveTo(w/2,-d/2,w/2,-d/2+r);sh.lineTo(w/2,d/2-r);sh.quadraticCurveTo(w/2,d/2,w/2-r,d/2);sh.lineTo(-w/2+r,d/2);sh.quadraticCurveTo(-w/2,d/2,-w/2,d/2-r);sh.lineTo(-w/2,-d/2+r);sh.quadraticCurveTo(-w/2,-d/2,-w/2+r,-d/2);const geo=new THREE.ExtrudeGeometry(sh,{depth:h,bevelEnabled:true,bevelSegments:5,steps:1,bevelSize:.075,bevelThickness:.075,curveSegments:12});geo.translate(0,0,-h/2);const mesh=new THREE.Mesh(geo,material);mesh.rotation.x=-Math.PI/2;mesh.position.y=y;mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);return mesh}
 roundedSlab(18,18,.8,.95,mat(0x493f32),-.72);roundedSlab(17.95,17.95,.22,.9,mat(0x8a7450),-.2);roundedSlab(17.8,17.8,.22,.82,grass,-.03);
 const ground=box(17.6,.08,17.6,grass2,0,-.05,0);ground.receiveShadow=true;
-for(let i=0;i<(IS_MOBILE?48:90);i++){const x=(Math.random()-.5)*17,z=(Math.random()-.5)*17;const patch=sphere(.035,mat(i%2?0x8bb45b:0x3f773b),x,.02,z);patch.scale.set(1,.25,1);patch.castShadow=false;}
+// Repeated grass flecks share one instanced draw call.
+const grassCount=IS_MOBILE?48:90;
+const grassGeometry=new THREE.SphereGeometry(.035,12,8);
+const grassMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
+const grassInstances=new THREE.InstancedMesh(grassGeometry,grassMaterial,grassCount);
+const grassTransform=new THREE.Object3D();
+for(let i=0;i<grassCount;i++){
+  grassTransform.position.set((Math.random()-.5)*17,.02,(Math.random()-.5)*17);
+  grassTransform.scale.set(1,.25,1);
+  grassTransform.updateMatrix();
+  grassInstances.setMatrixAt(i,grassTransform.matrix);
+  grassInstances.setColorAt(i,new THREE.Color(i%2?0x8bb45b:0x3f773b));
+}
+grassInstances.instanceMatrix.needsUpdate=true;
+if(grassInstances.instanceColor)grassInstances.instanceColor.needsUpdate=true;
+grassInstances.castShadow=false;
+grassInstances.receiveShadow=false;
+scene.add(grassInstances);
 // Stone arena border
 for(let i=-8;i<=8;i++){for(const z of [-8,8])box(.9,.28,.38,stone,i,-.03,z);for(const x of [-8,8])box(.38,.28,.9,stone,x,-.03,i)}
 // Track cells
