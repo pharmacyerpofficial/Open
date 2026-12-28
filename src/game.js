@@ -470,7 +470,7 @@ const sparkleGeo=new THREE.SphereGeometry(.018,8,6);
 const sparkleMat=new THREE.MeshBasicMaterial({color:0xffd36a,transparent:true,opacity:.9});
 for(let i=0;i<(IS_MOBILE?8:14);i++){const p=new THREE.Mesh(sparkleGeo,sparkleMat);p.userData.phase=i/(IS_MOBILE?8:14);dieVent.add(p);ventSparkles.push(p);}
 dieVent.visible=false;
-const boardPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);function placeTurnDie(){dieGroup.visible=!!players.length&&!gameOver;if(!dieGroup.visible)return;dieHome.set(0,1.58,0);if(!dieInitialized){dieGroup.position.copy(dieHome);dieInitialized=true;}dieGroup.scale.setScalar(1.65);dieCube.material=[dieMaterial,dieEdgeMaterial];setDieFace(dice||lastRoll||5);}
+const boardPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);function placeTurnDie(){dieGroup.visible=!!players.length&&!gameOver;if(!dieGroup.visible)return;dieHome.set(0,1.58,0);if(!dieInitialized){dieGroup.position.copy(dieHome);dieInitialized=true;}dieGroup.scale.setScalar(IS_MOBILE?1.12:1.45);dieCube.material=[dieMaterial,dieEdgeMaterial];setDieFace(dice||lastRoll||5);}
 const tokenMaterial=COLORS.map(c=>new THREE.MeshPhysicalMaterial({color:c,roughness:.32,metalness:.03,clearcoat:.32}));
 const skinMat=new THREE.MeshPhysicalMaterial({color:0xb97850,roughness:.52,metalness:0,clearcoat:.24,clearcoatRoughness:.38,sheen:.18,sheenColor:0x9b5942,sheenRoughness:.72});
 const skinLight=new THREE.MeshPhysicalMaterial({color:0xd18a61,roughness:.56,clearcoat:.18,clearcoatRoughness:.42,sheen:.12,sheenColor:0xb66f50,sheenRoughness:.76});
@@ -1080,7 +1080,7 @@ function rollDice(){
  };
  requestAnimationFrame(tick);
 }
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);composer.setSize(w,h);ssaoPass.setSize(Math.max(1,Math.floor(w*(IS_MOBILE?.62:1))),Math.max(1,Math.floor(h*(IS_MOBILE?.62:1))));camera.aspect=w/h;camera.updateProjectionMatrix();const v=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));const dist=IS_MOBILE?31.5:Math.max(9/v,9/(v*camera.aspect))*1.02;const dir=new THREE.Vector3(17,20,21).normalize();camera.position.copy(dir.multiplyScalar(dist));camera.lookAt(0,0,0);}addEventListener('resize',resize);resize();
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);composer.setSize(w,h);ssaoPass.setSize(Math.max(1,Math.floor(w*(IS_MOBILE?.62:1))),Math.max(1,Math.floor(h*(IS_MOBILE?.62:1))));camera.aspect=w/h;camera.updateProjectionMatrix();const v=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));const dist=IS_MOBILE?39:Math.max(9/v,9/(v*camera.aspect))*1.02;const dir=new THREE.Vector3(17,20,21).normalize();camera.position.copy(dir.multiplyScalar(dist));camera.lookAt(0,0,0);}addEventListener('resize',resize);resize();
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),tokenPickables=[];
 function setPointerRay(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-(e.clientY-r.top)/r.height*2+1;raycaster.setFromCamera(pointer,camera);}
 renderer.domElement.addEventListener('pointerdown',e=>{
@@ -1093,7 +1093,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{
  const dieScreenX=dieRect.left+(dieScreen.x*.5+.5)*dieRect.width;
  const dieScreenY=dieRect.top+(-dieScreen.y*.5+.5)*dieRect.height;
  // Screen-space fallback is deliberately generous: camera orbit/tilt must never make the floating die untappable.
- const touchRadius=Math.max(150,Math.min(dieRect.width,dieRect.height)*.34);
+ const touchRadius=Math.max(96,Math.min(dieRect.width,dieRect.height)*.22);
  const onScreen=dieScreen.z>-1&&dieScreen.z<1&&dieScreen.x>-1.4&&dieScreen.x<1.4&&dieScreen.y>-1.4&&dieScreen.y<1.4;
  const nearDie=onScreen&&Math.hypot(e.clientX-dieScreenX,e.clientY-dieScreenY)<touchRadius;
  if((dieHits.length||nearDie)&&dieGroup.visible&&!gameOver&&!dieThrowing){
@@ -1113,13 +1113,14 @@ renderer.domElement.addEventListener('pointermove',e=>{if(!dieDragging||e.pointe
  const activePointers=new Map();let gesture=null;
  const cameraTarget=new THREE.Vector3(0,0,0);
  const initialSpherical=new THREE.Spherical().setFromVector3(camera.position.clone().sub(cameraTarget));
- let cameraRadius=IS_MOBILE?31.5:THREE.MathUtils.clamp(initialSpherical.radius,13,42);
+ let cameraRadius=IS_MOBILE?39:THREE.MathUtils.clamp(initialSpherical.radius,13,42);
  let cameraTheta=initialSpherical.theta;
  // Keep the camera above the board: never allow an underside/back-of-board view.
- let cameraPhi=THREE.MathUtils.clamp(initialSpherical.phi,THREE.MathUtils.degToRad(45),THREE.MathUtils.degToRad(75));
- const MIN_CAMERA_DISTANCE=IS_MOBILE?27:15,MAX_CAMERA_DISTANCE=IS_MOBILE?43:36;
+ let cameraPhi=IS_MOBILE?THREE.MathUtils.degToRad(45):THREE.MathUtils.clamp(initialSpherical.phi,THREE.MathUtils.degToRad(45),THREE.MathUtils.degToRad(75));
+ const MIN_CAMERA_DISTANCE=IS_MOBILE?36:15,MAX_CAMERA_DISTANCE=IS_MOBILE?50:36;
  const MIN_CAMERA_PHI=THREE.MathUtils.degToRad(45),MAX_CAMERA_PHI=THREE.MathUtils.degToRad(75);
  function updateOrbitCamera(){cameraRadius=THREE.MathUtils.clamp(cameraRadius,MIN_CAMERA_DISTANCE,MAX_CAMERA_DISTANCE);cameraPhi=THREE.MathUtils.clamp(cameraPhi,MIN_CAMERA_PHI,MAX_CAMERA_PHI);camera.position.setFromSpherical(new THREE.Spherical(cameraRadius,cameraPhi,cameraTheta)).add(cameraTarget);camera.lookAt(cameraTarget);}
+  function resetMobileCamera(){if(!IS_MOBILE)return;cameraRadius=39;cameraTheta=initialSpherical.theta;cameraPhi=THREE.MathUtils.degToRad(45);updateOrbitCamera();}
  updateOrbitCamera();
  function pointerDistance(){const p=[...activePointers.values()];return Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);}
  renderer.domElement.style.touchAction='none';
@@ -1168,6 +1169,7 @@ function startGameFromMenu(){
  const setup=document.querySelector('#setup');
  const message=document.querySelector('#message');
  makePlayers();
+ resetMobileCamera();
  gameStarted=true;
  setup.classList.add('hidden');
  document.querySelector('#roll').disabled=false;
@@ -1175,7 +1177,7 @@ function startGameFromMenu(){
  markLegal();
 }
 document.querySelector('#roll').onclick=rollDice;
-document.querySelector('#new').onclick=()=>{gameStarted=false;window.__resetLudoStart?.();document.querySelector('#setup').classList.remove('hidden');document.querySelector('#roll').disabled=true;document.querySelector('#message').textContent='Choose players, then start a new game.'};
+document.querySelector('#new').onclick=()=>{gameStarted=false;resetMobileCamera();window.__resetLudoStart?.();document.querySelector('#setup').classList.remove('hidden');document.querySelector('#roll').disabled=true;document.querySelector('#message').textContent='Choose players, then start a new game.'};
 for(let i=0;i<16;i++){const color=Math.floor(i/4);tokenMeshes.push(makeToken(color,i%4));tokenMeshes[i].visible=false;}for(const token of tokenMeshes)token.traverse(o=>{if(o.isMesh)tokenPickables.push(o)});
 window.__registerLudoStart(startGameFromMenu);
 // Mobile compatibility fallback: preserve each material's real colour and diffuse maps,
