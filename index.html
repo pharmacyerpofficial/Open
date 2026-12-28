@@ -65,7 +65,9 @@ scene.add(new THREE.HemisphereLight(0xdff4ff,0x52633b,2.0));
 scene.add(new THREE.AmbientLight(0xffffff,.28));
 const fill=new THREE.DirectionalLight(0xd9e8ff,1.25);fill.position.set(12,10,-10);scene.add(fill);
 const sun=new THREE.DirectionalLight(0xffedc5,3.15);sun.position.set(-9,18,12);sun.castShadow=!IS_MOBILE;sun.shadow.mapSize.set(IS_MOBILE?512:1280,IS_MOBILE?512:1280);sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.025;sun.shadow.camera.left=-14;sun.shadow.camera.right=14;sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;scene.add(sun);
-const materialCache=new Map();const mat=(color,roughness=.82,metalness=0)=>{const key=[color,roughness,metalness].join(':');if(!materialCache.has(key))materialCache.set(key,new THREE.MeshStandardMaterial({color,roughness,metalness}));return materialCache.get(key)};
+const surfaceColorMap=groundMaps.colorMap.clone(),surfaceNormalMap=groundMaps.normalMap.clone();
+surfaceColorMap.repeat.set(2.5,2.5);surfaceNormalMap.repeat.set(2.5,2.5);
+const materialCache=new Map();const mat=(color,roughness=.82,metalness=0)=>{const key=[color,roughness,metalness].join(':');if(!materialCache.has(key))materialCache.set(key,new THREE.MeshStandardMaterial({color,roughness,metalness,map:surfaceColorMap,normalMap:surfaceNormalMap,normalScale:new THREE.Vector2(metalness>.35?.07:.16,metalness>.35?.07:.16)}));return materialCache.get(key)};
 const grass=mat(0x4f9145,.92),grass2=mat(0x86bd5c,.88),pathmat=mat(0xf2e8d0,.72),stone=mat(0xb4b6a4,.78),darkstone=mat(0x3b5542,.82),wood=mat(0x80502d,.72),gold=mat(0xf5c65e,.28,.42);
 const boxGeometryCache=new Map(),sphereGeometryCache=new Map();function box(w,h,d,m,x,y,z,parent=scene){const key=[w,h,d].join(':');if(!boxGeometryCache.has(key))boxGeometryCache.set(key,new THREE.BoxGeometry(w,h,d));const o=new THREE.Mesh(boxGeometryCache.get(key),m);o.position.set(x,y,z);o.castShadow=!IS_MOBILE;o.receiveShadow=!IS_MOBILE;parent.add(o);return o}
 function sphere(r,m,x,y,z,parent=scene){const key=String(r);if(!sphereGeometryCache.has(key))sphereGeometryCache.set(key,new THREE.SphereGeometry(r,12,8));const o=new THREE.Mesh(sphereGeometryCache.get(key),m);o.position.set(x,y,z);o.castShadow=!IS_MOBILE;o.receiveShadow=!IS_MOBILE;parent.add(o);return o}
@@ -109,7 +111,7 @@ function makeGroundMaps(size=256){
  }
  const at=(x,y)=>height[((y+size)%size)*size+((x+size)%size)];
  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-  const k=(y*size+x)*4,h=height[y*size+x],shade=Math.round(226+h*19);
+  const k=(y*size+x)*4,h=height[y*size+x],shade=Math.round(248+h*4);
   di[k]=shade;di[k+1]=shade+2;di[k+2]=shade-5;di[k+3]=255;
   const dx=(at(x+1,y)-at(x-1,y))*1.8,dy=(at(x,y+1)-at(x,y-1))*1.8;
   const nx=-dx,ny=-dy,nz=1,len=Math.hypot(nx,ny,nz);
@@ -425,7 +427,7 @@ const eyeDark=new THREE.MeshStandardMaterial({color:0x211813,roughness:.42});
 const irisMat=new THREE.MeshStandardMaterial({color:0x287c9c,roughness:.3,metalness:.04});
 function makeToken(color,index){
  const g=new THREE.Group(),arms=[],legs=[];
- const mesh=(geo,material,parent,x=0,y=0,z=0)=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=!IS_MOBILE;m.receiveShadow=!IS_MOBILE;parent.add(m);return m};
+ const mesh=(geo,material,parent,x=0,y=0,z=0)=>{if(material&&material.isMaterial&&!material.map){material.map=surfaceColorMap;material.normalMap=surfaceNormalMap;material.normalScale.set(.11,.11);material.needsUpdate=true;}const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=!IS_MOBILE;m.receiveShadow=!IS_MOBILE;parent.add(m);return m};
  const ellipsoid=(parent,material,x,y,z,sx,sy,sz)=>{const m=mesh(new THREE.SphereGeometry(1,IS_MOBILE?24:48,IS_MOBILE?16:32),material,parent,x,y,z);m.scale.set(sx,sy,sz);return m};
  const link=(parent,a,b,r1,r2,material,radial=40)=>{
   const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),axis=B.clone().sub(A),length=axis.length();
