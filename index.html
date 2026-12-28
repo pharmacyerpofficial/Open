@@ -41,7 +41,19 @@
 </div>
 <button id="dieDebugToggle" type="button">DIE DEBUG: ON</button><pre id="dieDebugPanel">Waiting for first throw…</pre>
 <section class="setup" id="setup"><h1>Enter the Ludo Kingdom</h1><p>Choose the number of local players.</p><div class="choices"><button data-count="2">2 Players</button><button data-count="3">3 Players</button><button data-count="4" class="active">4 Players</button></div><button class="btn" id="start">START GAME</button><p id="startDiag" class="small" role="status" aria-live="polite">INPUT DIAGNOSTIC: waiting for tap</p><p class="small">3D terrain and pieces powered by Three.js.</p></section>
+<script>
+(function(){
+ function report(kind,message){
+  var el=document.getElementById('startDiag');
+  if(el)el.textContent='STARTUP '+kind+': '+String(message||'unknown error').slice(0,220);
+ }
+ window.addEventListener('error',function(e){report('ERROR',e.message||((e.filename||'')+':'+(e.lineno||'')));},true);
+ window.addEventListener('unhandledrejection',function(e){var r=e.reason;report('REJECTION',r&&r.message?r.message:r);});
+ window.__ludoStartupStage='HTML loaded; waiting for Three.js module';
+})();
+</script>
 <script type="module">
+window.__ludoStartupStage='Three.js module entered';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -95,7 +107,9 @@ function makeGroundMaps(size=256){
  colorMap.colorSpace=THREE.SRGBColorSpace;
  return {colorMap,normalMap,roughnessMap};
 }
+window.__ludoStartupStage='Generating procedural ground maps';
 const groundMaps=makeGroundMaps();
+window.__ludoStartupStage='Procedural ground maps ready';
 const surfaceColorMap=groundMaps.colorMap.clone(),surfaceNormalMap=groundMaps.normalMap.clone(),surfaceRoughnessMap=groundMaps.roughnessMap.clone();
  surfaceColorMap.repeat.set(2.5,2.5);surfaceNormalMap.repeat.set(2.5,2.5);surfaceRoughnessMap.repeat.set(2.5,2.5);
  const materialCache=new Map();const mat=(color,roughness=.82,metalness=0)=>{const key=[color,roughness,metalness].join(':');if(!materialCache.has(key))materialCache.set(key,new THREE.MeshStandardMaterial({color,roughness,metalness,map:surfaceColorMap,normalMap:surfaceNormalMap,roughnessMap:surfaceRoughnessMap,normalScale:new THREE.Vector2(metalness>.35?.07:.16,metalness>.35?.07:.16)}));return materialCache.get(key)};
