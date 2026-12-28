@@ -94,7 +94,36 @@ function batchStaticScene(){
 }
 
 // Stone arena floor and perimeter: trees now stand on continuous ground.
-const arenaFloor=new THREE.Mesh(new THREE.PlaneGeometry(42,42),mat(0x4f8b55,.96));arenaFloor.rotation.x=-Math.PI/2;arenaFloor.position.y=-.14;arenaFloor.receiveShadow=true;scene.add(arenaFloor);
+// Procedural grass surface detail: color + tangent-space normal maps, with no added geometry.
+function makeGroundMaps(size=256){
+ const height=new Float32Array(size*size),diffuse=document.createElement('canvas'),normal=document.createElement('canvas');
+ diffuse.width=diffuse.height=normal.width=normal.height=size;
+ const dc=diffuse.getContext('2d'),nc=normal.getContext('2d');
+ const di=dc.createImageData(size,size),ni=nc.createImageData(size,size);
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const u=x/size*Math.PI*2,v=y/size*Math.PI*2;
+  const broad=Math.sin(u*3+Math.sin(v*2))*0.34+Math.cos(v*4-u*2)*0.23;
+  const fine=Math.sin(u*17+v*11)*0.12+Math.cos(v*23-u*13)*0.08;
+  const grain=Math.sin((x*127.1+y*311.7)*.017)*.055;
+  height[y*size+x]=broad+fine+grain;
+ }
+ const at=(x,y)=>height[((y+size)%size)*size+((x+size)%size)];
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const k=(y*size+x)*4,h=height[y*size+x],shade=Math.round(226+h*19);
+  di[k]=shade;di[k+1]=shade+2;di[k+2]=shade-5;di[k+3]=255;
+  const dx=(at(x+1,y)-at(x-1,y))*1.8,dy=(at(x,y+1)-at(x,y-1))*1.8;
+  const nx=-dx,ny=-dy,nz=1,len=Math.hypot(nx,ny,nz);
+  ni[k]=Math.round((nx/len*.5+.5)*255);ni[k+1]=Math.round((ny/len*.5+.5)*255);ni[k+2]=Math.round((nz/len*.5+.5)*255);ni[k+3]=255;
+ }
+ dc.putImageData(di,0,0);nc.putImageData(ni,0,0);
+ const colorMap=new THREE.CanvasTexture(diffuse),normalMap=new THREE.CanvasTexture(normal);
+ for(const t of [colorMap,normalMap]){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(12,12);t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());}
+ colorMap.colorSpace=THREE.SRGBColorSpace;
+ return {colorMap,normalMap};
+}
+const groundMaps=makeGroundMaps();
+const arenaGroundMaterial=new THREE.MeshStandardMaterial({color:0x4f8b55,map:groundMaps.colorMap,normalMap:groundMaps.normalMap,normalScale:new THREE.Vector2(.2,.2),roughness:.96});
+const arenaFloor=new THREE.Mesh(new THREE.PlaneGeometry(42,42),arenaGroundMaterial);arenaFloor.rotation.x=-Math.PI/2;arenaFloor.position.y=-.14;arenaFloor.receiveShadow=true;scene.add(arenaFloor);
 const arenaRing=new THREE.Mesh(new THREE.TorusGeometry(12.1,.22,12,96),mat(0x9b8058,.55,.18));arenaRing.rotation.x=Math.PI/2;arenaRing.position.y=-.02;scene.add(arenaRing);
 const arenaWallMat=mat(0x477b78,.86),arenaTrim=mat(0xf0c15d,.48,.22);
 for(const [radius,tube,color] of [[10.9,.055,0x6e776b],[11.35,.035,0xb08a55],[13.2,.07,0x777e73]]){const ring=new THREE.Mesh(new THREE.TorusGeometry(radius,tube,8,96),mat(color,.62,.22));ring.rotation.x=Math.PI/2;ring.position.y=-.025;scene.add(ring);}
