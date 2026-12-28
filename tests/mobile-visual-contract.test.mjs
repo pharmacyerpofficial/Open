@@ -35,3 +35,13 @@ test('mobile HUD respects safe areas and keeps touch controls large', () => {
   assert.match(html, /@media\(max-width:700px\) and \(orientation:portrait\)/);
   assert.match(html, /\.btn\{min-height:44px/);
 });
+
+test('portrait camera framing and die scale stay balanced', () => {
+  assert.match(game, /PerspectiveCamera\(IS_MOBILE\?58:38/);
+  assert.match(game, /dieGroup\.scale\.setScalar\(IS_MOBILE\?1\.12:1\.45\)/);
+  assert.match(game, /const dist=IS_MOBILE\?39:/);
+  assert.match(game, /let cameraRadius=IS_MOBILE\?39:/);
+  assert.match(game, /const MIN_CAMERA_DISTANCE=IS_MOBILE\?36:15,MAX_CAMERA_DISTANCE=IS_MOBILE\?50:36/);
+  assert.match(game, /function resetMobileCamera\(\)/);
+  assert.match(game, /makePlayers\(\);\s*resetMobileCamera\(\);/);
+});
