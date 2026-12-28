@@ -79,7 +79,7 @@ function makeGroundMaps(size=256){
  }
  const at=(x,y)=>height[((y+size)%size)*size+((x+size)%size)];
  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-  const k=(y*size+x)*4,h=height[y*size+x],shade=Math.max(0,Math.min(255,Math.round(224+h*25)));
+  const k=(y*size+x)*4,h=height[y*size+x],shade=Math.round(248+h*4);
   di[k]=shade;di[k+1]=shade+2;di[k+2]=shade-5;di[k+3]=255;
   const rough=Math.round(178+Math.max(-1,Math.min(1,h))*34);ri[k]=ri[k+1]=ri[k+2]=rough;ri[k+3]=255;
   const dx=(at(x+1,y)-at(x-1,y))*1.8,dy=(at(x,y+1)-at(x,y-1))*1.8;
@@ -1074,6 +1074,6 @@ document.querySelector('#new').onclick=()=>{document.querySelector('#setup').cla
 for(let i=0;i<16;i++){const color=Math.floor(i/4);tokenMeshes.push(makeToken(color,i%4));tokenMeshes[i].visible=false;}for(const token of tokenMeshes)token.traverse(o=>{if(o.isMesh)tokenPickables.push(o)});
 // Mobile compatibility fallback: preserve each material's real colour and diffuse maps,
 // but avoid the Android standard/physical lighting shader that produced black surfaces.
-if(IS_MOBILE){scene.fog=null;scene.traverse(o=>{if(!o.isMesh)return;const wasArray=Array.isArray(o.material),source=wasArray?o.material:[o.material];const converted=source.map(m=>{if(!m||!(m.isMeshStandardMaterial||m.isMeshPhysicalMaterial||m.isMeshPhongMaterial||m.isMeshLambertMaterial||m.isMeshBasicMaterial))return m;return new THREE.MeshBasicMaterial({color:m.color?m.color.clone():0xffffff,map:m.map??(o===arenaFloor?groundMaps.colorMap:null),alphaMap:m.alphaMap??null,vertexColors:!!m.vertexColors,side:m.side??THREE.FrontSide,transparent:!!m.transparent,opacity:m.opacity??1,alphaTest:m.alphaTest??0,depthWrite:m.depthWrite??true,depthTest:m.depthTest??true,wireframe:!!m.wireframe});});o.material=wasArray?converted:converted[0];});}
+if(IS_MOBILE){scene.fog=null;scene.traverse(o=>{if(!o.isMesh)return;const wasArray=Array.isArray(o.material),source=wasArray?o.material:[o.material];const converted=source.map(m=>{if(!m||!(m.isMeshStandardMaterial||m.isMeshPhysicalMaterial||m.isMeshPhongMaterial||m.isMeshLambertMaterial||m.isMeshBasicMaterial))return m;return new THREE.MeshBasicMaterial({color:m.color?m.color.clone():0xffffff,map:o===arenaFloor?groundMaps.colorMap:null,alphaMap:null,vertexColors:!!m.vertexColors,side:m.side??THREE.FrontSide,transparent:!!m.transparent,opacity:m.opacity??1,alphaTest:m.alphaTest??0,depthWrite:m.depthWrite??true,depthTest:m.depthTest??true,wireframe:!!m.wireframe});});o.material=wasArray?converted:converted[0];});}
 renderHud();animate();
 </script></body></html>
