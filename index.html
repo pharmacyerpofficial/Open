@@ -130,7 +130,17 @@ const arenaFloor=new THREE.Mesh(new THREE.PlaneGeometry(42,42),arenaGroundMateri
 const arenaRing=new THREE.Mesh(new THREE.TorusGeometry(12.1,.22,12,96),mat(0x9b8058,.55,.18));arenaRing.rotation.x=Math.PI/2;arenaRing.position.y=-.02;scene.add(arenaRing);
 const arenaWallMat=mat(0x477b78,.86),arenaTrim=mat(0xf0c15d,.48,.22);
 for(const [radius,tube,color] of [[10.9,.055,0x6e776b],[11.35,.035,0xb08a55],[13.2,.07,0x777e73]]){const ring=new THREE.Mesh(new THREE.TorusGeometry(radius,tube,8,96),mat(color,.62,.22));ring.rotation.x=Math.PI/2;ring.position.y=-.025;scene.add(ring);}
-for(let i=0;i<32;i++){const a=i/32*Math.PI*2,x=Math.cos(a)*12.5,z=Math.sin(a)*12.5;box(.62,2.6,.62,arenaWallMat,x,1.18,z).castShadow=true;box(.82,.18,.82,arenaTrim,x,2.55,z).castShadow=true;}
+// Repeated perimeter pillars and caps use two instanced batches instead of 64 meshes.
+const wallPillarCount=32,wallPillarGeo=new THREE.BoxGeometry(.62,2.6,.62),wallCapGeo=new THREE.BoxGeometry(.82,.18,.82);
+const wallPillars=new THREE.InstancedMesh(wallPillarGeo,arenaWallMat,wallPillarCount),wallCaps=new THREE.InstancedMesh(wallCapGeo,arenaTrim,wallPillarCount),wallDummy=new THREE.Object3D();
+for(let i=0;i<wallPillarCount;i++){
+ const a=i/wallPillarCount*Math.PI*2,x=Math.cos(a)*12.5,z=Math.sin(a)*12.5;
+ wallDummy.position.set(x,1.18,z);wallDummy.rotation.set(0,0,0);wallDummy.scale.set(1,1,1);wallDummy.updateMatrix();wallPillars.setMatrixAt(i,wallDummy.matrix);
+ wallDummy.position.y=2.55;wallDummy.updateMatrix();wallCaps.setMatrixAt(i,wallDummy.matrix);
+}
+wallPillars.instanceMatrix.needsUpdate=true;wallCaps.instanceMatrix.needsUpdate=true;
+wallPillars.castShadow=true;wallCaps.castShadow=true;wallPillars.receiveShadow=true;wallCaps.receiveShadow=true;
+scene.add(wallPillars);scene.add(wallCaps);
 // Monumental gatehouses frame the tournament arena.
 const gateStone=mat(0x568b83,.82),gateDark=mat(0x263b49,.9),bannerGold=mat(0xf0c15c,.52,.16),flameMat=new THREE.MeshStandardMaterial({color:0xff9b38,emissive:0xff5a16,emissiveIntensity:2.1,roughness:.4});
 function gate(z){for(const side of [-1,1]){const px=side*2.05;box(.72,3.1,.82,gateStone,px,1.35,z).castShadow=true;box(.9,.24,1.02,bannerGold,px,2.95,z).castShadow=true;}box(4.55,.62,1.02,gateStone,0,3.35,z).castShadow=true;box(4.8,.16,1.18,bannerGold,0,3.72,z).castShadow=true;box(3.7,.14,.88,gateDark,0,4.06,z).castShadow=true;const crest=new THREE.Mesh(new THREE.ConeGeometry(.42,.72,5),bannerGold);crest.position.set(0,4.48,z);crest.castShadow=true;scene.add(crest);}
