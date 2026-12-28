@@ -182,10 +182,28 @@ const homeText=sphere(.22,mat(0xfff3c8),0,.65,0);homeText.scale.set(1,.18,1);
 const bushMat=[mat(0x3d873e,.92),mat(0x68a94b,.9),mat(0x8abf58,.9)];
 for(let i=0;i<(IS_MOBILE?18:30);i++){const a=i/(IS_MOBILE?18:30)*Math.PI*2,r=9.05+(i%3)*.22,x=Math.cos(a)*r,z=Math.sin(a)*r;const bush=sphere(.28,bushMat[i%3],x,-.015,z);bush.scale.set(1.35,.72,1);bush.castShadow=true;}
 // Decorative miniature trees and rocks around the arena.
+// Build each tree part as a GPU-instanced batch: same silhouettes, far fewer draw calls.
 const trunk=mat(0x704326),leafMats=[mat(0x28743b,.9),mat(0x3b9146,.88),mat(0x65a94b,.9)],leafHighlight=mat(0x8bc85a,.82);
-function tree(x,z,s=1){const base=-.105*s;const stem=new THREE.Mesh(new THREE.CylinderGeometry(.105*s,.19*s,.92*s,7),trunk);stem.position.set(x,base+.46*s,z);stem.castShadow=true;stem.receiveShadow=true;scene.add(stem);const tone=leafMats[Math.abs(Math.floor(x*3+z*5))%3];for(let k=0;k<3;k++){const tier=new THREE.Mesh(new THREE.ConeGeometry((.66-k*.105)*s,(.92-k*.08)*s,7,2),tone);tier.position.set(x,base+(1.02+k*.39)*s,z);tier.rotation.y=(k%2)*.22;tier.castShadow=true;tier.receiveShadow=true;scene.add(tier);}const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.23*s,1),leafHighlight);crown.position.set(x-.17*s,base+1.82*s,z+.12*s);crown.scale.set(1,.72,.9);crown.castShadow=false;scene.add(crown)}
-for(let i=0;i<(IS_MOBILE?26:36);i++){const a=i/42*Math.PI*2,r=9.4+(i%3)*.35;tree(Math.cos(a)*r,Math.sin(a)*r,.75+(i%4)*.09)}
-for(let i=0;i<(IS_MOBILE?12:20);i++){const x=(Math.random()-.5)*15,z=(Math.random()-.5)*15;if(Math.abs(x)>7||Math.abs(z)>7) sphere(.18,stone,x,.05,z)}
+function buildTreeInstances(){
+ const count=IS_MOBILE?26:36,dummy=new THREE.Object3D();
+ const trunkGeo=new THREE.CylinderGeometry(.105,.19,.92,7);
+ const tierGeo=[0,1,2].map(k=>new THREE.ConeGeometry(.66-k*.105,.92-k*.08,7,2));
+ const crownGeo=new THREE.IcosahedronGeometry(.23,1);
+ const trunkBatch=new THREE.InstancedMesh(trunkGeo,trunk,count);
+ const tierBatches=tierGeo.map(g=>new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9,map:surfaceColorMap,normalMap:surfaceNormalMap}),count));
+ const crownBatch=new THREE.InstancedMesh(crownGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.82,map:surfaceColorMap}),count);
+ for(let i=0;i<count;i++){
+  const a=i/42*Math.PI*2,r=9.4+(i%3)*.35,x=Math.cos(a)*r,z=Math.sin(a)*r,scale=.75+(i%4)*.09,base=-.105*scale,tone=Math.abs(Math.floor(x*3+z*5))%3;
+  dummy.position.set(x,base+.46*scale,z);dummy.rotation.set(0,0,0);dummy.scale.setScalar(scale);dummy.updateMatrix();trunkBatch.setMatrixAt(i,dummy.matrix);
+  for(let k=0;k<3;k++){
+   dummy.position.set(x,base+(1.02+k*.39)*scale,z);dummy.rotation.set(0,(k%2)*.22,0);dummy.scale.setScalar(scale);dummy.updateMatrix();tierBatches[k].setMatrixAt(i,dummy.matrix);tierBatches[k].setColorAt(i,new THREE.Color([0x28743b,0x3b9146,0x65a94b][tone]));
+  }
+  dummy.position.set(x-.17*scale,base+1.82*scale,z+.12*scale);dummy.rotation.set(0,0,0);dummy.scale.set(scale,scale*.72,scale*.9);dummy.updateMatrix();crownBatch.setMatrixAt(i,dummy.matrix);crownBatch.setColorAt(i,new THREE.Color(0x8bc85a));
+ }
+ for(const batch of [trunkBatch,...tierBatches,crownBatch]){batch.instanceMatrix.needsUpdate=true;batch.castShadow=!IS_MOBILE;batch.receiveShadow=!IS_MOBILE;scene.add(batch);}
+}
+buildTreeInstances();
+for(let i=0;i<(IS_MOBILE?12:20);i++){const x=(Math.random()-.5)*15,z=(Math.random()-.5)*15;if(Math.abs(x)>7||Math.abs(z)>7)sphere(.18,stone,x,.05,z)}
 // Full tournament amphitheatre: tiered seating, crowd silhouettes, grandstand pillars and perimeter lighting.
 const standStone=mat(0x397c78,.78),standGold=mat(0xf2c45e,.42,.24),seatMats=[mat(0xe85b55,.72),mat(0x28a9a0,.72),mat(0xf0b83f,.72),mat(0x657be8,.72)];
 for(let row=0;row<4;row++){const radius=15+row*1.05,level=-.02+row*.34;const terrace=new THREE.Mesh(new THREE.TorusGeometry(radius,.48,6,128),standStone);terrace.scale.y=.72;terrace.position.y=level;terrace.receiveShadow=true;scene.add(terrace);const goldLine=new THREE.Mesh(new THREE.TorusGeometry(radius-.38,.035,5,128),standGold);goldLine.scale.y=.72;goldLine.position.y=level+.31;scene.add(goldLine);}
