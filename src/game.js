@@ -1130,7 +1130,6 @@ renderer.domElement.addEventListener('pointermove',e=>{if(!dieDragging||e.pointe
  const pulse=g.userData.legal?1+.06*Math.sin(time*7):1;
  g.scale.set(.9*pulse,.76*pulse,.9*pulse);
 });renderer.render(scene,camera)}document.querySelectorAll('[data-count]').forEach(b=>b.onclick=()=>{count=+b.dataset.count;document.querySelectorAll('[data-count]').forEach(x=>x.classList.toggle('active',x===b))});
-const startButton=document.querySelector('#start');
 let gameStarted=false;
 function startGameFromMenu(){
  if(gameStarted)return;
