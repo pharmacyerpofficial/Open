@@ -1214,7 +1214,7 @@ function scheduleComputerTurn(){
  cpuTimer=setTimeout(()=>{if(gameStarted&&!gameOver&&players[turn]?.isCpu&&dice===null&&!rolling)rollDice();},850);
 }
 document.querySelector('#roll').onclick=rollDice;
-document.querySelector('#new').onclick=()=>{gameStarted=false;matchGeneration++;activeMove=null;rolling=false;dieThrowing=false;clearTimeout(cpuTimer);cpuTimer=null;resetMobileCamera();document.querySelector('#resultOverlay').classList.add('hidden');window.__resetLudoStart?.();document.querySelector('#setup').classList.remove('hidden');document.querySelector('#world').classList.add('hidden');document.querySelector('#hud').classList.add('hidden');document.querySelector('#bottomNav').classList.remove('hidden');document.querySelector('#roll').disabled=true;document.querySelector('#message').textContent='Choose a mode and start a new game.';document.querySelectorAll('[data-nav]').forEach(item=>item.classList.toggle('active',item.dataset.nav==='play'));Object.entries(menuPages).forEach(([name,selector])=>document.querySelector(selector).classList.toggle('hidden',name!=='play'));};
+
 for(let i=0;i<16;i++){const color=Math.floor(i/4);tokenMeshes.push(makeToken(color,i%4));tokenMeshes[i].visible=false;}for(const token of tokenMeshes)token.traverse(o=>{if(o.isMesh)tokenPickables.push(o)});
 window.__registerLudoStart(startGameFromMenu);
 // Mobile compatibility fallback: preserve each material's real colour and diffuse maps,
