@@ -14,6 +14,7 @@ const wrapMat=new THREE.MeshStandardMaterial({color:0xe7d1a2,roughness:.95});
 const toothMat=new THREE.MeshStandardMaterial({color:0xfff0d5,roughness:.38});
 const steel=new THREE.MeshPhysicalMaterial({color:0xc4d0d5,metalness:.88,roughness:.19,clearcoat:.35});
 const steelDark=new THREE.MeshStandardMaterial({color:0x52616b,metalness:.75,roughness:.3});
+const gold=new THREE.MeshPhysicalMaterial({color:0xf5c65e,metalness:.42,roughness:.28,clearcoat:.65,clearcoatRoughness:.2});
 const leather=new THREE.MeshStandardMaterial({color:0x38251c,roughness:.9});
 const eyeWhite=new THREE.MeshStandardMaterial({color:0xffe8cf,roughness:.5});
 const eyeDark=new THREE.MeshStandardMaterial({color:0x211813,roughness:.42});
