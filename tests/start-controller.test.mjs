@@ -58,3 +58,29 @@ test('a failed start returns the button to a retryable state', () => {
   assert.equal(ui.button.disabled, false);
   assert.match(ui.diagnostic.textContent, /START FAILED: test failure/);
 });
+
+
+test('top loading icon and bar stay visible during startup and finish when ready', () => {
+  const button = new FakeButton();
+  const diagnostic = { textContent: '' };
+  const loader = { hidden: false, dataset: { state: 'loading' } };
+  const loaderBar = { style: { width: '34%' } };
+  const controller = createStartController({ button, diagnostic, loader, loaderBar });
+  assert.equal(loader.hidden, false);
+  assert.equal(loader.dataset.state, 'loading');
+  controller.ready(() => {});
+  assert.equal(loader.dataset.state, 'ready');
+  assert.equal(loaderBar.style.width, '100%');
+  assert.equal(button.disabled, false);
+});
+
+test('loading indicator reports a failed game-module load', () => {
+  const button = new FakeButton();
+  const loader = { hidden: false, dataset: { state: 'loading' } };
+  const loaderBar = { style: { width: '34%' } };
+  const controller = createStartController({ button, diagnostic: { textContent: '' }, loader, loaderBar });
+  controller.fail(new Error('module failed'));
+  assert.equal(loader.dataset.state, 'failed');
+  assert.equal(loaderBar.style.width, '100%');
+  assert.equal(button.disabled, true);
+});
