@@ -43,7 +43,7 @@ function roundedTile(size,height,radius,material,x,y,z,parent=scene){const h=siz
 function posCell(x,y){return new THREE.Vector3(x-7,0,y-7)}
 setStartupStage('Building arena board');
 await yieldToBrowser();
-const boardModelAssembly=createBoardScene({THREE,scene,IS_MOBILE,detailTextures,mat,box,sphere,roundedTile,posCell,TRACK,SAFE,STARTS,COLORS,STAR_COLARS:STAR_COLORS,BASES,LANES,gold,darkstone});
+const boardModelAssembly=createBoardScene({THREE,scene,IS_MOBILE,detailTextures,mat,box,sphere,roundedTile,posCell,TRACK,SAFE,STARTS,COLORS,STAR_COLORS,BASES,LANES,gold,darkstone});
 const {arenaFloor,grassInstances,trackMeshes,basesGroup,kingdomGlow,batchStaticScene,slots:boardModelSlots,replacePart:replaceBoardPart}=boardModelAssembly;
 window.__ludoModels={board:boardModelSlots,replaceBoardPart,registerBoardVariant:(name,variant,builder)=>boardModelAssembly.registerVariant(name,variant,builder),setBoardVariant:(name,variant)=>boardModelAssembly.setVariant(name,variant),environment:null,replaceEnvironmentPart:null,registerEnvironmentVariant:null,setEnvironmentVariant:null};
 await yieldToBrowser();
