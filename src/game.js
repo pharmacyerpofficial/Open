@@ -43,7 +43,8 @@ function roundedTile(size,height,radius,material,x,y,z,parent=scene){const h=siz
 function posCell(x,y){return new THREE.Vector3(x-7,0,y-7)}
 setStartupStage('Building arena board');
 await yieldToBrowser();
-const {arenaFloor,grassInstances,trackMeshes,basesGroup,kingdomGlow,batchStaticScene}=createBoardScene({THREE,scene,IS_MOBILE,detailTextures,mat,box,sphere,roundedTile,posCell,TRACK,SAFE,STARTS,COLORS,STAR_COLORS,BASES,LANES,gold,darkstone});
+const {arenaFloor,grassInstances,trackMeshes,basesGroup,kingdomGlow,batchStaticScene,slots:boardModelSlots,replacePart:replaceBoardPart}=createBoardScene({THREE,scene,IS_MOBILE,detailTextures,mat,box,sphere,roundedTile,posCell,TRACK,SAFE,STARTS,COLORS,STAR_COLORS,BASES,LANES,gold,darkstone});
+window.__ludoModels={board:boardModelSlots,replaceBoardPart,environment:null,replaceEnvironmentPart:null};
 await yieldToBrowser();
 setStartupStage('Building arena environment');
 await yieldToBrowser();
@@ -442,7 +443,7 @@ window.__registerLudoStart(startGameFromMenu);
 if(IS_MOBILE){scene.fog=null;scene.traverse(o=>{if(!o.isMesh)return;const wasArray=Array.isArray(o.material),source=wasArray?o.material:[o.material];const converted=source.map(m=>{if(!m||!(m.isMeshStandardMaterial||m.isMeshPhysicalMaterial||m.isMeshPhongMaterial||m.isMeshLambertMaterial||m.isMeshBasicMaterial))return m;return new THREE.MeshBasicMaterial({color:m.color?m.color.clone():0xffffff,map:(o===arenaFloor||o===grassInstances)?detailTextures.grass[0]:null,alphaMap:null,vertexColors:!!m.vertexColors,side:m.side??THREE.FrontSide,transparent:!!m.transparent,opacity:m.opacity??1,alphaTest:m.alphaTest??0,depthWrite:m.depthWrite??true,depthTest:m.depthTest??true,wireframe:!!m.wireframe});});o.material=wasArray?converted:converted[0];});}
 renderHud();animate();
 // Add optional scenery after the game loop is running, without blocking arena boot.
-setTimeout(()=>{try{buildArenaVegetation({THREE,scene,IS_MOBILE,surfaceColorMap,surfaceNormalMap,mat});}catch(error){console.warn('Deferred scenery skipped:',error);}},900);
+setTimeout(()=>{try{const environment=buildArenaVegetation({THREE,scene,IS_MOBILE,surfaceColorMap,surfaceNormalMap,mat});window.__ludoModels.environment=environment.slots;window.__ludoModels.replaceEnvironmentPart=environment.replacePart;}catch(error){console.warn('Deferred scenery skipped:',error);}},900);
 
 }
 
