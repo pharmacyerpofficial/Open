@@ -45,8 +45,9 @@ const boxGeometryCache=new Map(),sphereGeometryCache=new Map();function box(w,h,
 function sphere(r,m,x,y,z,parent=scene){const key=String(r);if(!sphereGeometryCache.has(key))sphereGeometryCache.set(key,new THREE.SphereGeometry(r,12,8));const o=new THREE.Mesh(sphereGeometryCache.get(key),m);o.position.set(x,y,z);o.castShadow=!IS_MOBILE;o.receiveShadow=!IS_MOBILE;parent.add(o);return o}
 function roundedTile(size,height,radius,material,x,y,z,parent=scene){const h=size/2,rr=Math.min(radius,h*.45),shape=new THREE.Shape();shape.moveTo(-h+rr,-h);shape.lineTo(h-rr,-h);shape.quadraticCurveTo(h,-h,h,-h+rr);shape.lineTo(h,h-rr);shape.quadraticCurveTo(h,h,h-rr,h);shape.lineTo(-h+rr,h);shape.quadraticCurveTo(-h,h,-h,h-rr);shape.lineTo(-h,-h+rr);shape.quadraticCurveTo(-h,-h,-h+rr,-h);const geo=new THREE.ExtrudeGeometry(shape,{depth:height,steps:1,bevelEnabled:true,bevelSegments:IS_MOBILE?1:2,bevelSize:.025,bevelThickness:.025,curveSegments:IS_MOBILE?3:5});geo.translate(0,0,-height/2);const o=new THREE.Mesh(geo,material);o.rotation.x=-Math.PI/2;o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
 function posCell(x,y){return new THREE.Vector3(x-7,0,y-7)}
-const {arenaFloor,grassInstances,trackMeshes,basesGroup,kingdomGlow,batchStaticScene}=createBoardScene({THREE,scene,IS_MOBILE,detailTextures,mat,box,sphere,roundedTile,posCell,TRACK,SAFE,STARTS,COLORS,STAR_COLORS,BASES,LANES,gold,darkstone});
 setStartupStage('Building arena board');
+await yieldToBrowser();
+const {arenaFloor,grassInstances,trackMeshes,basesGroup,kingdomGlow,batchStaticScene}=createBoardScene({THREE,scene,IS_MOBILE,detailTextures,mat,box,sphere,roundedTile,posCell,TRACK,SAFE,STARTS,COLORS,STAR_COLORS,BASES,LANES,gold,darkstone});
 await yieldToBrowser();
 setStartupStage('Building arena environment');
 await yieldToBrowser();
