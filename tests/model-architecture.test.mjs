@@ -74,3 +74,14 @@ test('board and outside scenery are assembled from independently replaceable mod
   assert.ok(ground.length && track.length && territories.length && lanes.length && center.length);
   assert.ok(bushes.length && trees.length && rocks.length);
 });
+
+test('model slots support named variants and runtime replacement', () => {
+  assert.match(slots, /registerModelVariant/);
+  assert.match(slots, /setModelVariant/);
+  assert.match(board, /registerVariant/);
+  assert.match(board, /setVariant/);
+  assert.match(environment, /registerVariant/);
+  assert.match(environment, /setVariant/);
+  assert.match(game, /setBoardVariant/);
+  assert.match(game, /setEnvironmentVariant/);
+});
