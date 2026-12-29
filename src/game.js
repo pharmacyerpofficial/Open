@@ -1,6 +1,3 @@
-
-window.__ludoStartupStage='Three.js game module entered';
-const setStartupStage=label=>{window.__ludoStartupStage=label;const status=document.querySelector('#startDiag');if(status)status.textContent='LOADING — '+label;};
 import * as THREE from 'three';
 import { buildArenaVegetation } from './models/environment.js';
 import { createBoardScene } from './models/board.js';
@@ -13,6 +10,13 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+
+async function bootGame(){
+const yieldToBrowser=()=>new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+window.__ludoStartupStage='Three.js game module entered';
+const setStartupStage=label=>{window.__ludoStartupStage=label;const status=document.querySelector('#startDiag');if(status)status.textContent='LOADING — '+label;};
+await yieldToBrowser();
 const COLORS=[0xe34a55,0x31b56b,0xf1c844,0x3987d7],NAMES=['Red','Green','Yellow','Blue'];
 const TRACK=[[6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],[1,8],[2,8],[3,8],[4,8],[5,8],[6,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],[8,14],[8,13],[8,12],[8,11],[8,10],[8,9],[9,8],[10,8],[11,8],[12,8],[13,8],[14,8],[14,7],[14,6],[13,6],[12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0],[7,0],[6,0]];
 // Each start tile sits immediately outside its matching home-lane entrance.
@@ -32,6 +36,7 @@ scene.add(new THREE.AmbientLight(0xffffff,0.55));
 const fill=new THREE.DirectionalLight(0xfff4df,1.65);fill.position.set(12,10,-10);scene.add(fill);
 const sun=new THREE.DirectionalLight(0xfff1d9,3.0);sun.position.set(-9,18,12);sun.castShadow=!IS_MOBILE;sun.shadow.mapSize.set(IS_MOBILE?512:1280,IS_MOBILE?512:1280);sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.025;sun.shadow.camera.left=-14;sun.shadow.camera.right=14;sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;scene.add(sun);
 setStartupStage('Preparing arena materials');
+await yieldToBrowser();
 setStartupStage('Generating procedural ground maps');
 const {groundMaps,surfaceColorMap,surfaceNormalMap,surfaceRoughnessMap,mat,grass,grass2,pathmat,stone,darkstone,wood,gold,detailTextures,fabricTextures}=createMaterialSystem({THREE,renderer});
 setStartupStage('Arena materials ready');
@@ -42,11 +47,15 @@ function roundedTile(size,height,radius,material,x,y,z,parent=scene){const h=siz
 function posCell(x,y){return new THREE.Vector3(x-7,0,y-7)}
 const {arenaFloor,grassInstances,trackMeshes,basesGroup,kingdomGlow,batchStaticScene}=createBoardScene({THREE,scene,IS_MOBILE,detailTextures,mat,box,sphere,roundedTile,posCell,TRACK,SAFE,STARTS,COLORS,STAR_COLORS,BASES,LANES,gold,darkstone});
 setStartupStage('Building arena board');
-buildArenaVegetation({THREE,scene,IS_MOBILE,surfaceColorMap,surfaceNormalMap,mat});
+await yieldToBrowser();
 setStartupStage('Building arena environment');
+await yieldToBrowser();
+buildArenaVegetation({THREE,scene,IS_MOBILE,surfaceColorMap,surfaceNormalMap,mat});
 // Consolidate the completed static arena before creating dynamic dice and warriors.
+await yieldToBrowser();
 batchStaticScene();
 setStartupStage('Finalizing arena scene');
+await yieldToBrowser();
 // Tiny fence posts around the colored gardens.
 const tokenMeshes=[];let players=[],count=2,turn=0,dice=null,lastRoll=0,selected=null,rolling=false,gameOver=false,gameMode='cpu',difficulty='normal',cpuTimer=null,matchGeneration=0;
 const dieTextureCanvas=document.createElement('canvas');
@@ -437,3 +446,7 @@ window.__registerLudoStart(startGameFromMenu);
 // but avoid the Android standard/physical lighting shader that produced black surfaces.
 if(IS_MOBILE){scene.fog=null;scene.traverse(o=>{if(!o.isMesh)return;const wasArray=Array.isArray(o.material),source=wasArray?o.material:[o.material];const converted=source.map(m=>{if(!m||!(m.isMeshStandardMaterial||m.isMeshPhysicalMaterial||m.isMeshPhongMaterial||m.isMeshLambertMaterial||m.isMeshBasicMaterial))return m;return new THREE.MeshBasicMaterial({color:m.color?m.color.clone():0xffffff,map:(o===arenaFloor||o===grassInstances)?detailTextures.grass[0]:null,alphaMap:null,vertexColors:!!m.vertexColors,side:m.side??THREE.FrontSide,transparent:!!m.transparent,opacity:m.opacity??1,alphaTest:m.alphaTest??0,depthWrite:m.depthWrite??true,depthTest:m.depthTest??true,wireframe:!!m.wireframe});});o.material=wasArray?converted:converted[0];});}
 renderHud();animate();
+
+}
+
+bootGame().catch(error=>{window.__ludoStartupStage='Arena initialization failed';const status=document.querySelector('#startDiag');if(status)status.textContent='ARENA LOAD FAILED — '+String(error?.message||error).slice(0,180);console.error('Arena initialization failed:',error);});
