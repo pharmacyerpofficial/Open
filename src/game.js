@@ -103,8 +103,6 @@ function roundedTile(size,height,radius,material,x,y,z,parent=scene){const h=siz
 function posCell(x,y){return new THREE.Vector3(x-7,0,y-7)}
 const {arenaFloor,grassInstances,trackMeshes,basesGroup,kingdomGlow,batchStaticScene}=createBoardScene({THREE,scene,IS_MOBILE,detailTextures,mat,box,sphere,roundedTile,posCell,TRACK,SAFE,STARTS,COLORS,STAR_COLORS,BASES,LANES,gold,darkstone});
 buildArenaVegetation({THREE,scene,IS_MOBILE,surfaceColorMap,surfaceNormalMap,mat});
-batchStaticScene();
-// Natural open landscape: trees, shrubs and rocks frame the board without enclosing it.
 // Consolidate the completed static arena before creating dynamic dice and warriors.
 batchStaticScene();
 // Tiny fence posts around the colored gardens.
