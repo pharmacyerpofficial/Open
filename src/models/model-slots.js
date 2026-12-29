@@ -8,22 +8,9 @@ export function createModelSlot(name,parent,builder,args){
   let currentBuilder=null;
   let currentValue=null;
   function clearGroup(){
-    const geometries=new Set(),materials=new Set(),textures=new Set();
-    group.traverse(object=>{
-      if(object.geometry)geometries.add(object.geometry);
-      const list=Array.isArray(object.material)?object.material:[object.material];
-      for(const material of list){
-        if(!material)continue;
-        materials.add(material);
-        for(const value of Object.values(material)){
-          if(value&&value.isTexture)textures.add(value);
-        }
-      }
-    });
+    // Model builders may share cached geometry/materials with other slots.
+    // Detach old nodes but do not dispose shared GPU resources here.
     group.clear();
-    geometries.forEach(item=>item.dispose());
-    materials.forEach(item=>item.dispose());
-    textures.forEach(item=>item.dispose());
   }
   function replace(nextBuilder,nextArgs=args){
     if(typeof nextBuilder!=='function')throw new TypeError('Model builder for '+name+' must be a function');
