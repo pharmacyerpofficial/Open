@@ -1,4 +1,5 @@
 import { buildBoardGround } from './board-ground.js';
+import { createModelSlot, replaceModel } from './model-slots.js';
 import { buildBoardTrack } from './board-track.js';
 import { buildBoardTerritories } from './board-territories.js';
 import { buildBoardLanes } from './board-lanes.js';
@@ -28,10 +29,16 @@ function batchStaticScene(){
 }
 
 const args={THREE,scene,IS_MOBILE,detailTextures,mat,box,sphere,roundedTile,posCell,TRACK,SAFE,STARTS,COLORS,STAR_COLORS,BASES,LANES,gold,darkstone};
-const {arenaFloor,grassInstances}=buildBoardGround(args);
-const trackMeshes=buildBoardTrack(args);
-const {basesGroup,kingdomGlow}=buildBoardTerritories(args);
-buildBoardLanes(args);
-buildBoardCenter(args);
+const slots={
+  ground:createModelSlot('board-ground',scene,buildBoardGround,args),
+  track:createModelSlot('board-track',scene,buildBoardTrack,args),
+  territories:createModelSlot('board-territories',scene,buildBoardTerritories,args),
+  lanes:createModelSlot('board-lanes',scene,buildBoardLanes,args),
+  center:createModelSlot('board-center',scene,buildBoardCenter,args)
+};
+const {arenaFloor,grassInstances}=slots.ground.value;
+const trackMeshes=slots.track.value;
+const {basesGroup,kingdomGlow}=slots.territories.value;
+function replacePart(name,builder){return replaceModel(slots,name,builder,args)}
 return {arenaFloor,grassInstances,trackMeshes,basesGroup,kingdomGlow,batchStaticScene};
 }
