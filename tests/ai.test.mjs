@@ -28,7 +28,7 @@ test('computer prioritizes an available capture over a quiet move',()=>{
  state[0].tokens=[10,20,-1,-1];
  state[1].tokens=[-1,16,30,40];
  // Red progress 10 is global 51; Red progress 11 is global 50.
- // Blue progress 17 is global 31, so arrange an opponent at Red's progress-11 global 50.
+ // Blue progress 37 is global 50, matching Red's destination.
  state[1].tokens[1]=37;
  assert.equal(chooseCpuMove({players:state,playerIndex:0,roll:1,starts,safeSquares:safe,difficulty:'hard',random:()=>0}),0);
 });
