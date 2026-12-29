@@ -28,3 +28,24 @@ export function replaceModel(slots,name,builder,args){
   if(!slot)throw new Error('Unknown model slot: '+name);
   return slot.replace(builder,args);
 }
+
+/**
+ * Register named model variants for a slot. Variants can be swapped at runtime
+ * without changing gameplay code or rebuilding unrelated model groups.
+ */
+export function registerModelVariant(registry,slotName,variantName,builder){
+  if(typeof builder!=='function')throw new TypeError('Variant builder must be a function');
+  if(!registry[slotName])registry[slotName]={};
+  registry[slotName][variantName]=builder;
+  return builder;
+}
+
+export function setModelVariant(slots,registry,slotName,variantName,args){
+  const variants=registry[slotName];
+  const builder=variants&&variants[variantName];
+  if(!builder)throw new Error('Unknown model variant: '+slotName+'/'+variantName);
+  const slot=slots[slotName];
+  if(!slot)throw new Error('Unknown model slot: '+slotName);
+  slot.replace(builder,args);
+  return {slot:slotName,variant:variantName};
+}
