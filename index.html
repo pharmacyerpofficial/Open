@@ -206,6 +206,24 @@ html,body{min-height:100%;overscroll-behavior:none}
 .profile-stats b{font-size:20px;color:#ffe19a}.profile-stats small{font-size:8px;letter-spacing:1px;color:#c9b995}
 @media(max-height:700px){.royale-lobby{max-height:calc(100dvh - 105px)}.royale-title{padding:11px}.royale-title h1{font-size:29px}.royale-lobby .mode-card{min-height:88px}.royale-options .lobby-section{margin-top:8px}.royale-battle{margin-top:10px}}
 @media(max-width:390px){.royale-lobby{width:calc(100vw - 22px)}.nav-item{min-height:50px}.nav-item span{font-size:19px}}
+/* Compact in-match HUD: one active-player strip, never a stack of player cards. */
+.hud .sidepanel{width:auto;max-width:100%;align-self:center;padding:0;border:0;background:transparent;box-shadow:none;backdrop-filter:none}
+.hud .players{display:flex;justify-content:center;align-items:center;gap:0}
+.hud .turn-chip{display:flex;align-items:center;justify-content:center;gap:8px;min-height:36px;max-width:min(92vw,390px);padding:6px 12px;border:1px solid #c49a58;border-radius:999px;background:linear-gradient(180deg,#263f42ed,#1d241fef);box-shadow:0 3px 10px #0008,inset 0 1px #fff3;color:#fff0c8;font-size:11px;white-space:nowrap}
+.hud .turn-chip-dot{width:10px;height:10px;flex:none;border-radius:50%;box-shadow:0 0 8px currentColor}
+.hud .turn-chip b{font-family:Georgia,serif;font-size:12px;color:#ffe19a}
+.hud .turn-chip span{font-size:9px;letter-spacing:.35px;color:#e5d4ad}
+.hud .turn-chip i{width:1px;height:14px;background:#b99967;opacity:.65}
+.hud .bottom{width:fit-content;max-width:100%;min-height:38px;align-self:center;padding:6px 13px;border-radius:11px}
+.hud .message{font-size:11px;line-height:1.25}
+@media(max-width:700px) and (orientation:portrait){
+ .hud .sidepanel{width:auto;padding:0}
+ .hud .turn-chip{min-height:34px;padding:5px 10px;gap:7px;font-size:10px}
+ .hud .turn-chip b{font-size:11px}
+ .hud .turn-chip span{font-size:8px}
+ .hud .bottom{min-height:36px;padding:5px 11px}
+ .hud .message{font-size:10px}
+}
 </style></head><body>
 <div id="world" class="hidden"></div>
 <div class="hud hidden" id="hud">
@@ -285,21 +303,3 @@ html,body{min-height:100%;overscroll-behavior:none}
 })();
 </script>
 <script type="module" src="/src/main.js"></script></body></html>
-/* Compact in-match HUD: one active-player strip, never a stack of player cards. */
-.hud .sidepanel{width:auto;max-width:100%;align-self:center;padding:0;border:0;background:transparent;box-shadow:none;backdrop-filter:none}
-.hud .players{display:flex;justify-content:center;align-items:center;gap:0}
-.hud .turn-chip{display:flex;align-items:center;justify-content:center;gap:8px;min-height:36px;max-width:min(92vw,390px);padding:6px 12px;border:1px solid #c49a58;border-radius:999px;background:linear-gradient(180deg,#263f42ed,#1d241fef);box-shadow:0 3px 10px #0008,inset 0 1px #fff3;color:#fff0c8;font-size:11px;white-space:nowrap}
-.hud .turn-chip-dot{width:10px;height:10px;flex:none;border-radius:50%;box-shadow:0 0 8px currentColor}
-.hud .turn-chip b{font-family:Georgia,serif;font-size:12px;color:#ffe19a}
-.hud .turn-chip span{font-size:9px;letter-spacing:.35px;color:#e5d4ad}
-.hud .turn-chip i{width:1px;height:14px;background:#b99967;opacity:.65}
-.hud .bottom{width:fit-content;max-width:100%;min-height:38px;align-self:center;padding:6px 13px;border-radius:11px}
-.hud .message{font-size:11px;line-height:1.25}
-@media(max-width:700px) and (orientation:portrait){
- .hud .sidepanel{width:auto;padding:0}
- .hud .turn-chip{min-height:34px;padding:5px 10px;gap:7px;font-size:10px}
- .hud .turn-chip b{font-size:11px}
- .hud .turn-chip span{font-size:8px}
- .hud .bottom{min-height:36px;padding:5px 11px}
- .hud .message{font-size:10px}
-}
