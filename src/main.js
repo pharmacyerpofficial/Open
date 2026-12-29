@@ -9,6 +9,7 @@ const controller = createStartController({ button, diagnostic, loader, loaderBar
 window.__ludoStartupStage = 'UI controller ready; loading Three.js game module';
 window.__registerLudoStart = action => controller.ready(action);
 window.__resetLudoStart = () => controller.reset();
+window.__ludoGameLoadFailed = error => controller.fail(error);
 
 // Let the browser paint the complete HTML menu before loading the heavy 3D module.
 requestAnimationFrame(() => {
