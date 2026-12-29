@@ -652,8 +652,27 @@ body:before{
 
 /* Keep the lobby above the fixed bottom navigation so its start button receives taps. */
 .royale-lobby{z-index:130}
+
+/* Compact engine-loading indicator: icon only, with progress directly beneath. */
+#gameLoader{position:fixed;z-index:160;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:58px;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none}
+#gameLoader[hidden]{display:none!important}
+#gameLoaderIcon{width:36px;height:36px;min-height:36px;padding:0;border:1px solid #f5d27b99;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#274b60,#142737);color:#ffe29a;box-shadow:0 3px 14px #0008}
+#gameLoaderIcon span{font-size:23px;line-height:1}
+#gameLoader[data-state="loading"] #gameLoaderIcon span{animation:gameLoaderSpin 1s linear infinite}
+#gameLoader[data-state="failed"] #gameLoaderIcon{color:#ff7777;border-color:#ff777799}
+#gameLoaderTrack{width:54px;height:4px;overflow:hidden;border-radius:8px;background:#ffffff38;box-shadow:0 1px 4px #0008}
+#gameLoaderBar{width:34%;height:100%;border-radius:8px;background:linear-gradient(90deg,#ffe69a,#65e6c0);box-shadow:0 0 8px #9fffe0;transition:width .35s ease}
+#gameLoader[data-state="loading"] #gameLoaderBar{animation:gameLoaderProgress 1.5s ease-in-out infinite}
+#gameLoader[data-state="failed"] #gameLoaderBar{width:100%;background:#ff7777}
+@keyframes gameLoaderSpin{to{transform:rotate(360deg)}}
+@keyframes gameLoaderProgress{0%{transform:translateX(-120%);width:28%}50%{width:72%}100%{transform:translateX(190%);width:28%}}
+@media(prefers-reduced-motion:reduce){#gameLoaderIcon span,#gameLoaderBar{animation:none!important}}
 </style></head><body>
 <div id="world" class="hidden"></div>
+<div id="gameLoader" data-state="loading" role="status" aria-label="Loading game engine">
+ <button id="gameLoaderIcon" type="button" disabled aria-label="Game loading"><span aria-hidden="true">⟳</span></button>
+ <div id="gameLoaderTrack" aria-hidden="true"><div id="gameLoaderBar"></div></div>
+</div>
 <div class="hud hidden" id="hud">
  <header class="topbar"><div><div class="brand">LUDO <span>KINGDOM 3D</span></div><div class="small" id="modeLabel">a miniature world • local multiplayer</div></div><div><div class="turn" id="turn">Choose players</div><div class="hint" id="hint">Build your kingdom</div></div></header>
  <div class="middle"><section class="sidepanel"><div class="dicebox"><div class="dice" id="dice">⚄</div><button class="btn" id="roll" disabled>ROLL</button></div><div class="players" id="players"></div></section></div>
