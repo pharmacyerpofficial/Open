@@ -1,5 +1,5 @@
 import { buildBoardGround } from './board-ground.js';
-import { createModelSlot, replaceModel } from './model-slots.js';
+import { createModelSlot, replaceModel, registerModelVariant, setModelVariant } from './model-slots.js';
 import { buildBoardTrack } from './board-track.js';
 import { buildBoardTerritories } from './board-territories.js';
 import { buildBoardLanes } from './board-lanes.js';
@@ -39,6 +39,10 @@ const slots={
 const {arenaFloor,grassInstances}=slots.ground.value;
 const trackMeshes=slots.track.value;
 const {basesGroup,kingdomGlow}=slots.territories.value;
+const variants={};
+for(const [name,builder] of Object.entries({ground:buildBoardGround,track:buildBoardTrack,territories:buildBoardTerritories,lanes:buildBoardLanes,center:buildBoardCenter}))registerModelVariant(variants,name,'default',builder);
 function replacePart(name,builder){return replaceModel(slots,name,builder,args)}
-return {arenaFloor,grassInstances,trackMeshes,basesGroup,kingdomGlow,batchStaticScene,slots,replacePart};
+function registerVariant(name,variant,builder){return registerModelVariant(variants,name,variant,builder)}
+function setVariant(name,variant){return setModelVariant(slots,variants,name,variant,args)}
+return {arenaFloor,grassInstances,trackMeshes,basesGroup,kingdomGlow,batchStaticScene,slots,replacePart,registerVariant,setVariant,variants};
 }
