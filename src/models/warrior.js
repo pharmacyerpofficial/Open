@@ -1,6 +1,6 @@
 // Procedural warrior model factory. Materials and mesh construction live here;
 // game.js only requests a warrior and owns its gameplay/animation state.
-export function createWarriorFactory({THREE,scene,IS_MOBILE,surfaceColorMap,surfaceNormalMap,fabricTextures,box,sphere}) {
+export function createWarriorFactory({THREE,scene,IS_MOBILE,surfaceColorMap,surfaceNormalMap,fabricTextures,COLORS,box,sphere}) {
 const tokenMaterial=COLORS.map(c=>new THREE.MeshPhysicalMaterial({color:c,roughness:.32,metalness:.03,clearcoat:.32}));
 const skinMat=new THREE.MeshPhysicalMaterial({color:0xb97850,roughness:.52,metalness:0,clearcoat:.24,clearcoatRoughness:.38,sheen:.18,sheenColor:0x9b5942,sheenRoughness:.72});
 const skinLight=new THREE.MeshPhysicalMaterial({color:0xd18a61,roughness:.56,clearcoat:.18,clearcoatRoughness:.42,sheen:.12,sheenColor:0xb66f50,sheenRoughness:.76});

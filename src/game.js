@@ -320,7 +320,7 @@ const sparkleMat=new THREE.MeshBasicMaterial({color:0xffd36a,transparent:true,op
 for(let i=0;i<(IS_MOBILE?8:14);i++){const p=new THREE.Mesh(sparkleGeo,sparkleMat);p.userData.phase=i/(IS_MOBILE?8:14);dieVent.add(p);ventSparkles.push(p);}
 dieVent.visible=false;
 const boardPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);function placeTurnDie(){dieGroup.visible=!!players.length&&!gameOver;if(!dieGroup.visible)return;dieHome.set(0,1.58,0);if(!dieInitialized){dieGroup.position.copy(dieHome);dieInitialized=true;}dieGroup.scale.setScalar(IS_MOBILE?1.12:1.45);dieCube.material=[dieMaterial,dieEdgeMaterial];setDieFace(dice||lastRoll||5);}
-const makeToken = createWarriorFactory({THREE,scene,IS_MOBILE,surfaceColorMap,surfaceNormalMap,fabricTextures,box,sphere});
+const makeToken = createWarriorFactory({THREE,scene,IS_MOBILE,surfaceColorMap,surfaceNormalMap,fabricTextures,COLORS,box,sphere});
 function homePosition(color,t){const [x,y]=BASES[color][t];return posCell(x,y)}
 function tokenCell(color,v){if(v<0)return null;if(v>=52)return LANES[color][Math.min(5,v-52)];return TRACK[(STARTS[color]-v+52)%52]}
 function stackOffset(player,t){
