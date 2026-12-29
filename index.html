@@ -74,6 +74,37 @@ html,body{min-height:100%;overscroll-behavior:none}
  .player{min-height:36px;padding:5px}
  .bottom{min-height:44px;padding:5px 9px}
 }
+
+/* Full game lobby, mode selection and match result screens */
+.lobby{width:min(92vw,460px);max-height:calc(100dvh - 24px);overflow:auto;padding:clamp(17px,4vw,25px);text-align:left}
+.lobby-kicker{font-size:10px;font-weight:950;letter-spacing:2.5px;color:#e9bd64;text-align:center;margin-bottom:7px}
+.lobby h1{text-align:center;font-size:clamp(24px,6vw,32px);line-height:1.08;margin:0;color:#fff2cf}
+.lobby h1 span{display:block;color:#e6b957;font-size:.82em;letter-spacing:2px}
+.lobby-copy{text-align:center;margin:9px 0 17px!important;font-size:12px!important;color:#c7d5c9!important}
+.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.mode-card{min-width:0;min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:12px 7px;border:1px solid #ffffff24;border-radius:14px;background:#ffffff09;color:#fff;touch-action:manipulation}
+.mode-card.active{border-color:#f4ca70;background:linear-gradient(145deg,#f1c45a25,#ffffff08);box-shadow:inset 0 0 0 1px #f4ca7033}
+.mode-icon{font-size:25px;color:#f3cc79;line-height:1.2}
+.mode-card strong{font-size:12px;letter-spacing:.8px}
+.mode-card small{font-size:10px;color:#c3d1c5;text-align:center}
+.lobby-section{margin-top:17px}
+.lobby-label,.difficulty-row b{font-size:10px;font-weight:950;letter-spacing:1.5px;color:#f1ce83}
+.lobby .choices{margin:8px 0 0;display:grid;grid-template-columns:repeat(3,1fr)}
+.lobby .choices button{min-height:43px;padding:9px;border:1px solid #ffffff22;background:#ffffff0c}
+.lobby .choices button.active{background:linear-gradient(145deg,#ffe28a,#d99a30);color:#2a2111;border-color:#ffdf91}
+.difficulty-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px;border:1px solid #ffffff20;border-radius:12px;background:#ffffff08}
+.difficulty-row span{display:flex;flex-direction:column;gap:3px}
+.difficulty-row small{font-size:10px;color:#c3d1c5}
+.difficulty-row select{max-width:52%;min-height:40px;padding:7px 9px;border-radius:9px;border:1px solid #ffffff2b;background:#263d30;color:white;font-weight:750}
+.lobby-start{display:block;width:100%;min-height:49px;margin-top:16px;font-size:13px;letter-spacing:.6px}
+.lobby #startDiag{min-height:14px;text-align:center;margin:8px 0 0;font-size:10px}
+.lobby-foot{text-align:center;font-size:9px!important;letter-spacing:.6px;color:#9fb3a4!important;margin:9px 0 0!important}
+.result-overlay{text-align:center;z-index:150;padding:25px}
+.result-overlay h1{font-size:27px}
+.result-overlay p{color:#d1ddcf;font-size:13px}
+.trophy{font-size:58px;color:#f3ca6b;text-shadow:0 5px 20px #d89a2f66;margin:12px}
+.menu-secondary{display:block;width:100%;min-height:44px;margin-top:8px;border:1px solid #ffffff30;border-radius:11px;background:#ffffff0a;color:#f3e7c9;font-weight:800}
+@media(max-width:700px){.lobby{width:min(92vw,420px);padding:18px}.mode-card{min-height:100px}.lobby-section{margin-top:14px}}
 </style></head><body>
 <div id="world"></div>
 <div class="hud" id="hud">
@@ -82,7 +113,24 @@ html,body{min-height:100%;overscroll-behavior:none}
  <footer class="bottom"><div class="message" id="message">Roll a six to bring a token onto the path.</div><button class="btn" id="new">NEW GAME</button></footer>
 </div>
 <button id="dieDebugToggle" type="button">DIE DEBUG: ON</button><pre id="dieDebugPanel">Waiting for first throw…</pre>
-<section class="setup" id="setup"><h1>Enter the Ludo Kingdom</h1><p>Choose the number of local players.</p><div class="choices"><button data-count="2">2 Players</button><button data-count="3">3 Players</button><button data-count="4" class="active">4 Players</button></div><button class="btn" id="start">START GAME</button><p id="startDiag" class="small" role="status" aria-live="polite">LOADING: preparing game engine…</p><p class="small">3D terrain and pieces powered by Three.js.</p></section>
+<section class="setup lobby" id="setup">
+ <div class="lobby-kicker">THE KINGDOM AWAITS</div>
+ <h1>LUDO <span>KINGDOM 3D</span></h1>
+ <p class="lobby-copy">Choose your battle. Bring every warrior home.</p>
+ <div class="mode-grid">
+  <button class="mode-card active" data-mode="local" type="button"><span class="mode-icon">♟♟</span><strong>LOCAL PLAY</strong><small>Pass & play with friends</small></button>
+  <button class="mode-card" data-mode="cpu" type="button"><span class="mode-icon">⚔</span><strong>VS COMPUTER</strong><small>Challenge the kingdoms</small></button>
+ </div>
+ <div class="lobby-section"><div class="lobby-label" id="countLabel">PLAYERS</div><div class="choices"><button data-count="2" type="button">2</button><button data-count="3" type="button">3</button><button data-count="4" class="active" type="button">4</button></div></div>
+ <label class="lobby-section difficulty-row" id="difficultyRow"><span><b>COMPUTER SKILL</b><small>Choose how clever your rivals play.</small></span><select id="difficulty"><option value="easy">Easy · Relaxed</option><option value="normal" selected>Normal · Balanced</option><option value="hard">Hard · Strategic</option></select></label>
+ <button class="btn lobby-start" id="start" type="button">START LOCAL MATCH</button>
+ <p id="startDiag" class="small" role="status" aria-live="polite">LOADING: preparing game engine…</p>
+ <p class="lobby-foot">3D kingdom • Four warriors • One champion</p>
+</section>
+<section class="setup result-overlay hidden" id="resultOverlay" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+ <div class="lobby-kicker">MATCH COMPLETE</div><div class="trophy">♛</div><h1 id="resultTitle">The kingdom has a champion!</h1><p id="resultSubtitle">All four warriors reached home.</p>
+ <button class="btn lobby-start" id="rematch" type="button">PLAY AGAIN</button><button class="menu-secondary" id="resultMenu" type="button">BACK TO MAIN MENU</button>
+</section>
 <script>
 (function(){
  function report(kind,message){
