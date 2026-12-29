@@ -421,6 +421,235 @@ body:before{
  .royale-lobby .mode-card{min-height:96px}
 }
 
+
+/* MODERN ARENA UI: contemporary mobile game styling, replacing the medieval wood-and-gold treatment. */
+:root{color-scheme:dark;--ui-bg:#10152d;--ui-panel:#20294b;--ui-panel2:#29365d;--ui-blue:#4f8cff;--ui-cyan:#48d7f5;--ui-purple:#9665ff;--ui-lime:#a9ef75;--ui-text:#f5f7ff;--ui-muted:#aeb9d8}
+html,body{background:#10152d;color:var(--ui-text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+body{
+ background:
+ radial-gradient(ellipse at 50% -12%,#4059a4 0%,#202c5b 34%,transparent 67%),
+ radial-gradient(ellipse at 100% 75%,#3b2a79 0%,transparent 42%),
+ linear-gradient(160deg,#111a38 0%,#11152d 55%,#1a1740 100%);
+}
+body:before{
+ content:"";position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.24;
+ background-image:radial-gradient(#a7c6ff 1px,transparent 1px);background-size:23px 23px;
+ mask-image:linear-gradient(to bottom,#000,transparent 78%);
+}
+.royale-lobby{
+ z-index:100;top:calc(50% - 34px);width:min(93vw,440px);
+ max-height:calc(100dvh - 116px);overflow-x:hidden;overflow-y:auto;
+ padding:0 0 16px;border:1px solid #607cc8;border-radius:25px;
+ background:linear-gradient(155deg,#28365f 0%,#1d294d 46%,#19213e 100%);
+ box-shadow:0 22px 60px #050817c9,0 0 0 4px #8a9bff14,inset 0 1px #ffffff30;
+ scrollbar-width:thin;scrollbar-color:#718fe0 #20294b;
+}
+.royale-title{
+ position:relative;isolation:isolate;overflow:hidden;text-align:left;
+ padding:21px 20px 19px 92px;
+ background:linear-gradient(115deg,#397eea 0%,#4d68df 47%,#8b55e8 100%);
+ border:0;border-bottom:1px solid #b8caff55;box-shadow:inset 0 -1px #172b6b55;
+}
+.royale-title:before{
+ content:"";position:absolute;z-index:-1;right:-32px;top:-64px;width:205px;height:205px;
+ border:28px solid #ffffff13;border-radius:50%;box-shadow:0 0 0 22px #ffffff09,0 0 0 48px #ffffff07;
+}
+.royale-title:after{
+ content:"";position:absolute;z-index:-1;right:25px;bottom:-58px;width:110px;height:110px;
+ background:#ffffff0b;transform:rotate(35deg);border-radius:26px;
+}
+.royale-crown{
+ position:absolute;left:20px;top:50%;transform:translateY(-50%);
+ display:grid;place-items:center;width:56px;height:56px;border:1px solid #ffffff55;border-radius:18px;
+ background:linear-gradient(145deg,#ffffff35,#ffffff0d);color:#fff;font-size:31px;
+ text-shadow:0 3px 10px #17215c;
+}
+.royale-title .lobby-kicker{margin:0 0 5px;color:#dceaff;font-size:9px;font-weight:900;letter-spacing:2px;text-shadow:none}
+.royale-title h1{
+ margin:0;font:1000 clamp(27px,7.5vw,35px)/1.04 Inter,ui-sans-serif,system-ui,sans-serif;
+ letter-spacing:-1.5px;color:#fff;text-shadow:0 2px 8px #15245a66;
+}
+.royale-title h1 span{color:#bafff4;text-shadow:none}
+.royale-title p{margin:6px 0 0!important;color:#e5ecff!important;font-size:11px!important;font-weight:650;letter-spacing:.1px}
+.royale-mode-label{
+ display:flex;align-items:center;gap:10px;margin:17px 16px 10px;
+ color:#c8d5ff;font-size:9px;font-weight:950;letter-spacing:1.8px;text-shadow:none;
+}
+.royale-mode-label:before,.royale-mode-label:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,#718bd1)}
+.royale-mode-label:after{transform:scaleX(-1)}
+.royale-lobby .mode-grid{padding:0 14px;gap:10px}
+.royale-lobby .mode-card{
+ position:relative;isolation:isolate;overflow:hidden;min-height:116px;padding:13px 8px 15px;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+ border:1px solid #6279b7;border-radius:17px;
+ background:linear-gradient(145deg,#34466f 0%,#263657 58%,#202b4b 100%);
+ color:#f7f9ff;box-shadow:inset 0 1px #ffffff24,0 5px 12px #080d20a8;
+ transition:transform .16s,border-color .16s,filter .16s;
+}
+.royale-lobby .mode-card:before{
+ content:"";position:absolute;z-index:-1;right:-25px;top:-30px;width:90px;height:90px;
+ border-radius:50%;background:#ffffff0b;
+}
+.royale-lobby .mode-card:after{
+ content:"";position:absolute;left:12px;right:12px;bottom:0;height:3px;border-radius:5px;
+ background:linear-gradient(90deg,#4f8cff,#55dcf5);
+}
+.royale-lobby .mode-card.active{
+ transform:translateY(-2px);border-color:#79e4ff;
+ background:linear-gradient(145deg,#416ed1 0%,#3453a5 60%,#293d7b 100%);
+ box-shadow:0 0 0 2px #4dd7ff22,0 8px 18px #080d2080,inset 0 1px #ffffff50;
+}
+.royale-lobby .mode-icon{font-size:30px;line-height:1.1;color:#a9f4ff;text-shadow:0 4px 12px #08152d}
+.royale-lobby .mode-card strong{font:950 12px/1.2 Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:.5px;color:#fff;text-shadow:none}
+.royale-lobby .mode-card small{font-size:9px;font-weight:600;color:#cbd7f5}
+.royale-lobby .mode-card i{font-style:normal;font-size:8px;font-weight:950;letter-spacing:1.2px;color:#b7f3ff}
+.royale-options{padding:0 14px;gap:10px}
+.royale-lobby .lobby-label,.royale-lobby .difficulty-row b{color:#c9d7ff;font-size:9px;font-weight:950;letter-spacing:1.15px;text-shadow:none}
+.royale-lobby .choices button{
+ min-height:44px;border:1px solid #526aab;border-radius:12px;
+ background:linear-gradient(180deg,#35456c,#283653);color:#e8edff;
+ box-shadow:inset 0 1px #ffffff22,0 3px 7px #080d2055;
+ font:850 14px Inter,ui-sans-serif,system-ui,sans-serif;
+}
+.royale-lobby .choices button.active{
+ border-color:#8eeaff;background:linear-gradient(180deg,#a3f1ff,#54c8ff 55%,#4388f3);
+ color:#10234a;text-shadow:none;box-shadow:0 4px 12px #2e9fff55,inset 0 1px #fff9;
+}
+.royale-lobby .difficulty-row{
+ min-height:64px;padding:8px 10px;border:1px solid #4c619a;border-radius:13px;
+ background:linear-gradient(145deg,#303f65,#242f4c);box-shadow:inset 0 1px #ffffff20;
+}
+.royale-lobby .difficulty-row small{color:#aebce0;font-size:9px}
+.royale-lobby .difficulty-row select{
+ min-height:40px;border:1px solid #617bc0;border-radius:10px;
+ background:#1b2949;color:#f5f7ff;font-weight:800;font-size:11px;
+}
+.royale-battle{
+ position:relative;min-height:56px;margin:16px auto 8px;width:calc(100% - 28px);
+ border:1px solid #b5f8ff;border-radius:15px;
+ background:linear-gradient(180deg,#a4f5ff 0%,#58d6f5 38%,#3989f5 100%);
+ color:#102653;font:1000 15px Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:.8px;
+ text-shadow:0 1px #ffffff80;
+ box-shadow:0 5px 0 #2454a6,0 9px 18px #08122b88,inset 0 1px #fff;
+}
+.royale-battle:active{transform:translateY(3px);box-shadow:0 2px 0 #2454a6,0 4px 8px #08122b88,inset 0 1px #fff}
+.royale-battle:disabled{filter:grayscale(.65);opacity:.55}
+.royale-rules{
+ display:flex;align-items:center;justify-content:center;gap:8px;min-height:40px;margin:5px auto 0;
+ padding:7px 15px;border:1px solid #52669f;border-radius:12px;
+ background:#263657;color:#cbd8fa;font-size:10px;font-weight:900;letter-spacing:1px;
+}
+.royale-rules span{font-size:19px;color:#7ce5ff}
+#startDiag{padding:0 12px;color:#9eadd4!important;font-size:9px}
+.bottom-nav{
+ position:fixed;z-index:120;left:0;right:0;bottom:0;
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;
+ min-height:72px;gap:8px;padding:8px max(10px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+ border-top:1px solid #5366a4;border-radius:20px 20px 0 0;
+ background:linear-gradient(180deg,#26365d 0%,#182342 100%);
+ box-shadow:0 -10px 30px #080d20a8,inset 0 1px #ffffff20;
+}
+.nav-item{
+ position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+ min-height:52px;border:1px solid transparent;border-radius:13px;
+ background:transparent;color:#aab8dc;box-shadow:none;
+}
+.nav-item span{font-size:22px;filter:none}
+.nav-item b{font:900 9px Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:.9px}
+.nav-item.active{
+ transform:translateY(-3px);border:1px solid #6bdcf7;
+ background:linear-gradient(180deg,#4c8cf0,#345fc3);
+ color:#fff;box-shadow:0 5px 14px #2467db55,inset 0 1px #ffffff55;
+}
+.nav-item.active:before{content:none}
+.page-heading{
+ position:relative;overflow:hidden;padding:22px 17px 18px;
+ background:linear-gradient(115deg,#397eea,#4d68df 52%,#8b55e8);
+ border:0;border-radius:0 0 18px 18px;box-shadow:inset 0 -1px #ffffff30;
+}
+.page-heading h1{font:1000 32px Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:-1px;color:#fff;text-shadow:0 2px 8px #17265c66}
+.page-heading p{color:#e3eaff;font-weight:600}
+.troop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;padding:16px}
+.troop-card{
+ min-height:130px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+ border:1px solid #5169a8;border-radius:17px;
+ background:linear-gradient(145deg,#344a78,#253453 70%,#202a48);
+ box-shadow:inset 0 1px #ffffff20,0 6px 14px #080d2055;
+}
+.troop-card span{font-size:37px;color:#8deaff!important;text-shadow:0 4px 14px #07142f}
+.troop-card b{font:950 11px Inter,ui-sans-serif,system-ui,sans-serif;color:#f5f7ff}
+.troop-card small{font-size:9px;font-weight:800;letter-spacing:1px;color:#aebde1}
+.collection-note{margin:5px 16px 15px;color:#b7c4e5;font-size:11px;text-align:center}
+.rank-emblem,.profile-medallion{
+ width:104px;height:104px;display:grid;place-items:center;margin:22px auto 12px;
+ border:4px solid #9deeff;border-radius:30px;
+ background:linear-gradient(145deg,#5b9bff,#6e5ae8);
+ color:#fff;font-size:53px;box-shadow:0 10px 25px #07122f99,inset 0 1px #ffffff66;
+}
+.rank-name,.profile-name{font:1000 19px Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:1px;color:#fff;text-shadow:none;text-align:center}
+.rank-points{text-align:center;color:#a9edff;font-size:27px;font-weight:1000}
+.rank-points small{display:block;color:#9fafd8;font-size:9px;letter-spacing:1.6px}
+.rank-track{height:12px;margin:14px 20px;border:1px solid #6079b9;border-radius:20px;background:#121c39;box-shadow:inset 0 2px 4px #0008;overflow:hidden}
+.rank-track i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4e8cff,#63e4ff)}
+.profile-level-card,.profile-stats div{
+ border:1px solid #536aa4;border-radius:13px;background:linear-gradient(145deg,#34466c,#222f4e);
+ box-shadow:inset 0 1px #ffffff22,0 4px 9px #080d2055;color:#dce7ff;
+}
+.profile-level-card{margin:16px auto;padding:13px;width:calc(100% - 32px);text-align:center;font-size:10px;letter-spacing:1px}
+.profile-level-card b{display:block;font-size:24px;color:#8deaff}
+.profile-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 16px}
+.profile-stats div{display:flex;flex-direction:column;align-items:center;padding:12px 4px}
+.profile-stats div b{font-size:20px;color:#fff}.profile-stats div small{font-size:8px;color:#aab9df;font-weight:900}
+.hud .topbar,.hud .bottom,.hud .sidepanel{
+ border:1px solid #566ba6;border-radius:15px;
+ background:linear-gradient(145deg,#283c66ed,#1a2748ed);
+ box-shadow:0 8px 22px #080d20aa,inset 0 1px #ffffff22;
+}
+.hud .topbar{min-height:54px;padding:8px 12px}
+.hud .brand{font:1000 14px Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:.6px;color:#fff}
+.hud .brand span{color:#8eeaff}
+.hud .turn{font:950 13px Inter,ui-sans-serif,system-ui,sans-serif;color:#a9edff!important;text-shadow:none}
+.hud .hint{color:#c1cdeb}
+.hud .bottom{min-height:42px;padding:7px 10px}
+.hud .message{font-size:11px;color:#e8edff;font-weight:650}
+.hud .turn-chip{
+ border:1px solid #70dff5;border-radius:12px;
+ background:linear-gradient(145deg,#34588e,#25365e);
+ box-shadow:0 4px 12px #07142f99,inset 0 1px #ffffff30;
+}
+.rules-overlay,.result-overlay{
+ border:1px solid #657fc0;border-radius:22px;
+ background:linear-gradient(155deg,#2e4575,#1d2c50 60%,#1b2440);
+ box-shadow:0 20px 60px #050817d9,inset 0 1px #ffffff2b;
+}
+.rules-overlay h1,.result-overlay h1{font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#fff}
+.menu-secondary{border:1px solid #6078b6;border-radius:12px;background:#28395f;color:#e7edff}
+#dieDebugToggle{border-color:#627cbd;background:#1d2d50;color:#b7f1ff}
+#dieDebugPanel{border-color:#627cbd;background:#101a35;color:#e6edff}
+@media(max-width:700px){
+ .royale-lobby{top:calc(50% - 35px);width:calc(100vw - 22px);max-height:calc(100dvh - 112px);border-radius:22px}
+ .royale-title{padding:18px 14px 17px 82px}
+ .royale-crown{left:14px;width:52px;height:52px;border-radius:16px}
+ .royale-lobby .mode-card{min-height:105px}
+ .bottom-nav{min-height:68px;gap:5px;padding-top:7px}
+ .nav-item{min-height:50px}
+ .hud .topbar{min-height:50px}
+}
+@media(max-height:690px){
+ .royale-lobby{max-height:calc(100dvh - 108px)}
+ .royale-title{padding-top:12px;padding-bottom:12px}
+ .royale-crown{width:44px;height:44px;font-size:25px}
+ .royale-lobby .mode-card{min-height:88px}
+ .royale-battle{min-height:49px;margin-top:10px}
+ .royale-rules{min-height:35px}
+}
+@media(max-width:360px){
+ .royale-title{padding-left:70px}
+ .royale-crown{left:10px;width:45px;height:45px}
+ .royale-options{grid-template-columns:1fr 1fr;gap:6px}
+ .royale-lobby .mode-card{min-height:96px}
+}
+
 </style></head><body>
 <div id="world" class="hidden"></div>
 <div class="hud hidden" id="hud">
@@ -432,10 +661,10 @@ body:before{
 <section class="setup lobby royale-lobby" id="setup">
  <div class="menu-page" id="playPage">
   <div class="royale-title">
-   <div class="royale-crown">♛</div><div class="lobby-kicker">WELCOME TO THE ARENA</div>
-   <h1>KINGDOM <span>CLASH</span></h1><p>Four kingdoms. One champion.</p>
+   <div class="royale-crown">✦</div><div class="lobby-kicker">YOUR NEXT MATCH STARTS HERE</div>
+   <h1>LUDO <span>ARENA</span></h1><p>Build your streak. Rule the board.</p>
   </div>
-  <div class="royale-mode-label">CHOOSE YOUR BATTLE</div>
+  <div class="royale-mode-label">SELECT GAME MODE</div>
   <div class="mode-grid">
    <button class="mode-card active" data-mode="cpu" type="button"><span class="mode-icon">⚔</span><strong>VS COMPUTER</strong><small>Challenge the kingdom AI</small><i>SOLO BATTLE</i></button>
    <button class="mode-card" data-mode="local" type="button"><span class="mode-icon">♟♟</span><strong>LOCAL PLAY</strong><small>Play with friends</small><i>PASS &amp; PLAY</i></button>
