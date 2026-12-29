@@ -3,16 +3,17 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const root = new URL('../', import.meta.url);
-const [game, board, environment, html] = await Promise.all([
+const [game, board, boardGround, environment, html] = await Promise.all([
   readFile(new URL('src/game.js', root), 'utf8'),
   readFile(new URL('src/models/board.js', root), 'utf8'),
+  readFile(new URL('src/models/board-ground.js', root), 'utf8'),
   readFile(new URL('src/models/environment.js', root), 'utf8'),
   readFile(new URL('index.html', root), 'utf8')
 ]);
 
 test('open board uses continuous ground without the old outer arena shell', () => {
-  assert.match(board, /PlaneGeometry\(240,240\)/);
-  assert.match(board, /MeshBasicMaterial\(\{color:0x477d35/);
+  assert.match(boardGround, /PlaneGeometry\(240,240\)/);
+  assert.match(boardGround, /MeshBasicMaterial\(\{color:0x477d35/);
   assert.doesNotMatch(board, /shellRadius|perimeterWall|outerPillar/);
   assert.match(game, /PerspectiveCamera\(IS_MOBILE\?52:38/);
 });
