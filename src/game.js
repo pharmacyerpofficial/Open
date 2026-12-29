@@ -324,7 +324,7 @@ const outerFloor=new THREE.Mesh(new THREE.PlaneGeometry(76,76),mat(0x303d37,.98)
 // Consolidate the completed static arena before creating dynamic dice and warriors.
 batchStaticScene();
 // Tiny fence posts around the colored gardens.
-const tokenMeshes=[];let players=[],count=4,turn=0,dice=null,lastRoll=0,selected=null,rolling=false,gameOver=false,gameMode='local',difficulty='normal',cpuTimer=null,matchGeneration=0;
+const tokenMeshes=[];let players=[],count=2,turn=0,dice=null,lastRoll=0,selected=null,rolling=false,gameOver=false,gameMode='cpu',difficulty='normal',cpuTimer=null,matchGeneration=0;
 const dieTextureCanvas=document.createElement('canvas');
 dieTextureCanvas.width=dieTextureCanvas.height=512;
 const dieCtx=dieTextureCanvas.getContext('2d');
@@ -1178,6 +1178,8 @@ function syncLobby(){
 document.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener('click',()=>{gameMode=button.dataset.mode;if(gameMode==='cpu'&&count===4)count=2;syncLobby();}));
 document.querySelectorAll('[data-count]').forEach(button=>button.addEventListener('click',()=>{count=+button.dataset.count;syncLobby();}));
 document.querySelector('#difficulty').addEventListener('change',event=>{difficulty=event.target.value;});
+document.querySelector('#openRules').addEventListener('click',()=>document.querySelector('#rulesOverlay').classList.remove('hidden'));
+document.querySelector('#closeRules').addEventListener('click',()=>document.querySelector('#rulesOverlay').classList.add('hidden'));
 document.querySelector('#rematch').addEventListener('click',()=>{gameStarted=false;startGameFromMenu();});
 document.querySelector('#resultMenu').addEventListener('click',()=>{gameStarted=false;matchGeneration++;activeMove=null;rolling=false;dieThrowing=false;clearTimeout(cpuTimer);cpuTimer=null;document.querySelector('#resultOverlay').classList.add('hidden');document.querySelector('#setup').classList.remove('hidden');window.__resetLudoStart?.();});
 syncLobby();
