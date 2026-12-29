@@ -8,7 +8,10 @@ description: Select the smallest relevant game-development skill for this reposi
 ## Project fingerprint
 - Browser game: Vite, HTML/CSS/JavaScript, Three.js.
 - Dependency currently declared: `three ^0.170.0`; keep the project's installed API version. Do not copy examples targeting newer Three.js releases without checking compatibility.
-- Main implementation currently: `index.html`.
+- Browser shell and lobby: `index.html`.
+- Startup bootstrap: `src/main.js`.
+- Three.js game and gameplay state: `src/game.js`.
+- Rule-aware computer move selector: `src/ai.js`.
 - Target: Android Chrome/mobile touch first, desktop browser second.
 - Multiplayer: 2–4 local players on one device.
 
