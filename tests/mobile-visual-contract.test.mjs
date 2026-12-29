@@ -13,7 +13,7 @@ test('outer arena architecture stays clear of the mobile camera', () => {
   assert.match(game, /Math\.cos\(a\)\*30\.5,z=Math\.sin\(a\)\*30\.5/);
   assert.match(game, /Math\.cos\(a\)\*33\.7,z=Math\.sin\(a\)\*33\.7/);
   assert.match(game, /const dist=IS_MOBILE\?39/);
-  assert.match(game, /let cameraRadius=IS_MOBILE\?31\.5/);
+  assert.match(game, /let cameraRadius=IS_MOBILE\?39/);
   assert.match(game, /const MIN_CAMERA_DISTANCE=IS_MOBILE\?36:15,MAX_CAMERA_DISTANCE=IS_MOBILE\?50:36/);
 });
 
