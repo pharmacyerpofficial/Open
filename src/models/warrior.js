@@ -21,7 +21,7 @@ const eyeDark=new THREE.MeshStandardMaterial({color:0x211813,roughness:.42});
 const irisMat=new THREE.MeshStandardMaterial({color:0x287c9c,roughness:.3,metalness:.04});
 function makeToken(color,index){
  const g=new THREE.Group(),arms=[],legs=[];
- const mesh=(geo,material,parent,x=0,y=0,z=0)=>{if(material&&material.isMaterial&&!material.map){material.map=surfaceColorMap;material.normalMap=surfaceNormalMap;material.normalScale.set(.11,.11);material.needsUpdate=true;}const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=!IS_MOBILE;m.receiveShadow=!IS_MOBILE;parent.add(m);return m};
+ const mesh=(geo,material,parent,x=0,y=0,z=0)=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=!IS_MOBILE;m.receiveShadow=!IS_MOBILE;parent.add(m);return m};
  const ellipsoid=(parent,material,x,y,z,sx,sy,sz)=>{const m=mesh(new THREE.SphereGeometry(1,IS_MOBILE?24:48,IS_MOBILE?16:32),material,parent,x,y,z);m.scale.set(sx,sy,sz);return m};
  const link=(parent,a,b,r1,r2,material,radial=40)=>{
   const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),axis=B.clone().sub(A),length=axis.length();
