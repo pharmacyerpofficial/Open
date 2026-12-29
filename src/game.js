@@ -450,4 +450,4 @@ renderHud();animate();
 
 }
 
-bootGame().catch(error=>{window.__ludoStartupStage='Arena initialization failed';const status=document.querySelector('#startDiag');if(status)status.textContent='ARENA LOAD FAILED — '+String(error?.message||error).slice(0,180);console.error('Arena initialization failed:',error);});
+bootGame().catch(error=>{window.__ludoStartupStage='Arena initialization failed';const status=document.querySelector('#startDiag');if(status)status.textContent='ARENA LOAD FAILED — '+String(error?.message||error).slice(0,180);window.__ludoGameLoadFailed?.(error);console.error('Arena initialization failed:',error);});
