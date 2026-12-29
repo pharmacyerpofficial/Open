@@ -276,13 +276,15 @@ grandColumns.instanceMatrix.needsUpdate=true;grandCaps.instanceMatrix.needsUpdat
 grandColumns.castShadow=!IS_MOBILE;grandColumns.receiveShadow=true;scene.add(grandColumns);scene.add(grandCaps);scene.add(grandBases);
 // Five broad stepped seating terraces with visible stone risers and gold nosing.
 for(let row=0;row<5;row++){
- const inner=13.35+row*1.18,outer=inner+1.12,y=.04+row*.43;
+ // Keep the colorful amphitheatre, but use lower, thinner terraces so their
+ // far-side arcs do not tower over the board in a portrait camera view.
+ const inner=13.35+row*1.18,outer=inner+1.12,y=.04+row*.27;
  const tierGeo=new THREE.RingGeometry(inner,outer,64),tierMat=mat([0x35a6a0,0xe6a94e,0x6d79d8,0xe56b61,0x49a96d][row],.72,.08);
  const tier=new THREE.Mesh(tierGeo,tierMat);tier.rotation.x=-Math.PI/2;tier.position.y=y;tier.receiveShadow=true;scene.add(tier);
- const riserGeo=new THREE.CylinderGeometry(outer,outer,.43,128,1,true);
- const riser=new THREE.Mesh(riserGeo,mat([0x24736f,0xb87936,0x4855a4,0xa84845,0x287c4d][row],.84));riser.position.y=y-.215;riser.receiveShadow=true;scene.add(riser);
- const nosing=new THREE.Mesh(new THREE.TorusGeometry(outer-.035,.055,6,128),standGold);
- nosing.rotation.x=Math.PI/2;nosing.position.y=y+.035;scene.add(nosing);
+ const riserGeo=new THREE.CylinderGeometry(outer,outer,.28,128,1,true);
+ const riser=new THREE.Mesh(riserGeo,mat([0x24736f,0xb87936,0x4855a4,0xa84845,0x287c4d][row],.84));riser.position.y=y-.14;riser.receiveShadow=true;scene.add(riser);
+ const nosing=new THREE.Mesh(new THREE.TorusGeometry(outer-.035,.045,6,128),standGold);
+ nosing.rotation.x=Math.PI/2;nosing.position.y=y+.025;scene.add(nosing);
 }
 // Recessed dark aisle channels divide the seating into clear spectator sections.
 for(let i=0;i<8;i++){
@@ -979,12 +981,10 @@ function renderHud(){
  hint.textContent=gameOver?'Victory!':pl.isCpu?'Computer is taking its turn':dice===null?'Tap the die to play.':'Choose your glowing warrior.';
  document.querySelector('#dice').textContent=dice===null?'⚄':['','⚀','⚁','⚂','⚃','⚄','⚅'][dice];
  document.querySelector('#roll').disabled=gameOver||dice!==null||rolling;
- playerPanel.innerHTML=players.map((player,index)=>{
-  const finished=player.tokens.filter(value=>value===57).length;
-  const onBoard=player.tokens.filter(value=>value>=0&&value<57).length;
-  const active=index===turn&&!gameOver;
-  return '<div class="player'+(active?' active':'')+'"><span class="dot" style="background:#'+COLORS[player.color].toString(16).padStart(6,'0')+'"></span>'+NAMES[player.color]+'<b>'+(player.isCpu?'COMPUTER · '+difficulty.toUpperCase():'YOU')+' · '+(finished===4?'Winner':onBoard+' active · '+finished+'/4 home')+'</b><div class="progress"><i style="width:'+(finished*25)+'%"></i></div></div>';
- }).join('');
+ const finished=pl.tokens.filter(value=>value===57).length;
+ const onBoard=pl.tokens.filter(value=>value>=0&&value<57).length;
+ const owner=pl.isCpu?'CPU · '+difficulty.toUpperCase():'YOU';
+ playerPanel.innerHTML='<div class="turn-chip" aria-live="polite"><span class="turn-chip-dot" style="background:#'+COLORS[pl.color].toString(16).padStart(6,'0')+'"></span><b>'+NAMES[pl.color]+'</b><span>'+owner+'</span><i></i><span>'+onBoard+' ACTIVE</span><span>'+finished+'/4 HOME</span></div>';
  placeTurnDie();
 }
 function finishTurn(extra=false){dice=null;selected=null;if(!extra)turn=(turn+1)%players.length;renderHud();markLegal();scheduleComputerTurn()}
