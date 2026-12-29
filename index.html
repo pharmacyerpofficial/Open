@@ -224,6 +224,203 @@ html,body{min-height:100%;overscroll-behavior:none}
  .hud .bottom{min-height:36px;padding:5px 11px}
  .hud .message{font-size:10px}
 }
+
+/* Kingdom Royale visual pass: bold arena-blue panels, beveled gold controls, and clear mobile hierarchy. */
+:root{
+ --royale-blue:#2874a2;--royale-deep:#10283d;--royale-gold:#ffd46d;
+ --royale-wood:#603719;--royale-cream:#fff0c5;
+}
+body{
+ background:
+  radial-gradient(ellipse at 50% 12%,#4e9ac1 0%,#1b5276 38%,transparent 68%),
+  radial-gradient(ellipse at 50% 100%,#51331f 0%,#18232a 55%,#101a22 100%),
+  #142331;
+}
+body:before{
+ content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.22;
+ background:repeating-linear-gradient(135deg,transparent 0 22px,#d5efff08 23px 24px);
+}
+.royale-lobby{
+ z-index:100;top:calc(50% - 31px);width:min(94vw,438px);
+ max-height:calc(100dvh - 116px);overflow-x:hidden;overflow-y:auto;
+ border:3px solid #9b6428;border-radius:22px;
+ background:linear-gradient(180deg,#347da4 0%,#194762 32%,#173349 32.5%,#2d2118 100%);
+ box-shadow:0 7px 0 #563315,0 18px 55px #000d,inset 0 0 0 2px #ffe39a66,inset 0 2px #fff8;
+ scrollbar-width:thin;scrollbar-color:#c18a3b #1b2e38;
+}
+.royale-title{
+ position:relative;overflow:hidden;padding:18px 14px 16px;
+ background:radial-gradient(ellipse at 50% -12%,#a9e0f1 0%,#5cabc9 35%,#286b91 72%,#194762 100%);
+ border-bottom:4px solid #8c5524;
+ box-shadow:inset 0 2px #ffffff55,0 4px 10px #0005;
+}
+.royale-title:before,.royale-title:after{
+ content:"";position:absolute;top:12px;width:58px;height:58px;border:3px solid #f6d37d;
+ border-radius:50%;opacity:.22;box-shadow:0 0 0 6px #f6d37d22,0 0 0 12px #f6d37d11;
+}
+.royale-title:before{left:-30px}.royale-title:after{right:-30px}
+.royale-crown{font-size:31px;color:#ffe69a;text-shadow:0 3px #87501c,0 6px 10px #0008}
+.royale-title .lobby-kicker{color:#e5f5ff;font-size:9px;letter-spacing:2.4px;text-shadow:0 1px #15374d}
+.royale-title h1{
+ margin:4px 0;font:1000 clamp(29px,8vw,39px)/1.04 Georgia,serif;
+ letter-spacing:1.2px;color:#fff0b9;
+ text-shadow:0 2px #a66a28,0 4px #75451d,0 6px 0 #3e2b1b,0 9px 12px #0009;
+}
+.royale-title h1 span{color:#fff;text-shadow:0 2px #6e451f,0 4px #392718}
+.royale-title p{font-size:11px!important;font-weight:800;letter-spacing:.8px;color:#e2f2f8!important}
+.royale-mode-label{
+ display:flex;align-items:center;gap:9px;margin:15px 15px 9px;
+ color:#ffe09a;font-size:10px;letter-spacing:1.7px;text-shadow:0 2px #432b19;
+}
+.royale-mode-label:before,.royale-mode-label:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,#d8a64e)}
+.royale-mode-label:after{transform:scaleX(-1)}
+.royale-lobby .mode-grid{padding:0 14px;gap:10px}
+.royale-lobby .mode-card{
+ position:relative;min-height:119px;padding:12px 7px 14px;
+ border:2px solid #95632e;border-radius:14px;
+ background:linear-gradient(155deg,#5689a0 0%,#31586d 55%,#1d394a 100%);
+ box-shadow:inset 0 2px #ffffff55,inset 0 -5px #102a3a,0 4px 0 #573619,0 7px 10px #0007;
+}
+.royale-lobby .mode-card:after{
+ content:"";position:absolute;left:10px;right:10px;bottom:6px;height:3px;border-radius:4px;
+ background:linear-gradient(90deg,#7d4c23,#ffe08a,#7d4c23);
+}
+.royale-lobby .mode-card.active{
+ transform:translateY(-2px);border-color:#ffe59b;
+ background:linear-gradient(155deg,#7ebbd0 0%,#427d99 55%,#214d66 100%);
+ box-shadow:inset 0 2px #fff8,inset 0 -5px #15394d,0 0 0 2px #f5c96a55,0 5px 0 #68421d,0 9px 15px #0008;
+}
+.royale-lobby .mode-icon{font-size:29px;color:#ffe69b;text-shadow:0 2px #71451f,0 4px 5px #0008}
+.royale-lobby .mode-card strong{font:1000 12px Georgia,serif;letter-spacing:.7px;color:#fff5d8;text-shadow:0 2px #1c3545}
+.royale-lobby .mode-card small{font-size:9px;color:#e1eff2}
+.royale-lobby .mode-card i{font-size:8px;letter-spacing:1.2px;color:#ffe18b}
+.royale-options{padding:0 14px;gap:10px}
+.royale-lobby .lobby-label,.royale-lobby .difficulty-row b{color:#ffe19a;font-size:9px;letter-spacing:1.15px;text-shadow:0 1px #382719}
+.royale-lobby .choices button{
+ min-height:44px;border:2px solid #805225;border-radius:10px;
+ background:linear-gradient(#5d4933,#34271d);color:#f9e7c4;
+ box-shadow:inset 0 2px #ffffff25,0 3px 0 #1b1510,0 4px 6px #0006;
+ font:900 14px Georgia,serif;
+}
+.royale-lobby .choices button.active{
+ border-color:#fff0a7;background:linear-gradient(#fff0a9,#f2c85d 55%,#c7832c);
+ color:#493015;text-shadow:0 1px #fff8;
+ box-shadow:inset 0 2px #fff9,0 3px 0 #70441c,0 5px 8px #0007;
+}
+.royale-lobby .difficulty-row{
+ min-height:64px;padding:8px 9px;border:2px solid #80552d;border-radius:11px;
+ background:linear-gradient(#4c3b2b,#2b2119);
+ box-shadow:inset 0 1px #ffffff25,0 3px 0 #17120e;
+}
+.royale-lobby .difficulty-row small{color:#dfc9a7;font-size:9px}
+.royale-lobby .difficulty-row select{
+ min-height:40px;border:1px solid #b78a4e;border-radius:8px;
+ background:linear-gradient(#36576a,#1d3545);color:#fff0c7;font-weight:850;font-size:11px;
+}
+.royale-battle{
+ min-height:54px;margin-top:17px;border:2px solid #fff0a5;border-radius:13px;
+ background:linear-gradient(180deg,#fff1a8 0%,#f6c653 38%,#d9912f 78%,#a85d20 100%);
+ color:#4a2b0d;font:1000 14px Georgia,serif;letter-spacing:1px;
+ text-shadow:0 1px #fff9;
+ box-shadow:inset 0 2px #fff, inset 0 -4px #9b581d,0 5px 0 #603817,0 8px 12px #0008;
+}
+.royale-battle:active{transform:translateY(3px);box-shadow:inset 0 2px #fff,0 2px 0 #603817,0 4px 7px #0008}
+.royale-rules{
+ display:flex;align-items:center;justify-content:center;gap:8px;
+ min-height:42px;margin:7px auto 1px;padding:7px 15px;border:0;
+ background:transparent;color:#f3d99f;font-size:10px;font-weight:950;letter-spacing:1.5px;
+}
+.royale-rules span{font-size:19px;color:#ffe18b}
+#startDiag{padding:0 12px;color:#9fc3d1!important;font-size:9px}
+.bottom-nav{
+ z-index:120;min-height:72px;gap:6px;padding:8px max(10px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+ border-top:3px solid #a66e32;
+ background:linear-gradient(180deg,#32627a 0%,#1a3a4d 42%,#142633 100%);
+ box-shadow:0 -5px 0 #6c431f,0 -12px 26px #0009,inset 0 1px #ffffff55;
+}
+.nav-item{
+ position:relative;min-height:54px;border:1px solid #a47a46;border-radius:11px;
+ background:linear-gradient(180deg,#3b6170,#203b49 55%,#172d39);
+ color:#d7e5e7;box-shadow:inset 0 1px #ffffff35,0 3px 0 #0c1c25;
+}
+.nav-item span{font-size:22px;filter:drop-shadow(0 2px 2px #0008)}
+.nav-item b{font:900 9px Georgia,serif;letter-spacing:1.1px}
+.nav-item.active{
+ transform:translateY(-5px);border:2px solid #fff0a5;
+ background:linear-gradient(180deg,#fff0a8 0%,#f1c45b 48%,#c77c2a 100%);
+ color:#493015;box-shadow:inset 0 2px #fff,0 4px 0 #70421c,0 7px 13px #0008;
+}
+.nav-item.active:before{
+ content:"";position:absolute;top:-7px;left:50%;width:26px;height:4px;transform:translateX(-50%);
+ border-radius:4px;background:#ffe18b;box-shadow:0 0 9px #ffe18b;
+}
+.page-heading{
+ position:relative;overflow:hidden;padding:22px 16px 17px;
+ background:radial-gradient(ellipse at 50% -15%,#a7ddeb,#579cba 42%,#286080 100%);
+ border-bottom:4px solid #8c5524;box-shadow:inset 0 1px #fff7,0 4px 10px #0005;
+}
+.page-heading h1{font:1000 34px Georgia,serif;color:#fff0b7;text-shadow:0 3px #81501f,0 5px 0 #3c291b}
+.page-heading p{color:#e5f3f6;font-weight:650}
+.troop-card{
+ border:2px solid #a7773d;border-radius:14px;
+ background:linear-gradient(155deg,#5e8ba0,#294b5e 65%,#1b3341);
+ box-shadow:inset 0 2px #ffffff40,inset 0 -5px #142b39,0 4px 0 #593719,0 7px 10px #0007;
+}
+.troop-card span{font-size:35px;color:#ffe19a!important;text-shadow:0 3px #69421f,0 5px 8px #0008}
+.troop-card b{font:1000 11px Georgia,serif;color:#fff0c8}
+.rank-emblem,.profile-medallion{
+ border:5px solid #fff0a5;background:radial-gradient(circle at 35% 25%,#fff5c8,#e4ad48 50%,#8a4c1e 100%);
+ box-shadow:0 5px 0 #5e3818,0 10px 20px #0008,inset 0 2px #fff;
+}
+.rank-name,.profile-name{font-family:Georgia,serif;text-shadow:0 2px #5a3418}
+.rank-track{border:2px solid #a77b42;background:#132431;box-shadow:inset 0 2px 4px #000}
+.profile-level-card,.profile-stats div{
+ border:1px solid #9f743e;border-radius:11px;
+ background:linear-gradient(145deg,#3b5260,#202e34);
+ box-shadow:inset 0 1px #fff2,0 3px 0 #1b1712;
+}
+.hud .topbar,.hud .bottom{
+ border:2px solid #a87536;border-radius:14px;
+ background:linear-gradient(180deg,#39718b 0%,#1d4258 48%,#4b3422 49%,#251b14 100%);
+ box-shadow:0 4px 0 #503016,0 8px 18px #0009,inset 0 1px #fff7;
+}
+.hud .brand{font:1000 15px Georgia,serif;letter-spacing:1.4px;color:#fff0bd}
+.hud .turn{font:1000 14px Georgia,serif;text-shadow:0 2px #503016}
+.hud .bottom{min-height:42px}
+.hud .message{font-size:11px;color:#fff0c8}
+.hud .turn-chip{
+ border:2px solid #e7c16b;border-radius:12px;
+ background:linear-gradient(#3d7188,#1b3d51 55%,#302319);
+ box-shadow:0 3px 0 #4b2b13,0 6px 12px #0008,inset 0 1px #fff7;
+}
+.rules-overlay,.result-overlay{
+ border:3px solid #a87536;border-radius:18px;
+ background:linear-gradient(180deg,#39718b 0%,#1d4258 40%,#4b3422 41%,#251b14 100%);
+ box-shadow:0 7px 0 #563315,0 18px 55px #000d,inset 0 0 0 2px #ffe39a55;
+}
+@media(max-width:700px){
+ .royale-lobby{width:calc(100vw - 22px);max-height:calc(100dvh - 112px)}
+ .royale-title{padding:14px 10px 12px}
+ .royale-mode-label{margin-top:12px}
+ .royale-lobby .mode-card{min-height:106px}
+ .bottom-nav{min-height:68px}
+ .nav-item{min-height:50px}
+ .hud .topbar{min-height:50px}
+}
+@media(max-height:690px){
+ .royale-lobby{max-height:calc(100dvh - 108px)}
+ .royale-title{padding:10px}
+ .royale-crown{font-size:22px}
+ .royale-lobby .mode-card{min-height:88px}
+ .royale-battle{min-height:48px;margin-top:10px}
+ .royale-rules{min-height:35px}
+}
+@media(max-width:360px){
+ .royale-options{grid-template-columns:1fr}
+ .royale-options .difficulty-row{min-height:56px}
+ .royale-lobby .mode-card{min-height:96px}
+}
+
 </style></head><body>
 <div id="world" class="hidden"></div>
 <div class="hud hidden" id="hud">
