@@ -43,3 +43,10 @@ test('portrait camera framing and die scale stay balanced', () => {
   assert.match(game, /function resetMobileCamera\(\)/);
   assert.match(game, /makePlayers\(\);\s*resetMobileCamera\(\);/);
 });
+
+
+test('lobby stays above the fixed bottom navigation so Start Battle remains tappable', () => {
+  assert.match(html, /\.bottom-nav\{[^}]*z-index:120/);
+  assert.match(html, /\.royale-lobby\{z-index:130\}/);
+  assert.match(html, /id="start" type="button"/);
+});
