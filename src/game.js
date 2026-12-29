@@ -6,10 +6,6 @@ import { createWarriorFactory } from './models/warrior.js';
 import { createMaterialSystem } from './models/materials.js';
 import { updateWarriorPose } from './animations/warrior.js';
 import { chooseCpuMove } from './ai.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 
 async function bootGame(){
@@ -30,7 +26,7 @@ const world=document.querySelector('#world');
 const IS_MOBILE=matchMedia('(max-width: 900px), (pointer: coarse)').matches;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc9e4);scene.fog=new THREE.Fog(0x9bc9e4,90,180);
 const camera=new THREE.PerspectiveCamera(IS_MOBILE?52:38,innerWidth/innerHeight,.1,180);camera.position.set(12,34,14);camera.lookAt(0,0,0);const renderer=new THREE.WebGLRenderer({antialias:!IS_MOBILE,powerPreference:'high-performance',stencil:false,depth:true});renderer.setPixelRatio(Math.min(devicePixelRatio,IS_MOBILE?1.15:1.75));renderer.shadowMap.enabled=!IS_MOBILE;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.setClearColor(0x9bc9e4,1);renderer.info.autoReset=true;world.appendChild(renderer.domElement);
-const composer=new EffectComposer(renderer);composer.setPixelRatio(IS_MOBILE?.62:1);composer.addPass(new RenderPass(scene,camera));const ssaoPass=new SSAOPass(scene,camera,Math.max(1,Math.floor(innerWidth*(IS_MOBILE?.62:1))),Math.max(1,Math.floor(innerHeight*(IS_MOBILE?.62:1))));ssaoPass.kernelRadius=IS_MOBILE?7:10;ssaoPass.minDistance=.001;ssaoPass.maxDistance=IS_MOBILE?.075:.11;composer.addPass(new OutputPass());
+
 scene.add(new THREE.HemisphereLight(0xe7f2ff,0x526344,2.1));
 scene.add(new THREE.AmbientLight(0xffffff,0.55));
 const fill=new THREE.DirectionalLight(0xfff4df,1.65);fill.position.set(12,10,-10);scene.add(fill);
@@ -38,7 +34,7 @@ const sun=new THREE.DirectionalLight(0xfff1d9,3.0);sun.position.set(-9,18,12);su
 setStartupStage('Preparing arena materials');
 await yieldToBrowser();
 setStartupStage('Generating procedural ground maps');
-const {groundMaps,surfaceColorMap,surfaceNormalMap,surfaceRoughnessMap,mat,grass,grass2,pathmat,stone,darkstone,wood,gold,detailTextures,fabricTextures}=createMaterialSystem({THREE,renderer});
+const {groundMaps,surfaceColorMap,surfaceNormalMap,surfaceRoughnessMap,mat,grass,grass2,pathmat,stone,darkstone,wood,gold,detailTextures,fabricTextures}=createMaterialSystem({THREE,renderer,IS_MOBILE});
 setStartupStage('Arena materials ready');
 
 const boxGeometryCache=new Map(),sphereGeometryCache=new Map();function box(w,h,d,m,x,y,z,parent=scene){const key=[w,h,d].join(':');if(!boxGeometryCache.has(key))boxGeometryCache.set(key,new THREE.BoxGeometry(w,h,d));const o=new THREE.Mesh(boxGeometryCache.get(key),m);o.position.set(x,y,z);o.castShadow=!IS_MOBILE;o.receiveShadow=!IS_MOBILE;parent.add(o);return o}
@@ -51,9 +47,8 @@ const {arenaFloor,grassInstances,trackMeshes,basesGroup,kingdomGlow,batchStaticS
 await yieldToBrowser();
 setStartupStage('Building arena environment');
 await yieldToBrowser();
-buildArenaVegetation({THREE,scene,IS_MOBILE,surfaceColorMap,surfaceNormalMap,mat});
-// Consolidate the completed static arena before creating dynamic dice and warriors.
-await yieldToBrowser();
+// Defer decorative vegetation until after the first playable frame.
+// The board itself is batched now; scenery is attached during idle time.
 batchStaticScene();
 setStartupStage('Finalizing arena scene');
 await yieldToBrowser();
@@ -199,7 +194,7 @@ function tokenFacingAngle(player,t){
  return Math.abs(dx)+Math.abs(dz)<.001?0:Math.atan2(dx,dz);
 }
 function updateTokenPositions(){players.forEach((pl,p)=>pl.tokens.forEach((v,t)=>{const g=tokenMeshes[pl.color*4+t];if(!g)return;const q=tokenPosition(p,t);g.userData.target=q;g.position.y=.45;g.userData.onBoard=v>=0;}))}
-function makePlayers(){matchGeneration++;activeMove=null;rolling=false;dieThrowing=false;const slots=count===2?[0,2]:count===3?[0,1,2]:[0,1,2,3];players=slots.map((color,index)=>({color,tokens:[-1,-1,-1,-1],isCpu:gameMode==='cpu'&&index>0}));turn=0;dice=null;lastRoll=0;selected=null;gameOver=false;clearTimeout(cpuTimer);cpuTimer=null;document.querySelector('#resultOverlay')?.classList.add('hidden');tokenMeshes.forEach(g=>g.visible=false);players.forEach(pl=>pl.tokens.forEach((v,t)=>{const g=tokenMeshes[pl.color*4+t];g.visible=true;g.userData.target=homePosition(pl.color,t);g.position.copy(g.userData.target);g.position.y=.45;}));renderHud();updateTokenPositions()}
+function makePlayers(){matchGeneration++;activeMove=null;rolling=false;dieThrowing=false;const slots=count===2?[0,2]:count===3?[0,1,2]:[0,1,2,3];players=slots.map((color,index)=>({color,tokens:[-1,-1,-1,-1],isCpu:gameMode==='cpu'&&index>0}));turn=0;dice=null;lastRoll=0;selected=null;gameOver=false;clearTimeout(cpuTimer);cpuTimer=null;document.querySelector('#resultOverlay')?.classList.add('hidden');players.forEach(pl=>{for(let t=0;t<4;t++){const index=pl.color*4+t;if(!tokenMeshes[index]){const g=makeToken(pl.color,t);g.visible=false;tokenMeshes[index]=g;g.traverse(o=>{if(o.isMesh)tokenPickables.push(o)});}}});tokenMeshes.forEach(g=>{if(g)g.visible=false});players.forEach(pl=>pl.tokens.forEach((v,t)=>{const g=tokenMeshes[pl.color*4+t];g.visible=true;g.userData.target=homePosition(pl.color,t);g.position.copy(g.userData.target);g.position.y=.45;}));renderHud();updateTokenPositions()}
 function safeSquare(pos){return pos>=0&&pos<52&&SAFE.has((STARTS[players[turn].color]-pos+52)%52)}
 function isBlocked(p,progress){if(progress<0||progress>=52)return false;const global=(STARTS[players[p].color]-progress+52)%52;return players.some(other=>other.tokens.filter(v=>v>=0&&v<52&&(STARTS[other.color]-v+52)%52===global).length>=2)}
 function canMove(p,from,steps){if(from===-1)return steps===6;const to=from+steps;if(to>57)return false;for(let s=from+1;s<=Math.min(to,51);s++)if(isBlocked(p,s))return false;return true}
@@ -441,12 +436,13 @@ function scheduleComputerTurn(){
 }
 document.querySelector('#roll').onclick=rollDice;
 
-for(let i=0;i<16;i++){const color=Math.floor(i/4);tokenMeshes.push(makeToken(color,i%4));tokenMeshes[i].visible=false;}for(const token of tokenMeshes)token.traverse(o=>{if(o.isMesh)tokenPickables.push(o)});
 window.__registerLudoStart(startGameFromMenu);
 // Mobile compatibility fallback: preserve each material's real colour and diffuse maps,
 // but avoid the Android standard/physical lighting shader that produced black surfaces.
 if(IS_MOBILE){scene.fog=null;scene.traverse(o=>{if(!o.isMesh)return;const wasArray=Array.isArray(o.material),source=wasArray?o.material:[o.material];const converted=source.map(m=>{if(!m||!(m.isMeshStandardMaterial||m.isMeshPhysicalMaterial||m.isMeshPhongMaterial||m.isMeshLambertMaterial||m.isMeshBasicMaterial))return m;return new THREE.MeshBasicMaterial({color:m.color?m.color.clone():0xffffff,map:(o===arenaFloor||o===grassInstances)?detailTextures.grass[0]:null,alphaMap:null,vertexColors:!!m.vertexColors,side:m.side??THREE.FrontSide,transparent:!!m.transparent,opacity:m.opacity??1,alphaTest:m.alphaTest??0,depthWrite:m.depthWrite??true,depthTest:m.depthTest??true,wireframe:!!m.wireframe});});o.material=wasArray?converted:converted[0];});}
 renderHud();animate();
+// Add optional scenery after the game loop is running, without blocking arena boot.
+setTimeout(()=>{try{buildArenaVegetation({THREE,scene,IS_MOBILE,surfaceColorMap,surfaceNormalMap,mat});batchStaticScene();}catch(error){console.warn('Deferred scenery skipped:',error);}},900);
 
 }
 
