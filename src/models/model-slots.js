@@ -16,7 +16,7 @@ export function createModelSlot(name,parent,builder,args){
     if(typeof nextBuilder!=='function')throw new TypeError('Model builder for '+name+' must be a function');
     clearGroup();
     currentBuilder=nextBuilder;
-    currentValue=currentBuilder({...nextArgs,scene:group});
+    currentValue=currentBuilder({...nextArgs,scene:group,box:(...values)=>nextArgs.box(...(values.length>=7?values:[...values,group])),sphere:(...values)=>nextArgs.sphere(...(values.length>=6?values:[...values,group])),roundedTile:(...values)=>nextArgs.roundedTile(...(values.length>=8?values:[...values,group]))});
     return currentValue;
   }
   replace(builder,args);
