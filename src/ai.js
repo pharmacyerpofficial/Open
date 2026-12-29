@@ -10,8 +10,8 @@ export function chooseCpuMove({players,playerIndex,roll,starts,safeSquares,diffi
     let blocked=false;
     for(let step=from+1;step<=Math.min(to,51);step++){
       const global=(starts[player.color]-step+52)%52;
-      const count=players.reduce((sum,other)=>sum+other.tokens.filter(v=>v>=0&&v<52&&(starts[other.color]-v+52)%52===global).length,0);
-      if(count>=2){blocked=true;break;}
+      const blockedByStack=players.some(other=>other.tokens.filter(v=>v>=0&&v<52&&(starts[other.color]-v+52)%52===global).length>=2);
+      if(blockedByStack){blocked=true;break;}
     }
     if(!blocked)legal.push({token,from,to});
   }
