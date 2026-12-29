@@ -34,3 +34,9 @@ test('match completion offers rematch and return to menu',()=>{
  assert.match(html,/id="resultMenu"/);
  assert.match(game,/resultOverlay'\)\.classList\.remove\('hidden'\)/);
 });
+
+test('new match invalidates delayed rolls and computer actions',()=>{
+ assert.match(game,/matchGeneration\+\+;activeMove=null;rolling=false;dieThrowing=false/);
+ assert.match(game,/if\(rollGeneration!==matchGeneration\)return/);
+ assert.match(game,/if\(rollGeneration===matchGeneration\)finishTurn/);
+});
