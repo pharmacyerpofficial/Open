@@ -25,7 +25,7 @@ test('inner perimeter posts are shorter and retain their caps', () => {
 
 test('active players have visible status and progress cards', () => {
   assert.match(game, /playerPanel\.innerHTML=players\.map/);
-  assert.match(game, /on board/);
+  assert.match(game, /active/);
   assert.match(game, /finished/);
   assert.match(game, /class="progress"/);
 });
