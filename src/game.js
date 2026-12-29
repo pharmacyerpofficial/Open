@@ -1163,7 +1163,20 @@ renderer.domElement.addEventListener('pointermove',e=>{if(!dieDragging||e.pointe
  const owner=players.findIndex(pl=>pl.color===g.userData.color);if(owner>=0){const facing=tokenFacingAngle(owner,g.userData.tokenIndex);g.rotation.y=THREE.MathUtils.damp(g.rotation.y,facing,walking?15:8,delta);}else g.rotation.y=THREE.MathUtils.damp(g.rotation.y,0,7,delta);
  const pulse=g.userData.legal?1+.06*Math.sin(time*7):1;
  g.scale.set(.9*pulse,.76*pulse,.9*pulse);
-});renderer.render(scene,camera)}document.querySelectorAll('[data-count]').forEach(b=>b.onclick=()=>{count=+b.dataset.count;document.querySelectorAll('[data-count]').forEach(x=>x.classList.toggle('active',x===b))});
+});renderer.render(scene,camera)}
+function syncLobby(){
+ document.querySelectorAll('[data-mode]').forEach(button=>button.classList.toggle('active',button.dataset.mode===gameMode));
+ document.querySelectorAll('[data-count]').forEach(button=>button.classList.toggle('active',+button.dataset.count===count));
+ document.querySelector('#difficultyRow').classList.toggle('hidden',gameMode!=='cpu');
+ document.querySelector('#countLabel').textContent=gameMode==='cpu'?'TOTAL KINGDOMS (YOU + CPU)':'LOCAL PLAYERS';
+ document.querySelector('#start').textContent=gameMode==='cpu'?'START VS COMPUTER':'START LOCAL MATCH';
+}
+document.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener('click',()=>{gameMode=button.dataset.mode;if(gameMode==='cpu'&&count===4)count=2;syncLobby();}));
+document.querySelectorAll('[data-count]').forEach(button=>button.addEventListener('click',()=>{count=+button.dataset.count;syncLobby();}));
+document.querySelector('#difficulty').addEventListener('change',event=>{difficulty=event.target.value;});
+document.querySelector('#rematch').addEventListener('click',()=>{gameStarted=false;startGameFromMenu();});
+document.querySelector('#resultMenu').addEventListener('click',()=>{gameStarted=false;clearTimeout(cpuTimer);cpuTimer=null;document.querySelector('#resultOverlay').classList.add('hidden');document.querySelector('#setup').classList.remove('hidden');window.__resetLudoStart?.();});
+syncLobby();
 let gameStarted=false;
 function startGameFromMenu(){
  if(gameStarted)return;
@@ -1184,7 +1197,7 @@ function scheduleComputerTurn(){
  cpuTimer=setTimeout(()=>{if(gameStarted&&!gameOver&&players[turn]?.isCpu&&dice===null&&!rolling)rollDice();},850);
 }
 document.querySelector('#roll').onclick=rollDice;
-document.querySelector('#new').onclick=()=>{gameStarted=false;resetMobileCamera();window.__resetLudoStart?.();document.querySelector('#setup').classList.remove('hidden');document.querySelector('#roll').disabled=true;document.querySelector('#message').textContent='Choose players, then start a new game.'};
+document.querySelector('#new').onclick=()=>{gameStarted=false;clearTimeout(cpuTimer);cpuTimer=null;resetMobileCamera();document.querySelector('#resultOverlay').classList.add('hidden');window.__resetLudoStart?.();document.querySelector('#setup').classList.remove('hidden');document.querySelector('#roll').disabled=true;document.querySelector('#message').textContent='Choose a mode and start a new game.'};
 for(let i=0;i<16;i++){const color=Math.floor(i/4);tokenMeshes.push(makeToken(color,i%4));tokenMeshes[i].visible=false;}for(const token of tokenMeshes)token.traverse(o=>{if(o.isMesh)tokenPickables.push(o)});
 window.__registerLudoStart(startGameFromMenu);
 // Mobile compatibility fallback: preserve each material's real colour and diffuse maps,
