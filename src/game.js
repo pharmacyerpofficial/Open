@@ -1,5 +1,5 @@
 
-setStartupStage('Three.js game module entered');
+window.__ludoStartupStage='Three.js game module entered';
 const yieldToBrowser=()=>new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
 const setStartupStage=label=>{window.__ludoStartupStage=label;const status=document.querySelector('#startDiag');if(status)status.textContent='LOADING — '+label;};
 await yieldToBrowser();
