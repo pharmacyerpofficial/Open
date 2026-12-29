@@ -172,47 +172,95 @@ html,body{min-height:100%;overscroll-behavior:none}
 .hud .message{color:#fff0c8;font-weight:650}
 .hud #new{border:1px solid #fff0a4;border-radius:9px;background:linear-gradient(#ffe68a,#d9952c 65%,#9b531a);box-shadow:inset 0 1px #fff9,0 3px 0 #5b3216;color:#42270f;font-family:Georgia,serif}
 @media(max-width:700px) and (orientation:portrait){.hud .topbar{min-height:51px}.hud .sidepanel{padding:6px}.hud .bottom{min-height:53px}}
+
+/* Menu-only boot state and four-tab kingdom navigation */
+#world.hidden,.hud.hidden,#dieDebugToggle.hidden,#dieDebugPanel.hidden{display:none!important}
+.royale-lobby{top:calc(50% - 29px);width:min(92vw,430px);max-height:calc(100dvh - 116px);padding:0;overflow:auto;background:linear-gradient(180deg,#254e70,#17344c 48%,#332318 100%);border:2px solid #a87536;border-radius:18px}
+.royale-title{padding:17px 12px 14px}.royale-title h1{font-size:clamp(27px,8vw,38px)}
+.royale-mode-label{margin:14px 15px 8px}
+.royale-lobby .mode-grid{padding:0 13px}
+.royale-options{padding:0 14px}
+.royale-battle{width:calc(100% - 28px)}
+.royale-rules{margin-bottom:7px}
+.bottom-nav{position:fixed;z-index:120;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:8px max(10px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));border-top:2px solid #9e7138;background:linear-gradient(180deg,#294d5c,#172c35 58%,#241910);box-shadow:0 -8px 28px #0009}
+.nav-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;padding:5px 2px;border:1px solid #88623a;border-radius:10px;background:linear-gradient(#3c4b4c,#242a28);color:#d9c6a0;touch-action:manipulation}
+.nav-item span{font-size:21px;line-height:1.1}.nav-item b{font-size:9px;letter-spacing:1px}
+.nav-item.active{border-color:#ffe18a;background:linear-gradient(#f2cf77,#bd7a2d);color:#38220d;box-shadow:inset 0 1px #fff9,0 2px 8px #0007}
+.menu-page{padding-bottom:10px}.menu-page.hidden{display:none!important}
+.page-heading{text-align:center;padding:22px 16px 13px;background:radial-gradient(ellipse at 50% 0%,#75b5d4,#275775 70%,#1d425a)}
+.page-heading>span{font-size:9px;font-weight:950;letter-spacing:2px;color:#e6ca88}
+.page-heading h1{margin:5px 0;color:#fff0b7;font:1000 32px Georgia,serif;text-align:center}
+.page-heading p{margin:0;color:#d9eaf0;font-size:11px}
+.troop-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:14px}
+.troop-card{min-height:116px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:2px solid #a17a46;border-radius:12px;background:linear-gradient(145deg,#536d70,#263a42);box-shadow:inset 0 1px #fff5,0 3px 7px #0007}
+.troop-card span{font-size:32px;text-shadow:0 3px 4px #0008}.troop-card b{font-size:10px;letter-spacing:.8px;color:#fff0c8}.troop-card small{font-size:8px;letter-spacing:1px;color:#dfc58c}
+.troop-card.red span{color:#ff7777}.troop-card.green span{color:#7de49a}.troop-card.yellow span{color:#ffe08a}.troop-card.blue span{color:#83caff}
+.collection-note{text-align:center;margin:8px 16px;color:#d4c19d;font-size:11px;line-height:1.5}
+.rank-emblem,.profile-medallion{display:grid;place-items:center;width:90px;height:90px;margin:22px auto 8px;border:4px solid #f6d27b;border-radius:50%;background:radial-gradient(circle at 35% 25%,#fff0b4,#b97931 72%,#603719);box-shadow:0 6px 17px #0008;color:#fff0a6;font-size:52px;text-shadow:0 3px #70421c}
+.rank-name,.profile-name{text-align:center;color:#ffe4a1;font:1000 19px Georgia,serif;letter-spacing:1px}
+.rank-points{text-align:center;margin:15px;color:#fff;font-size:28px;font-weight:1000}.rank-points small{display:block;color:#cbb88e;font-size:9px;letter-spacing:2px}
+.rank-track{height:11px;margin:18px 24px;border:1px solid #b78a4d;border-radius:20px;background:#171a18;overflow:hidden}.rank-track i{display:block;width:0;height:100%;background:linear-gradient(90deg,#d49a3a,#ffe99b)}
+.profile-level-card{display:flex;justify-content:space-between;align-items:center;margin:16px 20px;padding:12px;border:1px solid #a77b42;border-radius:10px;background:#ffffff0b;color:#e9d2a3;font-size:10px;letter-spacing:1px}.profile-level-card b{font-size:19px;color:#ffe49b}
+.profile-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 15px}
+.profile-stats div{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 3px;border:1px solid #8f683b;border-radius:9px;background:#ffffff0b}
+.profile-stats b{font-size:20px;color:#ffe19a}.profile-stats small{font-size:8px;letter-spacing:1px;color:#c9b995}
+@media(max-height:700px){.royale-lobby{max-height:calc(100dvh - 105px)}.royale-title{padding:11px}.royale-title h1{font-size:29px}.royale-lobby .mode-card{min-height:88px}.royale-options .lobby-section{margin-top:8px}.royale-battle{margin-top:10px}}
+@media(max-width:390px){.royale-lobby{width:calc(100vw - 22px)}.nav-item{min-height:50px}.nav-item span{font-size:19px}}
 </style></head><body>
-<div id="world"></div>
-<div class="hud" id="hud">
+<div id="world" class="hidden"></div>
+<div class="hud hidden" id="hud">
  <header class="topbar"><div><div class="brand">LUDO <span>KINGDOM 3D</span></div><div class="small" id="modeLabel">a miniature world • local multiplayer</div></div><div><div class="turn" id="turn">Choose players</div><div class="hint" id="hint">Build your kingdom</div></div></header>
  <div class="middle"><section class="sidepanel"><div class="dicebox"><div class="dice" id="dice">⚄</div><button class="btn" id="roll" disabled>ROLL</button></div><div class="players" id="players"></div></section></div>
  <footer class="bottom"><div class="message" id="message">Roll a six to bring a token onto the path.</div><button class="btn" id="new">NEW GAME</button></footer>
 </div>
-<button id="dieDebugToggle" type="button">DIE DEBUG: ON</button><pre id="dieDebugPanel">Waiting for first throw…</pre>
+<button id="dieDebugToggle" class="hidden" type="button">DIE DEBUG: ON</button><pre id="dieDebugPanel" class="hidden">Waiting for first throw…</pre>
 <section class="setup lobby royale-lobby" id="setup">
- <div class="royale-top">
-  <div class="profile-emblem">♛</div>
-  <div class="profile-copy"><b>PLAYER ONE</b><small>ROOKIE KINGDOM</small></div>
-  <div class="profile-level"><span>LEVEL</span><b>01</b></div>
+ <div class="menu-page" id="playPage">
+  <div class="royale-title">
+   <div class="royale-crown">♛</div><div class="lobby-kicker">WELCOME TO THE ARENA</div>
+   <h1>KINGDOM <span>CLASH</span></h1><p>Four kingdoms. One champion.</p>
+  </div>
+  <div class="royale-mode-label">CHOOSE YOUR BATTLE</div>
+  <div class="mode-grid">
+   <button class="mode-card active" data-mode="cpu" type="button"><span class="mode-icon">⚔</span><strong>VS COMPUTER</strong><small>Challenge the kingdom AI</small><i>SOLO BATTLE</i></button>
+   <button class="mode-card" data-mode="local" type="button"><span class="mode-icon">♟♟</span><strong>LOCAL PLAY</strong><small>Play with friends</small><i>PASS &amp; PLAY</i></button>
+  </div>
+  <div class="royale-options">
+   <div class="lobby-section"><div class="lobby-label" id="countLabel">TOTAL KINGDOMS (YOU + CPU)</div><div class="choices"><button data-count="2" type="button">2</button><button data-count="3" type="button">3</button><button data-count="4" type="button">4</button></div></div>
+   <label class="lobby-section difficulty-row" id="difficultyRow"><span><b>COMPUTER SKILL</b><small>Choose rival strength</small></span><select id="difficulty"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label>
+  </div>
+  <button class="btn lobby-start royale-battle" id="start" type="button">⚔ START BATTLE ⚔</button>
+  <button class="royale-rules" id="openRules" type="button">HOW TO PLAY <span>›</span></button>
+  <p id="startDiag" class="small" role="status" aria-live="polite">LOADING: preparing game engine…</p>
  </div>
- <div class="royale-title">
-  <div class="royale-crown">♛</div>
-  <div class="lobby-kicker">WELCOME TO THE ARENA</div>
-  <h1>KINGDOM <span>CLASH</span></h1>
-  <p>Build your strategy. Rule the board.</p>
+ <div class="menu-page hidden" id="troopsPage">
+  <div class="page-heading"><span>YOUR COLLECTION</span><h1>Troops</h1><p>Meet the four kingdoms fighting for the crown.</p></div>
+  <div class="troop-grid">
+   <div class="troop-card red"><span>♞</span><b>RED KNIGHT</b><small>THE BRAVE</small></div>
+   <div class="troop-card green"><span>♟</span><b>GREEN GUARD</b><small>THE STEADFAST</small></div>
+   <div class="troop-card yellow"><span>♜</span><b>GOLDEN ROOK</b><small>THE ROYAL</small></div>
+   <div class="troop-card blue"><span>♝</span><b>BLUE MAGE</b><small>THE WISE</small></div>
+  </div>
+  <p class="collection-note">All four troop kingdoms are ready for battle.</p>
  </div>
- <div class="arena-banner">
-  <div class="banner-copy"><span>THE BATTLE BEGINS</span><b>Choose your game</b><small>Four kingdoms. One champion.</small></div>
-  <div class="banner-crown">♜</div>
+ <div class="menu-page hidden" id="rankPage">
+  <div class="page-heading"><span>SEASON PROGRESS</span><h1>Rank</h1><p>Your journey to the throne starts here.</p></div>
+  <div class="rank-emblem">♛</div><div class="rank-name">ROOKIE I</div><div class="rank-points">0 <small>HONOUR POINTS</small></div>
+  <div class="rank-track"><i></i></div><p class="collection-note">Win matches to earn honour and climb the kingdom ranks.</p>
  </div>
- <div class="royale-mode-label">BATTLE MODE</div>
- <div class="mode-grid">
-  <button class="mode-card active" data-mode="cpu" type="button"><span class="mode-icon">⚔</span><strong>VS COMPUTER</strong><small>Battle the kingdom AI</small><i>SOLO BATTLE</i></button>
-  <button class="mode-card" data-mode="local" type="button"><span class="mode-icon">♟♟</span><strong>LOCAL PLAY</strong><small>Play with your friends</small><i>PASS &amp; PLAY</i></button>
+ <div class="menu-page hidden" id="profilePage">
+  <div class="page-heading"><span>YOUR KINGDOM</span><h1>Profile</h1><p>Your player identity and records.</p></div>
+  <div class="profile-medallion">♛</div><div class="profile-name">PLAYER ONE</div><div class="profile-level-card">KINGDOM LEVEL <b>01</b></div>
+  <div class="profile-stats"><div><b>0</b><small>WINS</small></div><div><b>0</b><small>MATCHES</small></div><div><b>0%</b><small>WIN RATE</small></div></div>
+  <p class="collection-note">Your battle record will appear here as you play.</p>
  </div>
- <div class="royale-options">
-  <div class="lobby-section"><div class="lobby-label" id="countLabel">TOTAL KINGDOMS (YOU + CPU)</div><div class="choices"><button data-count="2" type="button">2</button><button data-count="3" type="button">3</button><button data-count="4" type="button">4</button></div></div>
-  <label class="lobby-section difficulty-row" id="difficultyRow"><span><b>COMPUTER SKILL</b><small>Set your rival's strength</small></span><select id="difficulty"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label>
- </div>
- <button class="btn lobby-start royale-battle" id="start" type="button"><span>⚔</span> START BATTLE <span>⚔</span></button>
- <button class="royale-rules" id="openRules" type="button">HOW TO PLAY <span>›</span></button>
- <p id="startDiag" class="small" role="status" aria-live="polite">LOADING: preparing game engine…</p>
 </section>
-<section class="setup result-overlay hidden" id="resultOverlay" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
- <div class="lobby-kicker">BATTLE COMPLETE</div><div class="trophy">♛</div><h1 id="resultTitle">The kingdom has a champion!</h1><p id="resultSubtitle">All four warriors reached home.</p>
- <button class="btn lobby-start royale-battle" id="rematch" type="button">⚔ REMATCH ⚔</button><button class="menu-secondary" id="resultMenu" type="button">BACK TO MAIN MENU</button>
-</section>
+<nav class="bottom-nav" id="bottomNav" aria-label="Main navigation">
+ <button class="nav-item active" data-nav="play" type="button"><span>⚔</span><b>PLAY</b></button>
+ <button class="nav-item" data-nav="troops" type="button"><span>♞</span><b>TROOPS</b></button>
+ <button class="nav-item" data-nav="rank" type="button"><span>🏆</span><b>RANK</b></button>
+ <button class="nav-item" data-nav="profile" type="button"><span>♙</span><b>PROFILE</b></button>
+</nav>
 <section class="setup rules-overlay hidden" id="rulesOverlay" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
  <div class="lobby-kicker">KINGDOM GUIDE</div><h1 id="rulesTitle">HOW TO PLAY</h1>
  <div class="rule-row"><b>01</b><span><strong>Roll a six</strong><small>Bring a warrior out of your base.</small></span></div>
@@ -223,7 +271,7 @@ html,body{min-height:100%;overscroll-behavior:none}
 </section>
 <section class="setup result-overlay hidden" id="resultOverlay" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
  <div class="lobby-kicker">MATCH COMPLETE</div><div class="trophy">♛</div><h1 id="resultTitle">The kingdom has a champion!</h1><p id="resultSubtitle">All four warriors reached home.</p>
- <button class="btn lobby-start" id="rematch" type="button">PLAY AGAIN</button><button class="menu-secondary" id="resultMenu" type="button">BACK TO MAIN MENU</button>
+ <button class="btn lobby-start royale-battle" id="rematch" type="button">⚔ PLAY AGAIN ⚔</button><button class="menu-secondary" id="resultMenu" type="button">BACK TO MAIN MENU</button>
 </section>
 <script>
 (function(){
