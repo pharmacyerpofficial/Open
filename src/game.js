@@ -976,7 +976,7 @@ function renderHud(){
   dieCoatOwner=turn;dieCoatElapsed=0;dieCoatUniforms.uCoatProgress.value=0;
   dieMaterial.color.setHex(0xffffff);dieEdgeMaterial.color.copy(dieTargetColor);
  }
- hint.textContent=gameOver?'Victory!':dice===null?'Tap the die to play.':'Choose your glowing warrior.';
+ hint.textContent=gameOver?'Victory!':pl.isCpu?'Computer is taking its turn':dice===null?'Tap the die to play.':'Choose your glowing warrior.';
  document.querySelector('#dice').textContent=dice===null?'⚄':['','⚀','⚁','⚂','⚃','⚄','⚅'][dice];
  document.querySelector('#roll').disabled=gameOver||dice!==null||rolling;
  playerPanel.innerHTML=players.map((player,index)=>{
@@ -1085,7 +1085,7 @@ function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);c
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),tokenPickables=[];
 function setPointerRay(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-(e.clientY-r.top)/r.height*2+1;raycaster.setFromCamera(pointer,camera);}
 renderer.domElement.addEventListener('pointerdown',e=>{
- if(dieDragging||!players.length)return;
+ if(dieDragging||!players.length||players[turn]?.isCpu)return;
  setPointerRay(e);
  dieGroup.updateWorldMatrix(true,false);
  const dieHits=dieGroup.visible?raycaster.intersectObject(dieGroup,true):[];
