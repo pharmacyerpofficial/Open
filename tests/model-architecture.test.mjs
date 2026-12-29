@@ -24,7 +24,7 @@ test('procedural material generation is isolated from game orchestration', () =>
   assert.match(materials, /export function createMaterialSystem/);
   assert.match(materials, /function makeGroundMaps/);
   assert.match(materials, /function makeDetailMaps/);
-  assert.match(game, /createMaterialSystem\(\{THREE,renderer\}\)/);
+  assert.match(game, /createMaterialSystem\(\{THREE,renderer,IS_MOBILE\}\)/);
   assert.doesNotMatch(game, /function makeGroundMaps|function makeDetailMaps/);
 });
 
