@@ -18,12 +18,12 @@ const STAR_COLORS=new Map([[1,COLORS[1]],[14,COLORS[0]],[27,COLORS[3]],[40,COLOR
 const world=document.querySelector('#world');
 const IS_MOBILE=matchMedia('(max-width: 900px), (pointer: coarse)').matches;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xb8d7ed);scene.fog=new THREE.Fog(0xb8d7ed,62,115);
-const camera=new THREE.PerspectiveCamera(IS_MOBILE?58:38,innerWidth/innerHeight,.1,100);camera.position.set(17,20,21);camera.lookAt(0,0,0);const renderer=new THREE.WebGLRenderer({antialias:!IS_MOBILE,powerPreference:'high-performance',stencil:false,depth:true});renderer.setPixelRatio(Math.min(devicePixelRatio,IS_MOBILE?1.15:1.75));renderer.shadowMap.enabled=!IS_MOBILE;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.NoToneMapping;renderer.toneMappingExposure=1;renderer.setClearColor(0xb8d7ed,1);renderer.info.autoReset=true;world.appendChild(renderer.domElement);
+const camera=new THREE.PerspectiveCamera(IS_MOBILE?58:38,innerWidth/innerHeight,.1,100);camera.position.set(17,20,21);camera.lookAt(0,0,0);const renderer=new THREE.WebGLRenderer({antialias:!IS_MOBILE,powerPreference:'high-performance',stencil:false,depth:true});renderer.setPixelRatio(Math.min(devicePixelRatio,IS_MOBILE?1.15:1.75));renderer.shadowMap.enabled=!IS_MOBILE;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.setClearColor(0xb8d7ed,1);renderer.info.autoReset=true;world.appendChild(renderer.domElement);
 const composer=new EffectComposer(renderer);composer.setPixelRatio(IS_MOBILE?.62:1);composer.addPass(new RenderPass(scene,camera));const ssaoPass=new SSAOPass(scene,camera,Math.max(1,Math.floor(innerWidth*(IS_MOBILE?.62:1))),Math.max(1,Math.floor(innerHeight*(IS_MOBILE?.62:1))));ssaoPass.kernelRadius=IS_MOBILE?7:10;ssaoPass.minDistance=.001;ssaoPass.maxDistance=IS_MOBILE?.075:.11;composer.addPass(new OutputPass());
-scene.add(new THREE.HemisphereLight(0xffffff,0xc1b995,3.8));
-scene.add(new THREE.AmbientLight(0xffffff,2.0));
-const fill=new THREE.DirectionalLight(0xffffff,2.8);fill.position.set(12,10,-10);scene.add(fill);
-const sun=new THREE.DirectionalLight(0xfff7e8,5.5);sun.position.set(-9,18,12);sun.castShadow=!IS_MOBILE;sun.shadow.mapSize.set(IS_MOBILE?512:1280,IS_MOBILE?512:1280);sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.025;sun.shadow.camera.left=-14;sun.shadow.camera.right=14;sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xe7f2ff,0x526344,2.1));
+scene.add(new THREE.AmbientLight(0xffffff,0.55));
+const fill=new THREE.DirectionalLight(0xfff4df,1.65);fill.position.set(12,10,-10);scene.add(fill);
+const sun=new THREE.DirectionalLight(0xfff1d9,3.0);sun.position.set(-9,18,12);sun.castShadow=!IS_MOBILE;sun.shadow.mapSize.set(IS_MOBILE?512:1280,IS_MOBILE?512:1280);sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.025;sun.shadow.camera.left=-14;sun.shadow.camera.right=14;sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;scene.add(sun);
 function makeGroundMaps(size=256){
  const height=new Float32Array(size*size),diffuse=document.createElement('canvas'),normal=document.createElement('canvas'),roughness=document.createElement('canvas');
  diffuse.width=diffuse.height=normal.width=normal.height=roughness.width=roughness.height=size;
@@ -121,35 +121,14 @@ function batchStaticScene(){
 
 // Stone arena floor and perimeter: trees now stand on continuous ground.
 // Procedural grass surface detail: color + tangent-space normal maps, with no added geometry.
-const arenaGroundMaterial=new THREE.MeshStandardMaterial({color:0x4f8b55,map:groundMaps.colorMap,normalMap:groundMaps.normalMap,roughnessMap:groundMaps.roughnessMap,normalScale:new THREE.Vector2(.32,.32),roughness:.94});
+const arenaGroundMaterial=new THREE.MeshStandardMaterial({color:0x789b4c,map:detailTextures.grass[0],normalMap:detailTextures.grass[1],roughnessMap:detailTextures.grass[2],normalScale:new THREE.Vector2(.22,.22),roughness:.96});
 const arenaFloor=new THREE.Mesh(new THREE.PlaneGeometry(42,42),arenaGroundMaterial);arenaFloor.rotation.x=-Math.PI/2;arenaFloor.position.y=-.14;arenaFloor.receiveShadow=true;scene.add(arenaFloor);
-const arenaRing=new THREE.Mesh(new THREE.TorusGeometry(12.1,.22,12,96),mat(0x9b8058,.55,.18));arenaRing.rotation.x=Math.PI/2;arenaRing.position.y=-.02;scene.add(arenaRing);
-const arenaWallMat=mat(0x477b78,.86),arenaTrim=mat(0xf0c15d,.48,.22);
-for(const [radius,tube,color] of [[10.9,.055,0x6e776b],[11.35,.035,0xb08a55],[13.2,.07,0x777e73]]){const ring=new THREE.Mesh(new THREE.TorusGeometry(radius,tube,8,96),mat(color,.62,.22));ring.rotation.x=Math.PI/2;ring.position.y=-.025;scene.add(ring);}
-// Repeated perimeter pillars and caps use two instanced batches instead of 64 meshes.
-const wallPillarCount=32,wallPillarGeo=new THREE.BoxGeometry(.62,2.05,.62),wallCapGeo=new THREE.BoxGeometry(.82,.18,.82);
-const wallPillars=new THREE.InstancedMesh(wallPillarGeo,arenaWallMat,wallPillarCount),wallCaps=new THREE.InstancedMesh(wallCapGeo,arenaTrim,wallPillarCount),wallDummy=new THREE.Object3D();
-for(let i=0;i<wallPillarCount;i++){
- const a=i/wallPillarCount*Math.PI*2,x=Math.cos(a)*12.5,z=Math.sin(a)*12.5;
- wallDummy.position.set(x,.88,z);wallDummy.rotation.set(0,0,0);wallDummy.scale.set(1,1,1);wallDummy.updateMatrix();wallPillars.setMatrixAt(i,wallDummy.matrix);
- wallDummy.position.y=1.97;wallDummy.updateMatrix();wallCaps.setMatrixAt(i,wallDummy.matrix);
-}
-wallPillars.instanceMatrix.needsUpdate=true;wallCaps.instanceMatrix.needsUpdate=true;
-wallPillars.castShadow=true;wallCaps.castShadow=true;wallPillars.receiveShadow=true;wallCaps.receiveShadow=true;
-scene.add(wallPillars);scene.add(wallCaps);
-// Monumental gatehouses frame the tournament arena.
-const gateStone=mat(0x568b83,.82),gateDark=mat(0x263b49,.9),bannerGold=mat(0xf0c15c,.52,.16),flameMat=new THREE.MeshStandardMaterial({color:0xff9b38,emissive:0xff5a16,emissiveIntensity:2.1,roughness:.4});
-function gate(z){for(const side of [-1,1]){const px=side*2.05;box(.72,3.1,.82,gateStone,px,1.35,z).castShadow=true;box(.9,.24,1.02,bannerGold,px,2.95,z).castShadow=true;}box(4.55,.62,1.02,gateStone,0,3.35,z).castShadow=true;box(4.8,.16,1.18,bannerGold,0,3.72,z).castShadow=true;box(3.7,.14,.88,gateDark,0,4.06,z).castShadow=true;const crest=new THREE.Mesh(new THREE.ConeGeometry(.42,.72,5),bannerGold);crest.position.set(0,4.48,z);crest.castShadow=true;scene.add(crest);}
-gate(-12.5);gate(12.5);
-// Four colored tournament standards around the arena.
-function standard(x,z,color){const pole=new THREE.Mesh(new THREE.CylinderGeometry(.055,.075,3.5,8),bannerGold);pole.position.set(x,1.65,z);pole.castShadow=true;scene.add(pole);const flag=new THREE.Mesh(new THREE.PlaneGeometry(.95,1.35),mat(color,.8));flag.position.set(x+.48,2.55,z);flag.rotation.y=Math.PI/2;flag.castShadow=true;scene.add(flag);const tip=new THREE.Mesh(new THREE.ConeGeometry(.13,.3,6),bannerGold);tip.position.set(x,3.48,z);scene.add(tip);}
-standard(-12.2,-7,0xc64b4b);standard(12.2,-7,0x3987d7);standard(-12.2,7,0x31b56b);standard(12.2,7,0xf1c844);
-// Four warm torches; limited light count keeps mobile rendering practical.
-for(const [x,z] of [[-10.8,-10.8],[10.8,-10.8],[-10.8,10.8],[10.8,10.8]]){box(.22,.7,.22,gateDark,x,.32,z).castShadow=true;const bowl=new THREE.Mesh(new THREE.CylinderGeometry(.2,.14,.18,8),bannerGold);bowl.position.set(x,.73,z);scene.add(bowl);const flame=new THREE.Mesh(new THREE.ConeGeometry(.13,.42,7),flameMat);flame.position.set(x,1.02,z);scene.add(flame);const glow=new THREE.PointLight(0xff9a42,.85,4.5,2);glow.position.set(x,1.25,z);scene.add(glow);}
+// Open-world presentation: no enclosing arena ring, perimeter pillars,
+// gatehouses, standards or stadium dressing.
 // Floating grassy island with a layered earth/stone edge.
 function roundedSlab(w,d,h,r,material,y){const sh=new THREE.Shape();sh.moveTo(-w/2+r,-d/2);sh.lineTo(w/2-r,-d/2);sh.quadraticCurveTo(w/2,-d/2,w/2,-d/2+r);sh.lineTo(w/2,d/2-r);sh.quadraticCurveTo(w/2,d/2,w/2-r,d/2);sh.lineTo(-w/2+r,d/2);sh.quadraticCurveTo(-w/2,d/2,-w/2,d/2-r);sh.lineTo(-w/2,-d/2+r);sh.quadraticCurveTo(-w/2,-d/2,-w/2+r,-d/2);const geo=new THREE.ExtrudeGeometry(sh,{depth:h,bevelEnabled:true,bevelSegments:5,steps:1,bevelSize:.075,bevelThickness:.075,curveSegments:12});geo.translate(0,0,-h/2);const mesh=new THREE.Mesh(geo,material);mesh.rotation.x=-Math.PI/2;mesh.position.y=y;mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);return mesh}
-roundedSlab(18,18,.8,.95,mat(0x493f32),-.72);roundedSlab(17.95,17.95,.22,.9,mat(0x8a7450),-.2);roundedSlab(17.8,17.8,.22,.82,grass,-.03);
-const ground=box(17.6,.08,17.6,grass2,0,-.05,0);ground.receiveShadow=true;
+// Seamless ground replaces the raised square island and its visible stone rim.
+const ground=arenaFloor;
 // Repeated grass flecks share one instanced draw call.
 const grassCount=IS_MOBILE?48:90;
 const grassGeometry=new THREE.SphereGeometry(.035,12,8);
@@ -168,20 +147,7 @@ if(grassInstances.instanceColor)grassInstances.instanceColor.needsUpdate=true;
 grassInstances.castShadow=false;
 grassInstances.receiveShadow=false;
 scene.add(grassInstances);
-// Stone arena border
-// Border stones are two instanced batches, preserving the original 17-by-4 layout.
-const borderStoneCount=17,borderLongGeo=new THREE.BoxGeometry(.9,.28,.38),borderSideGeo=new THREE.BoxGeometry(.38,.28,.9);
-const borderLong=new THREE.InstancedMesh(borderLongGeo,stone,borderStoneCount*2),borderSide=new THREE.InstancedMesh(borderSideGeo,stone,borderStoneCount*2),borderDummy=new THREE.Object3D();
-let borderIndex=0;
-for(let i=-8;i<=8;i++){
- for(const z of [-8,8]){borderDummy.position.set(i,-.03,z);borderDummy.rotation.set(0,0,0);borderDummy.updateMatrix();borderLong.setMatrixAt(borderIndex,borderDummy.matrix);borderIndex++;}
-}
-borderIndex=0;
-for(let i=-8;i<=8;i++){
- for(const x of [-8,8]){borderDummy.position.set(x,-.03,i);borderDummy.rotation.set(0,0,0);borderDummy.updateMatrix();borderSide.setMatrixAt(borderIndex,borderDummy.matrix);borderIndex++;}
-}
-borderLong.instanceMatrix.needsUpdate=true;borderSide.instanceMatrix.needsUpdate=true;
-borderLong.receiveShadow=true;borderSide.receiveShadow=true;scene.add(borderLong);scene.add(borderSide);
+// No external stone perimeter: terrain continues naturally around the board.
 // Track cells
 const trackMeshes=[];
 TRACK.forEach(([gx,gy],i)=>{const p=posCell(gx,gy);const m=mat(SAFE.has(i)?0xf4e6bd:0xf4f0e4,.58);box(.98,.12,.98,mat(0x68745f),p.x,.08,p.z);const tile=roundedTile(.88,.14,.11,m,p.x,.17,p.z);trackMeshes.push(tile);if(STARTS.includes(i)){const c=COLORS[STARTS.indexOf(i)];box(.69,.045,.69,mat(c,.38,.12),p.x,.275,p.z);const marker=new THREE.Mesh(new THREE.TorusGeometry(.34,.035,10,32),gold);marker.rotation.x=-Math.PI/2;marker.position.set(p.x,.31,p.z);scene.add(marker)}if(STAR_COLORS.has(i)){const shape=new THREE.Shape();for(let k=0;k<10;k++){const a=Math.PI/2+k*Math.PI/5,r=k%2===0?.19:.085,x=Math.cos(a)*r,z=Math.sin(a)*r;if(k===0)shape.moveTo(x,z);else shape.lineTo(x,z)}shape.closePath();const star=new THREE.Mesh(new THREE.ShapeGeometry(shape),mat(STAR_COLORS.get(i),.48));star.rotation.x=-Math.PI/2;star.position.set(p.x,.285,p.z);star.castShadow=true;scene.add(star)}});
@@ -1219,5 +1185,5 @@ for(let i=0;i<16;i++){const color=Math.floor(i/4);tokenMeshes.push(makeToken(col
 window.__registerLudoStart(startGameFromMenu);
 // Mobile compatibility fallback: preserve each material's real colour and diffuse maps,
 // but avoid the Android standard/physical lighting shader that produced black surfaces.
-if(IS_MOBILE){scene.fog=null;scene.traverse(o=>{if(!o.isMesh)return;const wasArray=Array.isArray(o.material),source=wasArray?o.material:[o.material];const converted=source.map(m=>{if(!m||!(m.isMeshStandardMaterial||m.isMeshPhysicalMaterial||m.isMeshPhongMaterial||m.isMeshLambertMaterial||m.isMeshBasicMaterial))return m;return new THREE.MeshBasicMaterial({color:m.color?m.color.clone():0xffffff,map:o===arenaFloor?groundMaps.colorMap:null,alphaMap:null,vertexColors:!!m.vertexColors,side:m.side??THREE.FrontSide,transparent:!!m.transparent,opacity:m.opacity??1,alphaTest:m.alphaTest??0,depthWrite:m.depthWrite??true,depthTest:m.depthTest??true,wireframe:!!m.wireframe});});o.material=wasArray?converted:converted[0];});}
+if(IS_MOBILE){scene.fog=null;scene.traverse(o=>{if(!o.isMesh)return;const wasArray=Array.isArray(o.material),source=wasArray?o.material:[o.material];const converted=source.map(m=>{if(!m||!(m.isMeshStandardMaterial||m.isMeshPhysicalMaterial||m.isMeshPhongMaterial||m.isMeshLambertMaterial||m.isMeshBasicMaterial))return m;return new THREE.MeshBasicMaterial({color:m.color?m.color.clone():0xffffff,map:o===arenaFloor?detailTextures.grass[0]:null,alphaMap:null,vertexColors:!!m.vertexColors,side:m.side??THREE.FrontSide,transparent:!!m.transparent,opacity:m.opacity??1,alphaTest:m.alphaTest??0,depthWrite:m.depthWrite??true,depthTest:m.depthTest??true,wireframe:!!m.wireframe});});o.material=wasArray?converted:converted[0];});}
 renderHud();animate();
