@@ -43,6 +43,7 @@ export function chooseCpuMove({players,playerIndex,roll,starts,safeSquares,diffi
     score+=random()*(difficulty==="hard"?1.5:9);
     return score;
   };
-  legal.sort((a,b)=>scoreMove(b)-scoreMove(a));
-  return legal[0].token;
+  const ranked=legal.map(move=>({move,score:scoreMove(move)}));
+  ranked.sort((a,b)=>b.score-a.score);
+  return ranked[0].move.token;
 }
