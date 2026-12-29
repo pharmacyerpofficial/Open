@@ -2,7 +2,9 @@ import { createStartController } from './start-controller.js';
 
 const button = document.querySelector('#start');
 const diagnostic = document.querySelector('#startDiag');
-const controller = createStartController({ button, diagnostic });
+const loader = document.querySelector('#gameLoader');
+const loaderBar = document.querySelector('#gameLoaderBar');
+const controller = createStartController({ button, diagnostic, loader, loaderBar });
 
 window.__ludoStartupStage = 'UI controller ready; loading Three.js game module';
 window.__registerLudoStart = action => controller.ready(action);
