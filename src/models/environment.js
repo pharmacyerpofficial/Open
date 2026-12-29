@@ -1,7 +1,7 @@
 import { buildEnvironmentBushes } from './environment-bushes.js';
 import { buildEnvironmentTrees } from './environment-trees.js';
 import { buildEnvironmentRocks } from './environment-rocks.js';
-import { createModelSlot, replaceModel } from './model-slots.js';
+import { createModelSlot, replaceModel, registerModelVariant, setModelVariant } from './model-slots.js';
 
 // Outside-board scenery is assembled from independently replaceable model slots.
 export function buildArenaVegetation(args){
@@ -10,6 +10,10 @@ export function buildArenaVegetation(args){
     trees:createModelSlot('environment-trees',args.scene,buildEnvironmentTrees,args),
     rocks:createModelSlot('environment-rocks',args.scene,buildEnvironmentRocks,args)
   };
+  const variants={};
+  for(const [name,builder] of Object.entries({bushes:buildEnvironmentBushes,trees:buildEnvironmentTrees,rocks:buildEnvironmentRocks}))registerModelVariant(variants,name,'default',builder);
   function replacePart(name,builder){return replaceModel(slots,name,builder,args)}
-  return {slots,replacePart};
+  function registerVariant(name,variant,builder){return registerModelVariant(variants,name,variant,builder)}
+  function setVariant(name,variant){return setModelVariant(slots,variants,name,variant,args)}
+  return {slots,replacePart,registerVariant,setVariant,variants};
 }
