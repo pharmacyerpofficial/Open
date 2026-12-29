@@ -28,5 +28,6 @@ test('game registers its start action after token meshes are initialized', () =>
 });
 
 test('new game resets both game state and start-controller state', () => {
-  assert.match(game, /document\.querySelector\('#new'\)\.onclick=\(\)=>\{gameStarted=false;window\.__resetLudoStart\?\.\(\)/);
+  assert.match(game, /document\\.querySelector\\('#new'\\)\\.onclick=\\(\\)=>\\{gameStarted=false;matchGeneration\\+\\+;activeMove=null;rolling=false;dieThrowing=false/);
+  assert.match(game, /window\\.__resetLudoStart\\?\\.\\(\\)/);
 });
