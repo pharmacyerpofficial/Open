@@ -1,6 +1,7 @@
 
-window.__ludoStartupStage='Three.js game module entered';
+setStartupStage('Three.js game module entered');
 const yieldToBrowser=()=>new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+const setStartupStage=label=>{window.__ludoStartupStage=label;const status=document.querySelector('#startDiag');if(status)status.textContent='LOADING — '+label;};
 await yieldToBrowser();
 import * as THREE from 'three';
 import { buildArenaVegetation } from './models/environment.js';
@@ -32,11 +33,11 @@ scene.add(new THREE.HemisphereLight(0xe7f2ff,0x526344,2.1));
 scene.add(new THREE.AmbientLight(0xffffff,0.55));
 const fill=new THREE.DirectionalLight(0xfff4df,1.65);fill.position.set(12,10,-10);scene.add(fill);
 const sun=new THREE.DirectionalLight(0xfff1d9,3.0);sun.position.set(-9,18,12);sun.castShadow=!IS_MOBILE;sun.shadow.mapSize.set(IS_MOBILE?512:1280,IS_MOBILE?512:1280);sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.025;sun.shadow.camera.left=-14;sun.shadow.camera.right=14;sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;scene.add(sun);
-window.__ludoStartupStage='Preparing arena materials';
+setStartupStage('Preparing arena materials');
 await yieldToBrowser();
-window.__ludoStartupStage='Generating procedural ground maps';
+setStartupStage('Generating procedural ground maps');
 const {groundMaps,surfaceColorMap,surfaceNormalMap,surfaceRoughnessMap,mat,grass,grass2,pathmat,stone,darkstone,wood,gold,detailTextures,fabricTextures}=createMaterialSystem({THREE,renderer});
-window.__ludoStartupStage='Arena materials ready';
+setStartupStage('Arena materials ready');
 await yieldToBrowser();
 
 const boxGeometryCache=new Map(),sphereGeometryCache=new Map();function box(w,h,d,m,x,y,z,parent=scene){const key=[w,h,d].join(':');if(!boxGeometryCache.has(key))boxGeometryCache.set(key,new THREE.BoxGeometry(w,h,d));const o=new THREE.Mesh(boxGeometryCache.get(key),m);o.position.set(x,y,z);o.castShadow=!IS_MOBILE;o.receiveShadow=!IS_MOBILE;parent.add(o);return o}
@@ -44,14 +45,14 @@ function sphere(r,m,x,y,z,parent=scene){const key=String(r);if(!sphereGeometryCa
 function roundedTile(size,height,radius,material,x,y,z,parent=scene){const h=size/2,rr=Math.min(radius,h*.45),shape=new THREE.Shape();shape.moveTo(-h+rr,-h);shape.lineTo(h-rr,-h);shape.quadraticCurveTo(h,-h,h,-h+rr);shape.lineTo(h,h-rr);shape.quadraticCurveTo(h,h,h-rr,h);shape.lineTo(-h+rr,h);shape.quadraticCurveTo(-h,h,-h,h-rr);shape.lineTo(-h,-h+rr);shape.quadraticCurveTo(-h,-h,-h+rr,-h);const geo=new THREE.ExtrudeGeometry(shape,{depth:height,steps:1,bevelEnabled:true,bevelSegments:IS_MOBILE?1:2,bevelSize:.025,bevelThickness:.025,curveSegments:IS_MOBILE?3:5});geo.translate(0,0,-height/2);const o=new THREE.Mesh(geo,material);o.rotation.x=-Math.PI/2;o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
 function posCell(x,y){return new THREE.Vector3(x-7,0,y-7)}
 const {arenaFloor,grassInstances,trackMeshes,basesGroup,kingdomGlow,batchStaticScene}=createBoardScene({THREE,scene,IS_MOBILE,detailTextures,mat,box,sphere,roundedTile,posCell,TRACK,SAFE,STARTS,COLORS,STAR_COLORS,BASES,LANES,gold,darkstone});
-window.__ludoStartupStage='Building arena board';
+setStartupStage('Building arena board');
 await yieldToBrowser();
 buildArenaVegetation({THREE,scene,IS_MOBILE,surfaceColorMap,surfaceNormalMap,mat});
-window.__ludoStartupStage='Building arena environment';
+setStartupStage('Building arena environment');
 await yieldToBrowser();
 // Consolidate the completed static arena before creating dynamic dice and warriors.
 batchStaticScene();
-window.__ludoStartupStage='Finalizing arena scene';
+setStartupStage('Finalizing arena scene');
 await yieldToBrowser();
 // Tiny fence posts around the colored gardens.
 const tokenMeshes=[];let players=[],count=2,turn=0,dice=null,lastRoll=0,selected=null,rolling=false,gameOver=false,gameMode='cpu',difficulty='normal',cpuTimer=null,matchGeneration=0;
