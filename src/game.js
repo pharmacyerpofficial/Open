@@ -1,8 +1,6 @@
 
 window.__ludoStartupStage='Three.js game module entered';
-const yieldToBrowser=()=>new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
 const setStartupStage=label=>{window.__ludoStartupStage=label;const status=document.querySelector('#startDiag');if(status)status.textContent='LOADING — '+label;};
-await yieldToBrowser();
 import * as THREE from 'three';
 import { buildArenaVegetation } from './models/environment.js';
 import { createBoardScene } from './models/board.js';
@@ -34,11 +32,9 @@ scene.add(new THREE.AmbientLight(0xffffff,0.55));
 const fill=new THREE.DirectionalLight(0xfff4df,1.65);fill.position.set(12,10,-10);scene.add(fill);
 const sun=new THREE.DirectionalLight(0xfff1d9,3.0);sun.position.set(-9,18,12);sun.castShadow=!IS_MOBILE;sun.shadow.mapSize.set(IS_MOBILE?512:1280,IS_MOBILE?512:1280);sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.025;sun.shadow.camera.left=-14;sun.shadow.camera.right=14;sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;scene.add(sun);
 setStartupStage('Preparing arena materials');
-await yieldToBrowser();
 setStartupStage('Generating procedural ground maps');
 const {groundMaps,surfaceColorMap,surfaceNormalMap,surfaceRoughnessMap,mat,grass,grass2,pathmat,stone,darkstone,wood,gold,detailTextures,fabricTextures}=createMaterialSystem({THREE,renderer});
 setStartupStage('Arena materials ready');
-await yieldToBrowser();
 
 const boxGeometryCache=new Map(),sphereGeometryCache=new Map();function box(w,h,d,m,x,y,z,parent=scene){const key=[w,h,d].join(':');if(!boxGeometryCache.has(key))boxGeometryCache.set(key,new THREE.BoxGeometry(w,h,d));const o=new THREE.Mesh(boxGeometryCache.get(key),m);o.position.set(x,y,z);o.castShadow=!IS_MOBILE;o.receiveShadow=!IS_MOBILE;parent.add(o);return o}
 function sphere(r,m,x,y,z,parent=scene){const key=String(r);if(!sphereGeometryCache.has(key))sphereGeometryCache.set(key,new THREE.SphereGeometry(r,12,8));const o=new THREE.Mesh(sphereGeometryCache.get(key),m);o.position.set(x,y,z);o.castShadow=!IS_MOBILE;o.receiveShadow=!IS_MOBILE;parent.add(o);return o}
@@ -46,14 +42,11 @@ function roundedTile(size,height,radius,material,x,y,z,parent=scene){const h=siz
 function posCell(x,y){return new THREE.Vector3(x-7,0,y-7)}
 const {arenaFloor,grassInstances,trackMeshes,basesGroup,kingdomGlow,batchStaticScene}=createBoardScene({THREE,scene,IS_MOBILE,detailTextures,mat,box,sphere,roundedTile,posCell,TRACK,SAFE,STARTS,COLORS,STAR_COLORS,BASES,LANES,gold,darkstone});
 setStartupStage('Building arena board');
-await yieldToBrowser();
 buildArenaVegetation({THREE,scene,IS_MOBILE,surfaceColorMap,surfaceNormalMap,mat});
 setStartupStage('Building arena environment');
-await yieldToBrowser();
 // Consolidate the completed static arena before creating dynamic dice and warriors.
 batchStaticScene();
 setStartupStage('Finalizing arena scene');
-await yieldToBrowser();
 // Tiny fence posts around the colored gardens.
 const tokenMeshes=[];let players=[],count=2,turn=0,dice=null,lastRoll=0,selected=null,rolling=false,gameOver=false,gameMode='cpu',difficulty='normal',cpuTimer=null,matchGeneration=0;
 const dieTextureCanvas=document.createElement('canvas');
