@@ -1,7 +1,7 @@
 // Procedural surface maps and shared material library.
 // Keep all texture generation and material tuning here, separate from scene/gameplay code.
-export function createMaterialSystem({THREE,renderer}) {
-function makeGroundMaps(size=256){
+export function createMaterialSystem({THREE,renderer,IS_MOBILE=false}) {
+function makeGroundMaps(size=IS_MOBILE?128:256){
  const height=new Float32Array(size*size),diffuse=document.createElement('canvas'),normal=document.createElement('canvas'),roughness=document.createElement('canvas');
  diffuse.width=diffuse.height=normal.width=normal.height=roughness.width=roughness.height=size;
  const dc=diffuse.getContext('2d'),nc=normal.getContext('2d'),rc=roughness.getContext('2d');
@@ -38,7 +38,7 @@ const surfaceColorMap=groundMaps.colorMap.clone(),surfaceNormalMap=groundMaps.no
  surfaceColorMap.repeat.set(2.5,2.5);surfaceNormalMap.repeat.set(2.5,2.5);surfaceRoughnessMap.repeat.set(2.5,2.5);
  const materialCache=new Map();const mat=(color,roughness=.82,metalness=0)=>{const key=[color,roughness,metalness].join(':');if(!materialCache.has(key))materialCache.set(key,new THREE.MeshStandardMaterial({color,roughness,metalness,map:surfaceColorMap,normalMap:surfaceNormalMap,roughnessMap:surfaceRoughnessMap,normalScale:new THREE.Vector2(metalness>.35?.07:.16,metalness>.35?.07:.16)}));return materialCache.get(key)};
 const grass=mat(0x4f9145,.92),grass2=mat(0x86bd5c,.88),pathmat=mat(0xf2e8d0,.72),stone=mat(0xb4b6a4,.78),darkstone=mat(0x3b5542,.82),wood=mat(0x80502d,.72),gold=mat(0xf5c65e,.28,.42);
-function makeDetailMaps(kind,size=128){
+function makeDetailMaps(kind,size=IS_MOBILE?64:128){
  const h=new Float32Array(size*size),c=document.createElement('canvas'),n=document.createElement('canvas'),r=document.createElement('canvas');
  for(const q of [c,n,r])q.width=q.height=size;
  const cx=c.getContext('2d'),nx=n.getContext('2d'),rx=r.getContext('2d'),ci=cx.createImageData(size,size),ni=nx.createImageData(size,size),ri=rx.createImageData(size,size);
