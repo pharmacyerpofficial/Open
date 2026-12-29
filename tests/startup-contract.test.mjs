@@ -20,10 +20,12 @@ test('startup controller is installed before the game module is imported', () =>
   assert.match(main, /controller\.fail\(error\)/);
 });
 
-test('game registers its start action after token meshes are initialized', () => {
-  const tokenSetup = game.indexOf('for(let i=0;i<16;i++){const color=Math.floor(i/4);tokenMeshes.push(makeToken(color,i%4))');
+test('game registers its start action after lazy player-token setup is available', () => {
+  const tokenFactory = game.indexOf('const makeToken = createWarriorFactory');
+  const lazySetup = game.indexOf('function makePlayers()');
   const register = game.indexOf('window.__registerLudoStart(startGameFromMenu)');
-  assert.ok(tokenSetup >= 0 && register > tokenSetup);
+  assert.ok(tokenFactory >= 0 && lazySetup > tokenFactory && register > lazySetup);
+  assert.match(game, /if\(!tokenMeshes\[index\]\)\{const g=makeToken\(pl\.color,t\)/);
   assert.doesNotMatch(game, /startDiagReport|document\.addEventListener\('pointerdown',e=>\{if\(e\.target.*#start/);
 });
 
