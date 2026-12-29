@@ -155,6 +155,23 @@ html,body{min-height:100%;overscroll-behavior:none}
 .menu-secondary{border-color:#b88b4d;background:linear-gradient(#51402e,#2b2118);color:#ffe7b1}
 @media(max-width:390px){.royale-lobby .mode-card{min-height:94px}.royale-options{grid-template-columns:1fr 1fr;gap:6px}.royale-lobby .difficulty-row{padding:6px}.royale-lobby .difficulty-row select{font-size:9px}.royale-title{padding:10px}.arena-banner{min-height:61px;margin:8px 11px}.royale-battle{min-height:50px;margin-top:11px}}
 @media(max-height:690px){.royale-lobby{max-height:calc(100dvh - 12px)}.royale-title{padding:8px}.royale-crown{font-size:20px}.arena-banner{min-height:56px;margin:7px 12px}.royale-lobby .mode-card{min-height:88px}.royale-options .lobby-section{margin-top:8px}.royale-battle{margin-top:10px}}
+
+/* In-match HUD uses the same raised arena-card visual language */
+.hud .topbar,.hud .bottom,.hud .sidepanel{border:2px solid #9a6a36;border-radius:13px;background:linear-gradient(180deg,#315a6b,#1c3540 48%,#3a291c 49%,#211812);box-shadow:0 4px 0 #160f0a,0 8px 18px #0009,inset 0 1px #fff6}
+.hud .topbar{min-height:58px;padding:8px 12px}
+.hud .brand{font-family:Georgia,serif;font-weight:1000;color:#ffe6a0;text-shadow:0 2px #75451c}
+.hud .brand span{color:#fff}
+.hud .turn{font-family:Georgia,serif;color:#ffe19a!important;text-shadow:0 2px #69401c}
+.hud .hint{color:#d5e6e8}
+.hud .sidepanel{padding:9px}
+.hud .player{border:1px solid #9c764a;border-radius:9px;background:linear-gradient(135deg,#5b4934,#30241a);box-shadow:inset 0 1px #fff2}
+.hud .player.active{border-color:#ffe18b;background:linear-gradient(135deg,#7b6036,#3d2c19);box-shadow:0 0 0 1px #ffe18b66,inset 0 1px #fff5}
+.hud .player b{color:#ffedbf}
+.hud .player .progress{background:#130e0a}.hud .player .progress i{background:linear-gradient(90deg,#d99a35,#ffe79b)}
+.hud .bottom{min-height:58px;padding:8px 11px}
+.hud .message{color:#fff0c8;font-weight:650}
+.hud #new{border:1px solid #fff0a4;border-radius:9px;background:linear-gradient(#ffe68a,#d9952c 65%,#9b531a);box-shadow:inset 0 1px #fff9,0 3px 0 #5b3216;color:#42270f;font-family:Georgia,serif}
+@media(max-width:700px) and (orientation:portrait){.hud .topbar{min-height:51px}.hud .sidepanel{padding:6px}.hud .bottom{min-height:53px}}
 </style></head><body>
 <div id="world"></div>
 <div class="hud" id="hud">
