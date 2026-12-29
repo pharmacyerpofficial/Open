@@ -10,7 +10,7 @@ function buildTreeInstances(){
  const crownGeo=new THREE.IcosahedronGeometry(.23,1);
  const trunkBatch=new THREE.InstancedMesh(trunkGeo,trunk,count);
  const tierBatches=tierGeo.map(g=>new THREE.InstancedMesh(g,IS_MOBILE?new THREE.MeshBasicMaterial({color:0xffffff,map:surfaceColorMap,vertexColors:true}):new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9,map:surfaceColorMap,normalMap:surfaceNormalMap}),count));
- const crownBatch=new THREE.InstancedMesh(crownGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.82,map:surfaceColorMap}),count);
+ const crownBatch=new THREE.InstancedMesh(crownGeo,IS_MOBILE?new THREE.MeshBasicMaterial({color:0xffffff,map:surfaceColorMap,vertexColors:true}):new THREE.MeshStandardMaterial({color:0xffffff,roughness:.82,map:surfaceColorMap}),count);
  for(let i=0;i<count;i++){
   const a=i/42*Math.PI*2,r=9.4+(i%3)*.35,x=Math.cos(a)*r,z=Math.sin(a)*r,scale=.75+(i%4)*.09,base=-.105*scale,tone=Math.abs(Math.floor(x*3+z*5))%3;
   dummy.position.set(x,base+.46*scale,z);dummy.rotation.set(0,0,0);dummy.scale.setScalar(scale);dummy.updateMatrix();trunkBatch.setMatrixAt(i,dummy.matrix);
