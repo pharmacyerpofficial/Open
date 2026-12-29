@@ -3,6 +3,12 @@
 ## Project identity
 This is a browser-based local multiplayer 3D Ludo game. It uses plain HTML, CSS and JavaScript, Three.js, and Vite. The installed Three.js version is pinned by package metadata; do not upgrade it or introduce a framework/dependency unless the user explicitly asks.
 
+## Source layout
+- `index.html` is the browser shell and game lobby.
+- `src/main.js` installs the startup controller.
+- `src/game.js` owns the Three.js board, turn state, and token animations.
+- `src/ai.js` contains the rule-aware computer move selector.
+
 ## Required workflow
 1. Read `mandatoryai/README.md` and `mandatoryai/AI-ENGINEERING-WORKFLOW.md` for the shared engineering process.
 2. For every game-development task, read `.agents/skills/router/SKILL.md`, then open the smallest relevant skill(s) under `.agents/skills/`.
