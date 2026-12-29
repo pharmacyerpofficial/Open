@@ -17,8 +17,8 @@ const SAFE=new Set([1,9,14,22,27,35,40,48]);
 const STAR_COLORS=new Map([[1,COLORS[1]],[14,COLORS[0]],[27,COLORS[3]],[40,COLORS[2]]]);
 const world=document.querySelector('#world');
 const IS_MOBILE=matchMedia('(max-width: 900px), (pointer: coarse)').matches;
-const scene=new THREE.Scene();scene.background=new THREE.Color(0xb8d7ed);scene.fog=new THREE.Fog(0xb8d7ed,62,115);
-const camera=new THREE.PerspectiveCamera(IS_MOBILE?58:38,innerWidth/innerHeight,.1,100);camera.position.set(17,20,21);camera.lookAt(0,0,0);const renderer=new THREE.WebGLRenderer({antialias:!IS_MOBILE,powerPreference:'high-performance',stencil:false,depth:true});renderer.setPixelRatio(Math.min(devicePixelRatio,IS_MOBILE?1.15:1.75));renderer.shadowMap.enabled=!IS_MOBILE;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.setClearColor(0xb8d7ed,1);renderer.info.autoReset=true;world.appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xb8d7ed);scene.fog=new THREE.Fog(0xb8d7ed,78,150);
+const camera=new THREE.PerspectiveCamera(IS_MOBILE?52:38,innerWidth/innerHeight,.1,180);camera.position.set(15.5,19,19.5);camera.lookAt(0,0,0);const renderer=new THREE.WebGLRenderer({antialias:!IS_MOBILE,powerPreference:'high-performance',stencil:false,depth:true});renderer.setPixelRatio(Math.min(devicePixelRatio,IS_MOBILE?1.15:1.75));renderer.shadowMap.enabled=!IS_MOBILE;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.setClearColor(0xb8d7ed,1);renderer.info.autoReset=true;world.appendChild(renderer.domElement);
 const composer=new EffectComposer(renderer);composer.setPixelRatio(IS_MOBILE?.62:1);composer.addPass(new RenderPass(scene,camera));const ssaoPass=new SSAOPass(scene,camera,Math.max(1,Math.floor(innerWidth*(IS_MOBILE?.62:1))),Math.max(1,Math.floor(innerHeight*(IS_MOBILE?.62:1))));ssaoPass.kernelRadius=IS_MOBILE?7:10;ssaoPass.minDistance=.001;ssaoPass.maxDistance=IS_MOBILE?.075:.11;composer.addPass(new OutputPass());
 scene.add(new THREE.HemisphereLight(0xe7f2ff,0x526344,2.1));
 scene.add(new THREE.AmbientLight(0xffffff,0.55));
@@ -121,8 +121,10 @@ function batchStaticScene(){
 
 // Stone arena floor and perimeter: trees now stand on continuous ground.
 // Procedural grass surface detail: color + tangent-space normal maps, with no added geometry.
-const arenaGroundMaterial=new THREE.MeshStandardMaterial({color:0x789b4c,map:detailTextures.grass[0],normalMap:detailTextures.grass[1],roughnessMap:detailTextures.grass[2],normalScale:new THREE.Vector2(.22,.22),roughness:.96});
-const arenaFloor=new THREE.Mesh(new THREE.PlaneGeometry(42,42),arenaGroundMaterial);arenaFloor.rotation.x=-Math.PI/2;arenaFloor.position.y=-.14;arenaFloor.receiveShadow=true;scene.add(arenaFloor);
+const arenaGroundMaterial=new THREE.MeshBasicMaterial({color:0x568b42,map:detailTextures.grass[0],fog:true});
+// Use an unlit base for the mobile ground so the terrain cannot collapse to black
+// when device lighting/shadow precision is limited; texture detail remains visible.
+const arenaFloor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),arenaGroundMaterial);arenaFloor.rotation.x=-Math.PI/2;arenaFloor.position.y=-.14;arenaFloor.receiveShadow=true;scene.add(arenaFloor);
 // Open-world presentation: no enclosing arena ring, perimeter pillars,
 // gatehouses, standards or stadium dressing.
 // Floating grassy island with a layered earth/stone edge.
