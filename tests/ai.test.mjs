@@ -9,7 +9,8 @@ const players=()=>[
 ];
 
 test('computer waits when no legal move exists',()=>{
- assert.equal(chooseCpuMove({players:players(),playerIndex:0,roll:2,starts,safeSquares:safe}),null);
+ const state=players();state[0].tokens=[-1,-1,-1,-1];
+ assert.equal(chooseCpuMove({players:state,playerIndex:0,roll:2,starts,safeSquares:safe}),null);
 });
 
 test('computer brings a token out only on six',()=>{
