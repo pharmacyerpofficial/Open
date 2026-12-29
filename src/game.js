@@ -132,7 +132,7 @@ const ground=arenaFloor;
 // Repeated grass flecks share one instanced draw call.
 const grassCount=IS_MOBILE?48:90;
 const grassGeometry=new THREE.SphereGeometry(.035,12,8);
-const grassMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
+const grassMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,map:detailTextures.grass[0],normalMap:detailTextures.grass[1],roughnessMap:detailTextures.grass[2],normalScale:new THREE.Vector2(.12,.12)});
 const grassInstances=new THREE.InstancedMesh(grassGeometry,grassMaterial,grassCount);
 const grassTransform=new THREE.Object3D();
 for(let i=0;i<grassCount;i++){
@@ -154,24 +154,7 @@ TRACK.forEach(([gx,gy],i)=>{const p=posCell(gx,gy);const m=mat(SAFE.has(i)?0xf4e
 // Home territories and lanes
 const basesGroup=[],kingdomGlow=[];
 BASES.forEach((arr,p)=>{const cx=p===0||p===3?-4.5:4.5,cz=p===0||p===1?-4.5:4.5;const glowMat=new THREE.MeshBasicMaterial({color:COLORS[p],transparent:true,opacity:.12,side:THREE.DoubleSide});const glowRing=new THREE.Mesh(new THREE.TorusGeometry(3.34,.028,6,96),glowMat);glowRing.rotation.x=Math.PI/2;glowRing.position.set(cx,.455,cz);scene.add(glowRing);kingdomGlow[p]={mesh:glowRing,material:glowMat};box(5.7,.28,5.7,mat(COLORS[p]),cx,.08,cz);box(4.9,.12,4.9,mat(0xe9dfc8,.88),cx,.28,cz);box(4.72,.035,4.72,mat(0xf7f0df,.78),cx,.355,cz);
- const borderMat=mat(0xe6d3a7,.58,.12);for(let k=-2;k<=2;k++){box(.14,.32,.14,borderMat,cx+k,.48,cz-2.45);box(.14,.32,.14,borderMat,cx+k,.48,cz+2.45);box(.14,.32,.14,borderMat,cx-2.45,.48,cz+k);box(.14,.32,.14,borderMat,cx+2.45,.48,cz+k);}
- const trim=mat([0xd95c50,0x36a96d,0xe5b83f,0x438bd0][p],.42,.08);box(5.48,.07,.12,trim,cx,.255,cz-2.82);box(5.48,.07,.12,trim,cx,.255,cz+2.82);box(.12,.07,5.48,trim,cx-2.82,.255,cz);box(.12,.07,5.48,trim,cx+2.82,.255,cz);
-
- // A compact colored keep sits on the outside edge, clear of all four token pads.
- const sx=cx<0?-1:1,outerX=cx+sx*2.12,keepStone=mat([0xc9a69a,0x9dbca7,0xd6c18a,0x9eafc8][p],.78),keepShadow=mat(0x55483d,.92),keepGold=mat(0xf3d17a,.34,.48);
- box(.34,1.02,3.35,keepStone,outerX,.78,cz);box(.38,.13,3.48,keepGold,outerX,1.34,cz);
- for(const dz of [-1.72,1.72]){
-  const tower=new THREE.Mesh(new THREE.CylinderGeometry(.31,.38,1.48,10),keepStone);tower.position.set(outerX,.91,cz+dz);tower.castShadow=true;tower.receiveShadow=true;scene.add(tower);
-  const cap=new THREE.Mesh(new THREE.ConeGeometry(.39,.58,8),trim);cap.position.set(outerX,1.94,cz+dz);cap.castShadow=true;scene.add(cap);
-  const roofBand=new THREE.Mesh(new THREE.TorusGeometry(.31,.035,8,20),keepGold);roofBand.rotation.x=Math.PI/2;roofBand.position.set(outerX,1.57,cz+dz);scene.add(roofBand);sphere(.09,keepGold,outerX,2.25,cz+dz);
-  const slit=box(.075,.34,.025,keepGold,outerX-sx*.205,.96,cz+dz);slit.rotation.y=sx>0?Math.PI/2:-Math.PI/2;
-}
-for(let k=-1;k<=1;k++){const merlon=box(.48,.2,.42,trim,outerX,1.62,cz+k*.78);merlon.rotation.y=.12*k;}
-const crest=new THREE.Mesh(new THREE.CircleGeometry(.32,6),keepGold);crest.position.set(outerX-sx*.22,1.25,cz);crest.rotation.y=sx>0?Math.PI/2:-Math.PI/2;scene.add(crest);
-const gateGlow=new THREE.PointLight(COLORS[p],.65,3.4,2);gateGlow.position.set(outerX-sx*.35,.72,cz);scene.add(gateGlow);
- const door=box(.48,.62,.045,keepShadow,outerX-sx*.19,.58,cz);door.rotation.y=sx>0?Math.PI/2:-Math.PI/2;
- const flagPole=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,1.1,8),keepGold);flagPole.position.set(outerX,2.48,cz);scene.add(flagPole);const flag=new THREE.Mesh(new THREE.PlaneGeometry(.62,.48),trim);flag.position.set(outerX-sx*.04,2.58,cz+.31);flag.rotation.y=sx>0?Math.PI/2:-Math.PI/2;flag.castShadow=true;scene.add(flag);
-
+ // Keep the home pads flush with the board: no miniature castle walls or perimeter rails.
  arr.forEach(([x,y])=>{const v=posCell(x,y);const ring=new THREE.Mesh(new THREE.TorusGeometry(.31,.045,8,24),mat(COLORS[p]));ring.rotation.x=-Math.PI/2;ring.position.set(v.x,.39,v.z);ring.castShadow=true;scene.add(ring);});
 });
 LANES.forEach((lane,p)=>lane.forEach(([x,y],i)=>{const v=posCell(x,y);box(.98,.13,.98,mat(0x596b50),v.x,.10,v.z);roundedTile(.88,.16,.11,mat(COLORS[p],.5,.08),v.x,.22,v.z);box(.66,.035,.66,mat(i===5?0xffe7a0:0xf5f1e5),v.x,.34,v.z);if(i===0){const ring=new THREE.Mesh(new THREE.TorusGeometry(.37,.035,8,24),gold);ring.rotation.x=-Math.PI/2;ring.position.set(v.x,.36,v.z);scene.add(ring)}}));
@@ -215,80 +198,7 @@ function buildRockInstances(){
  batch.instanceMatrix.needsUpdate=true;batch.castShadow=!IS_MOBILE;batch.receiveShadow=!IS_MOBILE;scene.add(batch);
 }
 buildRockInstances();
-// Full tournament amphitheatre: tiered seating, crowd silhouettes, grandstand pillars and perimeter lighting.
-const standStone=mat(0x397c78,.78),standGold=mat(0xf2c45e,.42,.24),seatMats=[mat(0xe85b55,.72),mat(0x28a9a0,.72),mat(0xf0b83f,.72),mat(0x657be8,.72)];
-for(let row=0;row<4;row++){const radius=15+row*1.05,level=-.02+row*.34;const terrace=new THREE.Mesh(new THREE.TorusGeometry(radius,.48,6,128),standStone);terrace.scale.y=.72;terrace.position.y=level;terrace.receiveShadow=true;scene.add(terrace);const goldLine=new THREE.Mesh(new THREE.TorusGeometry(radius-.38,.035,5,128),standGold);goldLine.scale.y=.72;goldLine.position.y=level+.31;scene.add(goldLine);}
-const seatGeo=new THREE.BoxGeometry(.72,.32,.48),seatInstances=new THREE.InstancedMesh(seatGeo,seatMats[0],4*96),seatDummy=new THREE.Object3D();let seatCount=0;
-for(let row=0;row<4;row++){const radius=15+row*1.05,y=.35+row*.34;for(let i=0;i<96;i++){const a=i/96*Math.PI*2;seatDummy.position.set(Math.cos(a)*radius,y,Math.sin(a)*radius);seatDummy.rotation.set(0,-a+Math.PI/2,0);seatDummy.updateMatrix();seatInstances.setMatrixAt(seatCount,seatDummy.matrix);seatInstances.setColorAt(seatCount,new THREE.Color([0x8e493c,0x345c72,0x8c713c,0x48664b][(i+row*7)%4]));seatCount++;}}
-seatInstances.count=seatCount;seatInstances.instanceMatrix.needsUpdate=true;seatInstances.castShadow=!IS_MOBILE;scene.add(seatInstances);
-const crowdGeo=new THREE.SphereGeometry(.105,6,5),crowdMat=mat(0xd8b88a,.95),crowd=new THREE.InstancedMesh(crowdGeo,crowdMat,4*96),crowdDummy=new THREE.Object3D();
-for(let row=0;row<4;row++)for(let i=0;i<96;i++){const a=i/96*Math.PI*2,radius=15+row*1.05;crowdDummy.position.set(Math.cos(a)*radius,.67+row*.34,Math.sin(a)*radius);crowdDummy.scale.set(.8,1.35,.8);crowdDummy.updateMatrix();crowd.setMatrixAt(row*96+i,crowdDummy.matrix);crowd.setColorAt(row*96+i,new THREE.Color([0xd6b28a,0x8caa9a,0xb77f72,0x8799b8][(i*3+row)%4]));}
-crowd.instanceMatrix.needsUpdate=true;scene.add(crowd);
-// Square stone skirt and gold coping conceal the exposed board slab edge.
-const skirtStone=mat(0x315d66,.82),skirtTrim=mat(0xf2c45e,.42,.3);
-for(const z of [-9.02,9.02]){box(18.35,1.18,.34,skirtStone,0,-.72,z);box(18.55,.12,.48,skirtTrim,0,-.13,z);box(18.35,.1,.38,standStone,0,-1.29,z);}
-for(const x of [-9.02,9.02]){box(.34,1.18,18.35,skirtStone,x,-.72,0);box(.48,.12,18.55,skirtTrim,x,-.13,0);box(.38,.1,18.35,standStone,x,-1.29,0);}
-for(const [x,z] of [[-9.05,-9.05],[9.05,-9.05],[-9.05,9.05],[9.05,9.05]]){const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.38,.48,1.65,8),standStone);pillar.position.set(x,-.25,z);pillar.castShadow=!IS_MOBILE;scene.add(pillar);const cap=new THREE.Mesh(new THREE.CylinderGeometry(.53,.53,.16,8),standGold);cap.position.set(x,.61,z);scene.add(cap);}
-// Open grand colonnade: tall columns frame the stands without blocking the board.
-const grandColumnMat=mat(0x5a9c99,.76),grandCapitalMat=mat(0xf5cc72,.38,.28);
-const grandColumns=new THREE.InstancedMesh(new THREE.CylinderGeometry(.24,.34,2.75,10),grandColumnMat,20),grandCaps=new THREE.InstancedMesh(new THREE.CylinderGeometry(.43,.36,.24,10),grandCapitalMat,20),grandBases=new THREE.InstancedMesh(new THREE.CylinderGeometry(.48,.48,.2,10),standStone,20),grandDummy=new THREE.Object3D();
-for(let i=0;i<20;i++){
- const a=i/20*Math.PI*2,x=Math.cos(a)*30.5,z=Math.sin(a)*30.5;
- grandDummy.position.set(x,1.05,z);grandDummy.rotation.y=-a;grandDummy.updateMatrix();grandColumns.setMatrixAt(i,grandDummy.matrix);
- grandDummy.position.y=2.84;grandDummy.updateMatrix();grandCaps.setMatrixAt(i,grandDummy.matrix);
- grandDummy.position.y=-.72;grandDummy.updateMatrix();grandBases.setMatrixAt(i,grandDummy.matrix);
-}
-grandColumns.instanceMatrix.needsUpdate=true;grandCaps.instanceMatrix.needsUpdate=true;grandBases.instanceMatrix.needsUpdate=true;
-grandColumns.castShadow=!IS_MOBILE;grandColumns.receiveShadow=true;scene.add(grandColumns);scene.add(grandCaps);scene.add(grandBases);
-// Five broad stepped seating terraces with visible stone risers and gold nosing.
-for(let row=0;row<5;row++){
- // Keep the colorful amphitheatre, but use lower, thinner terraces so their
- // far-side arcs do not tower over the board in a portrait camera view.
- const inner=13.35+row*1.18,outer=inner+1.12,y=.04+row*.27;
- const tierGeo=new THREE.RingGeometry(inner,outer,64),tierMat=mat([0x35a6a0,0xe6a94e,0x6d79d8,0xe56b61,0x49a96d][row],.72,.08);
- const tier=new THREE.Mesh(tierGeo,tierMat);tier.rotation.x=-Math.PI/2;tier.position.y=y;tier.receiveShadow=true;scene.add(tier);
- const riserGeo=new THREE.CylinderGeometry(outer,outer,.28,128,1,true);
- const riser=new THREE.Mesh(riserGeo,mat([0x24736f,0xb87936,0x4855a4,0xa84845,0x287c4d][row],.84));riser.position.y=y-.14;riser.receiveShadow=true;scene.add(riser);
- const nosing=new THREE.Mesh(new THREE.TorusGeometry(outer-.035,.045,6,128),standGold);
- nosing.rotation.x=Math.PI/2;nosing.position.y=y+.025;scene.add(nosing);
-}
-// Recessed dark aisle channels divide the seating into clear spectator sections.
-for(let i=0;i<8;i++){
- const a=i*Math.PI/4,aisle=new THREE.Mesh(new THREE.BoxGeometry(.82,.12,6.2),mat(0x293e53,.88));
- aisle.position.set(Math.cos(a)*16.4,.78,Math.sin(a)*16.4);aisle.rotation.y=-a;scene.add(aisle);
-}
-// Lower, broken perimeter wall keeps the amphitheatre open and the seating visible from the camera.
-const shellRadius=34.5,shellSegments=12,shellStep=Math.PI*2/shellSegments;
-for(let i=0;i<shellSegments;i++){
- const wallGeo=new THREE.CylinderGeometry(shellRadius,shellRadius,2.25,12,1,true,i*shellStep+.12,shellStep-.24);
- const wall=new THREE.Mesh(wallGeo,new THREE.MeshStandardMaterial({color:0x59645c,roughness:.9,side:THREE.DoubleSide}));
- wall.position.y=-.05;wall.receiveShadow=true;wall.castShadow=!IS_MOBILE;scene.add(wall);
-}
-for(const [y,tube,color] of [[-1.18,.16,0x716b5d],[1.12,.17,0xb18a50],[1.34,.055,0xe0bd70]]){
- const rim=new THREE.Mesh(new THREE.TorusGeometry(shellRadius,tube,8,160),mat(color,.48,.26));
- rim.rotation.x=Math.PI/2;rim.position.y=y;scene.add(rim);
-}
-// Radial stone paving and fine brass inlay create a finished entrance plaza.
-for(const [radius,tube,color] of [[19.1,.10,0x77796d],[19.38,.035,0xc3a064],[35.1,.11,0x4b554d],[36.1,.07,0x8e7957]]){
- const inlay=new THREE.Mesh(new THREE.TorusGeometry(radius,tube,6,160),mat(color,.72,.18));
- inlay.rotation.x=Math.PI/2;inlay.position.y=-1.285;scene.add(inlay);
-}
-const pavingGeo=new THREE.BoxGeometry(.16,.045,3.15),paving=new THREE.InstancedMesh(pavingGeo,arenaWallMat,64),pavingDummy=new THREE.Object3D();
-for(let i=0;i<64;i++){
- const a=i/64*Math.PI*2;pavingDummy.position.set(Math.cos(a)*29.5,-1.29,Math.sin(a)*29.5);
- pavingDummy.rotation.y=-a;pavingDummy.updateMatrix();paving.setMatrixAt(i,pavingDummy.matrix);
-}
-paving.instanceMatrix.needsUpdate=true;paving.receiveShadow=true;scene.add(paving);
-// Eight monumental entrance pylons with gold crowns and warm emissive lanterns.
-const pylonGeo=new THREE.CylinderGeometry(.34,.48,3.15,8),pylons=new THREE.InstancedMesh(pylonGeo,standStone,8),pylonCaps=new THREE.InstancedMesh(new THREE.CylinderGeometry(.58,.52,.24,8),standGold,8),pylonDummy=new THREE.Object3D();
-for(let i=0;i<8;i++){
- const a=(i+.5)*shellStep,x=Math.cos(a)*33.7,z=Math.sin(a)*33.7;
- pylonDummy.position.set(x,.25,z);pylonDummy.updateMatrix();pylons.setMatrixAt(i,pylonDummy.matrix);
- pylonDummy.position.y=1.95;pylonDummy.updateMatrix();pylonCaps.setMatrixAt(i,pylonDummy.matrix);
- const lantern=new THREE.Mesh(new THREE.OctahedronGeometry(.22,0),flameMat);lantern.position.set(x,2.25,z);scene.add(lantern);
-}
-pylons.instanceMatrix.needsUpdate=true;pylonCaps.instanceMatrix.needsUpdate=true;pylons.castShadow=!IS_MOBILE;scene.add(pylons);scene.add(pylonCaps);
-const outerFloor=new THREE.Mesh(new THREE.PlaneGeometry(76,76),mat(0x303d37,.98));outerFloor.rotation.x=-Math.PI/2;outerFloor.position.y=-1.34;outerFloor.receiveShadow=true;scene.add(outerFloor);
+// Natural open landscape: trees, shrubs and rocks frame the board without enclosing it.
 // Consolidate the completed static arena before creating dynamic dice and warriors.
 batchStaticScene();
 // Tiny fence posts around the colored gardens.
@@ -1185,5 +1095,5 @@ for(let i=0;i<16;i++){const color=Math.floor(i/4);tokenMeshes.push(makeToken(col
 window.__registerLudoStart(startGameFromMenu);
 // Mobile compatibility fallback: preserve each material's real colour and diffuse maps,
 // but avoid the Android standard/physical lighting shader that produced black surfaces.
-if(IS_MOBILE){scene.fog=null;scene.traverse(o=>{if(!o.isMesh)return;const wasArray=Array.isArray(o.material),source=wasArray?o.material:[o.material];const converted=source.map(m=>{if(!m||!(m.isMeshStandardMaterial||m.isMeshPhysicalMaterial||m.isMeshPhongMaterial||m.isMeshLambertMaterial||m.isMeshBasicMaterial))return m;return new THREE.MeshBasicMaterial({color:m.color?m.color.clone():0xffffff,map:o===arenaFloor?detailTextures.grass[0]:null,alphaMap:null,vertexColors:!!m.vertexColors,side:m.side??THREE.FrontSide,transparent:!!m.transparent,opacity:m.opacity??1,alphaTest:m.alphaTest??0,depthWrite:m.depthWrite??true,depthTest:m.depthTest??true,wireframe:!!m.wireframe});});o.material=wasArray?converted:converted[0];});}
+if(IS_MOBILE){scene.fog=null;scene.traverse(o=>{if(!o.isMesh)return;const wasArray=Array.isArray(o.material),source=wasArray?o.material:[o.material];const converted=source.map(m=>{if(!m||!(m.isMeshStandardMaterial||m.isMeshPhysicalMaterial||m.isMeshPhongMaterial||m.isMeshLambertMaterial||m.isMeshBasicMaterial))return m;return new THREE.MeshBasicMaterial({color:m.color?m.color.clone():0xffffff,map:(o===arenaFloor||o===grassInstances)?detailTextures.grass[0]:null,alphaMap:null,vertexColors:!!m.vertexColors,side:m.side??THREE.FrontSide,transparent:!!m.transparent,opacity:m.opacity??1,alphaTest:m.alphaTest??0,depthWrite:m.depthWrite??true,depthTest:m.depthTest??true,wireframe:!!m.wireframe});});o.material=wasArray?converted:converted[0];});}
 renderHud();animate();
