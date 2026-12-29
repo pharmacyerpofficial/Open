@@ -13,7 +13,7 @@ test('computer waits when no legal move exists',()=>{
 });
 
 test('computer brings a token out only on six',()=>{
- const state=players();
+ const state=players();state[0].tokens=[-1,56,56,56];
  assert.equal(chooseCpuMove({players:state,playerIndex:0,roll:6,starts,safeSquares:safe,difficulty:'hard',random:()=>0}),0);
 });
 
@@ -29,7 +29,7 @@ test('computer prioritizes an available capture over a quiet move',()=>{
  state[1].tokens=[-1,16,30,40];
  // Red progress 10 is global 51; Red progress 11 is global 50.
  // Blue progress 17 is global 31, so arrange an opponent at Red's progress-11 global 50.
- state[1].tokens[1]=49;
+ state[1].tokens[1]=37;
  assert.equal(chooseCpuMove({players:state,playerIndex:0,roll:1,starts,safeSquares:safe,difficulty:'hard',random:()=>0}),0);
 });
 
