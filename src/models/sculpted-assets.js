@@ -35,7 +35,7 @@ export function cloneSculptedModel({THREE,template,color,detailTextures,fabricTe
     const source=o.material;
     if(!source||Array.isArray(source))throw new Error('Unexpected asset material configuration');
     let entries=variants.get(source);if(!entries){entries=new Map();variants.set(source,entries);}
-    const key=color+':'+(detailTextures?'textured':'plain')+':'+(id??'scenery');
+    const key=(source.name?.startsWith('TEAM_')?color:'shared')+':'+(detailTextures?'textured':'plain')+':'+(id??'scenery');
     if(!entries.has(key)){
       const lit=source.clone(),name=source.name||'';
       if(name.startsWith('TEAM_')){

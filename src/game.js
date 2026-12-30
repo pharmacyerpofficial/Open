@@ -15,6 +15,7 @@ import { installTacticalLobby } from './tactical-lobby.js';
 import { createTroopPreview } from './troop-preview.js';
 import { createArenaGraphics } from './arena-graphics.js';
 import { loadSculptedAssets, applyAssetQuality } from './models/sculpted-assets.js';
+import { createTroopInstances,TROOP_PICK_LAYER } from './models/troop-instances.js';
 
 
 async function bootGame(){
@@ -68,7 +69,7 @@ batchStaticScene();
 setStartupStage('Finalizing arena scene');
 await yieldToBrowser();
 // Tiny fence posts around the colored gardens.
-const tokenMeshes=[],classicTokens=[],tacticalTokens=[];let players=[],count=2,turn=0,dice=null,lastRoll=0,selected=null,rolling=false,gameOver=false,gameMode='cpu',difficulty='normal',cpuTimer=null,matchGeneration=0;
+const tokenMeshes=[],classicTokens=[],tacticalTokens=[];const troopInstances=createTroopInstances(THREE,scene);window.__ludoInstanceStats=troopInstances.stats;let players=[],count=2,turn=0,dice=null,lastRoll=0,selected=null,rolling=false,gameOver=false,gameMode='cpu',difficulty='normal',cpuTimer=null,matchGeneration=0;
 const dieTextureCanvas=document.createElement('canvas');
 dieTextureCanvas.width=dieTextureCanvas.height=512;
 const dieCtx=dieTextureCanvas.getContext('2d');
@@ -225,7 +226,7 @@ function tokenFacingAngle(player,t){
  return Math.abs(dx)+Math.abs(dz)<.001?0:Math.atan2(dx,dz);
 }
 function updateTokenPositions(){players.forEach((pl,p)=>pl.tokens.forEach((v,t)=>{const g=tokenMeshes[pl.color*4+t];if(!g)return;const q=tokenPosition(p,t);g.userData.target=q;g.position.y=.45;g.userData.onBoard=v>=0;}))}
-function makePlayers(){graphics.reset();matchGeneration++;activeMove=null;activeCombat=null;rolling=false;dieThrowing=false;
+function makePlayers(){troopInstances.clear();graphics.reset();matchGeneration++;activeMove=null;activeCombat=null;rolling=false;dieThrowing=false;
  const slots=count===2?[0,2]:count===3?[0,1,2]:[0,1,2,3],classes=lobby.ruleset==='tactical'?lobby.deck:null;
  players=slots.map((color,index)=>({color,tokens:[-1,-1,-1,-1],classes:classes?[...classes]:null,isCpu:gameMode==='cpu'&&index>0}));
  turn=0;dice=null;lastRoll=0;selected=null;gameOver=false;clearTimeout(cpuTimer);cpuTimer=null;document.querySelector('#resultOverlay')?.classList.add('hidden');
@@ -242,7 +243,7 @@ function makePlayers(){graphics.reset();matchGeneration++;activeMove=null;active
   tokenMeshes[index]=g;g.visible=true;g.userData.walking=false;g.userData.attackTime=0;g.userData.landTime=0;g.userData.abilityTime=0;g.userData.target=homePosition(pl.color,t);g.position.copy(g.userData.target);g.position.y=.45;
   g.traverse(o=>{if(o.isMesh&&o!==g.userData.aura)tokenPickables.push(o)});
  }
- renderHud();updateTokenPositions();
+ renderHud();updateTokenPositions();troopInstances.rebuild(tokenMeshes);
 }
 function legalMoves(){return getLegalMoves({players,playerIndex:turn,roll:dice,starts:STARTS,safeSquares:SAFE}).map(m=>({...m,t:m.token,v:m.from}));}
 function renderTroopMoves(){lobby.renderMoves(players[turn],dice,legalMoves(),rolling||gameOver||!!players[turn]?.isCpu);}
@@ -412,11 +413,18 @@ function rollDice(){
  requestAnimationFrame(tick);
 }
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;if(IS_MOBILE&&w/h>1.2)camera.setViewOffset(w,h,Math.round(w*.075),Math.round(h*.047),w,h);else if(IS_MOBILE)camera.setViewOffset(w,h,0,Math.round(h*.035),w,h);else camera.clearViewOffset();camera.updateProjectionMatrix();graphics.resize(w,h);const v=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));const dist=IS_MOBILE?27:Math.max(9/v,9/(v*camera.aspect))*1.02;const dir=new THREE.Vector3(IS_MOBILE?12:17,IS_MOBILE?34:20,IS_MOBILE?14:21).normalize();camera.position.copy(dir.multiplyScalar(dist));camera.lookAt(0,0,0);}addEventListener('resize',resize);resize();
-const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),tokenPickables=[];
+const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),tokenPickables=[];raycaster.layers.enable(TROOP_PICK_LAYER);
 function setPointerRay(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-(e.clientY-r.top)/r.height*2+1;raycaster.setFromCamera(pointer,camera);}
 renderer.domElement.addEventListener('pointerdown',e=>{
  if(dieDragging||!players.length||players[turn]?.isCpu)return;
  setPointerRay(e);
+ const tokenHits=raycaster.intersectObjects(tokenPickables.filter(o=>o.visible),true);
+ // Once the die has been rolled, an actual ray hit on a legal troop must
+ // win over the generous screen-space dice hit radius near the board center.
+ if(dice!==null&&!rolling&&!gameOver&&tokenHits.length){
+  for(const hit of tokenHits){let obj=hit.object;while(obj&&obj.userData.tokenIndex===undefined&&obj.parent)obj=obj.parent;
+   if(obj?.userData.legal&&players[turn]?.color===obj.userData.color){e.preventDefault();e.stopImmediatePropagation();moveToken(obj.userData.tokenIndex);return;}}
+ }
  dieGroup.updateWorldMatrix(true,false);
  const dieHits=dieGroup.visible?raycaster.intersectObject(dieGroup,true):[];
  const dieRect=renderer.domElement.getBoundingClientRect();
@@ -432,7 +440,6 @@ renderer.domElement.addEventListener('pointerdown',e=>{
   try{renderer.domElement.setPointerCapture(e.pointerId);}catch(_){}
   document.querySelector('#message').textContent=dice===null&&!rolling?'Tap the floating die to roll.':'Move your highlighted warrior before rolling again.';return;
  }
- const tokenHits=raycaster.intersectObjects(tokenPickables.filter(o=>o.visible),true);
  if(tokenHits.length){let obj=tokenHits[0].object;while(obj&&obj.userData.tokenIndex===undefined&&obj.parent)obj=obj.parent;if(obj&&obj.userData.tokenIndex!==undefined&&players[turn]?.color===obj.userData.color)moveToken(obj.userData.tokenIndex);}
 });
 renderer.domElement.addEventListener('pointermove',e=>{if(!dieDragging||e.pointerId!==diePointerId)return;e.preventDefault();});
@@ -462,7 +469,7 @@ renderer.domElement.addEventListener('pointermove',e=>{if(!dieDragging||e.pointe
  function endPointer(e){activePointers.delete(e.pointerId);if(activePointers.size===1){const p=[...activePointers.values()][0];gesture={kind:'orbit',x:p.x,y:p.y,theta:cameraTheta,phi:cameraPhi};}else if(activePointers.size===2){gesture={kind:'pinch',distance:Math.max(1,pointerDistance()),radius:cameraRadius};}else gesture=null;}
  renderer.domElement.addEventListener('pointerup',endPointer);renderer.domElement.addEventListener('pointercancel',endPointer);
  renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();cameraRadius*=e.deltaY>0?1.10:.90;updateOrbitCamera();},{passive:false});
- const frameClock=createFrameClock(IS_MOBILE?30:60);
+ const frameClock=createFrameClock(IS_MOBILE?30:60,.10);
  function animate(now=0){requestAnimationFrame(animate);if(!gameStarted||document.hidden){frameClock.reset();return;}const delta=frameClock.tick(now);if(delta===null)return;const time=now*.001;if(dieCoatUniforms.uCoatProgress.value<100){dieCoatElapsed=Math.min(2,dieCoatElapsed+delta);dieCoatUniforms.uCoatProgress.value=Math.min(100,dieCoatElapsed*50);}kingdomGlow.forEach((entry,i)=>{const active=players[turn]?.color===i;const pulse=.5+.5*Math.sin(time*2.1+i*.7);entry.material.opacity=active?.105+pulse*.075:.035;entry.mesh.scale.setScalar(active?1+pulse*.006:1);});dieColorMotes.forEach((m,i)=>{const a=m.userData.seed+time*(.55+(i%4)*.08),u=m.userData.phase,radius=.39+.025*Math.sin(time*2+i);m.position.set(Math.cos(a)*radius,Math.sin(a*1.7+u*6)*.36,Math.sin(a)*radius);m.material.opacity=dieGroup.visible&&!dieThrowing?.48+.3*Math.sin(time*3+i):0;m.scale.setScalar(.55+.45*(.5+.5*Math.sin(time*4+i)));});if(dieGroup.visible&&!dieThrowing&&!dieDragging){dieGroup.position.x=0;dieGroup.position.z=0;dieGroup.position.y=dieHome.y+Math.sin(time*2.15)*.12;dieGroup.rotation.y= Math.sin(time*.75)*.12;}if(dieGroup.visible){dieVent.visible=true;const pulse=.5+.5*Math.sin(time*3.2);plumeNoiseUniforms.uTime.value=time;ventRim.material.emissiveIntensity=.45+pulse*.8;ventInner.material.opacity=.48+pulse*.42;ventPlume.material.opacity=.28+pulse*.12;ventPlume.scale.x=ventPlume.scale.z=.96+pulse*.18;airRings.forEach((ring,i)=>{ring.rotation.z=time*(i%2?-.72:.58);ring.scale.setScalar(.88+.12*Math.sin(time*2.4+i));ring.material.opacity=.34+.24*(.5+.5*Math.sin(time*3+i));});ventSparkles.forEach((p,i)=>{const phase=(time*.48+p.userData.phase)%1;const a=i*2.399+time*.35;p.position.set(Math.cos(a)*(.075+phase*.16),.12+phase*.98,Math.sin(a)*(.075+phase*.16));p.scale.setScalar(.45+.55*Math.sin(phase*Math.PI));});}else dieVent.visible=false;if(activeMove){const m=activeMove;m.elapsed+=delta;const progress=Math.min(1,m.elapsed/m.duration),eased=progress*progress*(3-2*progress);m.warrior.position.lerpVectors(m.fromPos,m.toPos,eased);m.warrior.position.y=.45+Math.sin(progress*Math.PI)*.075+Math.sin(progress*Math.PI*2)*.018;if(progress>=1){m.warrior.position.copy(m.toPos);m.warrior.position.y=.45;m.step++;updateTokenPositions();if(m.step<m.steps){m.elapsed=0;m.fromPos=m.toPos.clone();players[m.p].tokens[m.t]=m.from===-1?m.step:Math.min(57,m.from+m.step+1);m.toPos=tokenPosition(m.p,m.t);m.toPos.y=.45;m.warrior.userData.target=m.toPos.clone();}else{players[m.p].tokens[m.t]=m.target;m.warrior.userData.walking=false;m.warrior.userData.landTime=.24;m.warrior.userData.legs.forEach(v=>v.rotation.x=0);m.warrior.userData.arms.forEach(v=>v.rotation.x=0);const outcome=evaluateCombat({players,playerIndex:m.p,token:m.t,to:m.target,roll:m.roll,starts:STARTS,safeSquares:SAFE});
  if(outcome?.tactical){beginCombat(m,outcome);}else{graphics.burst(m.warrior.position,COLORS[players[m.p].color],outcome||m.target===57?28:12);completeMove(m,outcome);}}}}advanceCombat(delta);if(dieMoveActive&&!dieDragging&&!dieThrowing){dieGroup.position.x=THREE.MathUtils.damp(dieGroup.position.x,dieMoveTarget.x,3.8,delta);dieGroup.position.z=THREE.MathUtils.damp(dieGroup.position.z,dieMoveTarget.z,3.8,delta);dieGroup.position.y=THREE.MathUtils.damp(dieGroup.position.y,dieMoveTarget.y,3.8,delta);if(Math.abs(dieGroup.position.x-dieMoveTarget.x)+Math.abs(dieGroup.position.z-dieMoveTarget.z)<.025){dieGroup.position.copy(dieMoveTarget);dieMoveActive=false;}}tokenMeshes.forEach((g,i)=>{
  if(!g.visible)return;
@@ -474,7 +481,7 @@ renderer.domElement.addEventListener('pointermove',e=>{if(!dieDragging||e.pointe
  const owner=players.findIndex(pl=>pl.color===g.userData.color);if(owner>=0){const facing=tokenFacingAngle(owner,g.userData.tokenIndex);g.rotation.y=THREE.MathUtils.damp(g.rotation.y,facing,walking?15:8,delta);}else g.rotation.y=THREE.MathUtils.damp(g.rotation.y,0,7,delta);
  const pulse=g.userData.legal?1+.06*Math.sin(time*7):1;
  g.scale.set(.9*pulse,.76*pulse,.9*pulse);
-});graphics.render(time,delta,tokenMeshes)}
+});troopInstances.update();graphics.render(time,delta,tokenMeshes)}
 function syncLobby(){
  document.querySelectorAll('[data-mode]').forEach(button=>button.classList.toggle('active',button.dataset.mode===gameMode));
  document.querySelectorAll('[data-count]').forEach(button=>button.classList.toggle('active',+button.dataset.count===count));
@@ -541,6 +548,16 @@ if(import.meta.env.MODE==='combat-test'){
    updateTokenPositions();for(const g of tokenMeshes){if(g?.userData.target){g.position.copy(g.userData.target);g.position.y=.45;}}
    renderHud();markLegal();return {t,u};
   },
+  screenPoint(p,t){
+   const g=tokenMeshes[players[p].color*4+t];g.updateMatrixWorld(true);camera.updateMatrixWorld(true);
+   const rect=renderer.domElement.getBoundingClientRect(),testRay=new THREE.Raycaster();testRay.layers.enable(TROOP_PICK_LAYER);
+   const candidates=[];
+   g.traverse(o=>{if(o.isMesh&&o.visible&&o!==g.userData.aura){const point=new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());point.project(camera);candidates.push(point);}});
+   for(const point of candidates){testRay.setFromCamera(new THREE.Vector2(point.x,point.y),camera);
+    const first=testRay.intersectObjects(tokenPickables.filter(o=>o.visible),true)[0];let owner=first?.object;while(owner&&owner.userData.tokenIndex===undefined&&owner.parent)owner=owner.parent;
+    if(owner===g)return {x:rect.left+(point.x*.5+.5)*rect.width,y:rect.top+(-point.y*.5+.5)*rect.height,found:true};}
+   throw new Error('No pickable point on troop');
+  },
   state(){return {players:players.map(p=>[...p.tokens]),turn,rolling,combat:activeCombat?.outcome.kind??null,message:document.querySelector('#message').textContent};}
  };
 }
@@ -595,6 +612,7 @@ function applyGraphics(){
  arenaFloor.material=cinematic?groundPBR:groundBasic;
  applySceneryLighting(cinematic);
  for(const token of tacticalTokens)if(token)makeTacticalToken.applyQuality(token,cinematic||actual==='balanced'&&graphics.stats.hdr);
+ troopInstances.rebuild(tokenMeshes);
  showGraphicsHint(actual);
 }
 graphicsSelect.addEventListener('change',()=>showGraphicsHint(graphicsSelect.value));
