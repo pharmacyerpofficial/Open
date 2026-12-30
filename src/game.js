@@ -16,6 +16,7 @@ import { createTroopPreview } from './troop-preview.js';
 import { createArenaGraphics } from './arena-graphics.js';
 import { loadSculptedAssets, applyAssetQuality } from './models/sculpted-assets.js';
 import { createTroopInstances,TROOP_PICK_LAYER } from './models/troop-instances.js';
+import { createBakedLighting } from './models/baked-lighting.js';
 
 
 async function bootGame(){
@@ -183,6 +184,7 @@ const makeTacticalToken=createTacticalTroopFactory({THREE,scene,IS_MOBILE,COLORS
 let browserStorage;try{browserStorage=window.localStorage}catch{}
 const graphics=createArenaGraphics({THREE,renderer,scene,camera,mobile:IS_MOBILE,lights:[hemisphere,ambient,fill,sun],storage:browserStorage});
 window.__ludoGraphics=graphics.stats;
+const bakedLighting=createBakedLighting(THREE);window.__ludoBaked=bakedLighting.stats;
 const graphicsSelect=document.querySelector('#graphicsQuality'),matchGraphics=document.querySelector('#matchGraphics');graphicsSelect.value=matchGraphics.value=graphics.quality;
 const groundBasic=arenaFloor.material,groundColor=detailTextures.grass[0].clone(),groundNormal=detailTextures.grass[1].clone(),groundRough=detailTextures.grass[2].clone(),groundAO=detailTextures.grass[3].clone();
 for(const map of [groundColor,groundNormal,groundRough,groundAO])map.repeat.set(9,9);
@@ -600,17 +602,40 @@ function applySceneryLighting(cinematic){
  });
  arenaFloor.receiveShadow=cinematic;sun.castShadow=cinematic||!IS_MOBILE;
 }
-function showGraphicsHint(quality){document.querySelector('#graphicsHint').textContent=quality==='cinematic'?'HDRI, bloom, reflection, SSAO & cinematic grade':quality==='balanced'?'Textured terrain, HDR lighting & particles':'Android-safe lightweight graphics';}
+function ensureEnvironment(){
+ if(window.__ludoModels.environment)return true;
+ try{
+  const environment=buildArenaVegetation({THREE,scene,IS_MOBILE,surfaceColorMap,surfaceNormalMap,mat});
+  window.__ludoModels.environment=environment.slots;window.__ludoModels.replaceEnvironmentPart=environment.replacePart;window.__ludoModels.registerEnvironmentVariant=environment.registerVariant;window.__ludoModels.setEnvironmentVariant=environment.setVariant;
+  return true;
+ }catch(error){console.warn('Deferred scenery skipped:',error);return false;}
+}
+function bakedRoots(){
+ const env=window.__ludoModels.environment;
+ const casters=[boardModelSlots.ground.value.dressing,...['trees','bushes','rocks'].map(name=>env?.[name]?.group)].filter(Boolean);
+ const board=['track','territories','lanes','center'].map(name=>boardModelSlots[name].group);
+ return {casters,board};
+}
+function applyBakedArena(){
+ const {casters,board}=bakedRoots();bakedLighting.apply(casters,board,[arenaFloor,...board]);
+}
+function prepareBakedArena(){
+ const {casters,board}=bakedRoots();bakedLighting.prepare(casters,board);
+}
+function showGraphicsHint(quality){document.querySelector('#graphicsHint').textContent=quality==='cinematic'?'HDRI, bloom, reflection, SSAO & cinematic grade':quality==='balanced'?'Textured terrain, HDR lighting & particles':quality==='baked'?'Recommended: baked shadows, textured troops and glow':'Android-safe lightweight graphics';}
 function applyGraphics(){
+ bakedLighting.disable();
  const actual=graphics.apply(graphicsSelect.value);
  graphicsSelect.value=matchGraphics.value=actual;
  const cinematic=actual==='cinematic';
+ if(actual==='baked')ensureEnvironment();
  for(const [mesh,{original,fallback}] of mobileMaterials)mesh.material=cinematic?original:fallback;
  // The plain Android floor is retained in Performance; Balanced uses a
  // textured unlit floor and Cinematic gets the full normal/roughness/AO set.
  groundBasic.map=groundColor;groundBasic.needsUpdate=true;
  arenaFloor.material=cinematic?groundPBR:groundBasic;
  applySceneryLighting(cinematic);
+ if(actual==='baked')applyBakedArena();
  for(const token of tacticalTokens)if(token)makeTacticalToken.applyQuality(token,cinematic||actual==='balanced'&&graphics.stats.hdr);
  troopInstances.rebuild(tokenMeshes);
  showGraphicsHint(actual);
@@ -619,8 +644,17 @@ graphicsSelect.addEventListener('change',()=>showGraphicsHint(graphicsSelect.val
 matchGraphics.addEventListener('change',()=>{graphicsSelect.value=matchGraphics.value;applyGraphics();});
 showGraphicsHint(graphicsSelect.value);
 renderHud();animate();
-// Add optional scenery after the game loop is running, without blocking arena boot.
-setTimeout(()=>{try{const environment=buildArenaVegetation({THREE,scene,IS_MOBILE,surfaceColorMap,surfaceNormalMap,mat});window.__ludoModels.environment=environment.slots;window.__ludoModels.replaceEnvironmentPart=environment.replacePart;window.__ludoModels.registerEnvironmentVariant=environment.registerVariant;window.__ludoModels.setEnvironmentVariant=environment.setVariant;applySceneryLighting(graphics.quality==='cinematic');}catch(error){console.warn('Deferred scenery skipped:',error);}},900);
+// Precompute the static atlas during lobby idle. If the player starts instantly,
+// ensureEnvironment() completes before the first bake, avoiding a second
+// atlas generation (and a visible hitch) during the actual match.
+const prepareScenery=()=>{
+ if(!ensureEnvironment())return;
+ if(gameStarted){
+  if(graphics.quality!=='baked')applySceneryLighting(graphics.quality==='cinematic');
+ }else if(graphicsSelect.value==='baked')prepareBakedArena();
+};
+if(typeof requestIdleCallback==='function')requestIdleCallback(prepareScenery,{timeout:1200});else setTimeout(prepareScenery,600);
+
 
 }
 

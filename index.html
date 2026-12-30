@@ -676,7 +676,7 @@ body:before{
 <div class="hud hidden" id="hud">
  <header class="topbar"><div><div class="brand">LUDO <span>KINGDOM 3D</span></div><div class="small" id="modeLabel">a miniature world • local multiplayer</div></div><div><div class="turn" id="turn">Choose players</div><div class="hint" id="hint">Build your kingdom</div></div></header>
  <div class="middle"><section class="sidepanel"><div class="dicebox"><div class="dice" id="dice">⚄</div><button class="btn" id="roll" disabled>ROLL</button></div><div class="players" id="players"></div><div class="troop-controls hidden" id="troopControls" aria-label="Choose a troop"></div></section></div>
- <footer class="bottom"><div class="message" id="message">Roll a six to bring a token onto the path.</div><select id="matchGraphics" aria-label="Match graphics quality"><option value="performance">Fast</option><option value="balanced">Balanced</option><option value="cinematic">Cinematic</option></select></footer>
+ <footer class="bottom"><div class="message" id="message">Roll a six to bring a token onto the path.</div><select id="matchGraphics" aria-label="Match graphics quality"><option value="performance">Fast</option><option value="baked">Baked HD</option><option value="balanced">Balanced</option><option value="cinematic">Cinematic</option></select></footer>
 </div>
 <button id="dieDebugToggle" class="hidden" type="button">DIE DEBUG: ON</button><pre id="dieDebugPanel" class="hidden">Waiting for first throw…</pre>
 <section class="setup lobby royale-lobby" id="setup">
@@ -697,7 +697,7 @@ body:before{
    <div class="lobby-section"><div class="lobby-label" id="countLabel">TOTAL KINGDOMS (YOU + CPU)</div><div class="choices"><button data-count="2" type="button">2</button><button data-count="3" type="button">3</button><button data-count="4" type="button">4</button></div></div>
    <label class="lobby-section difficulty-row" id="difficultyRow"><span><b>COMPUTER SKILL</b><small>Choose rival strength</small></span><select id="difficulty"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label>
   </div>
-  <label class="graphics-option" for="graphicsQuality"><span><b>GRAPHICS QUALITY</b><small id="graphicsHint">Choose a quality preset</small></span><select id="graphicsQuality"><option value="performance">Performance</option><option value="balanced">Balanced</option><option value="cinematic">Cinematic</option></select></label>
+  <label class="graphics-option" for="graphicsQuality"><span><b>GRAPHICS QUALITY</b><small id="graphicsHint">Choose a quality preset</small></span><select id="graphicsQuality"><option value="performance">Performance</option><option value="baked">Baked HD</option><option value="balanced">Balanced</option><option value="cinematic">Cinematic</option></select></label>
   <button class="btn lobby-start royale-battle" id="start" type="button">⚔ START BATTLE ⚔</button>
   <button class="royale-rules" id="openRules" type="button">HOW TO PLAY <span>›</span></button>
   <p id="startDiag" class="small" role="status" aria-live="polite">LOADING: preparing game engine…</p>

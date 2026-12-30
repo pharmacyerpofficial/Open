@@ -6,7 +6,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { BLOOM_SETTINGS,createRadialTexture } from './models/visual-style.js';
+import { BLOOM_SETTINGS,createRadialTexture,accentColor } from './models/visual-style.js';
 import { GRAPHICS_PRESETS, resolveGraphicsPreset } from './graphics-quality.js';
 import { createAdaptiveBudget,createRefreshGate } from './render-budget.js';
 
@@ -58,6 +58,32 @@ function createParticles(THREE,scene,texture) {
   return {burst,update,reset(){bursts.forEach(b=>{b.life=0;});}};
 }
 
+// Low-cost emissive sprites share one draw call. Their positions follow
+// actual animated crew/pedestals, but don't require a post-process bloom pass.
+function createBakedGlows(THREE,scene,texture){
+ const pos=new Float32Array(32*3),cols=new Float32Array(32*3),geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.BufferAttribute(pos,3).setUsage(THREE.DynamicDrawUsage));
+ geo.setAttribute('color',new THREE.BufferAttribute(cols,3).setUsage(THREE.DynamicDrawUsage));
+ const points=new THREE.Points(geo,new THREE.PointsMaterial({map:texture,vertexColors:true,size:.30,transparent:true,opacity:.37,depthWrite:false,blending:THREE.AdditiveBlending}));
+ points.frustumCulled=false;points.visible=false;scene.add(points);
+ const v=new THREE.Vector3(),c=new THREE.Color();
+ function write(n,position,scale){const k=n*3;pos[k]=position.x;pos[k+1]=position.y;pos[k+2]=position.z;cols[k]=c.r*scale;cols[k+1]=c.g*scale;cols[k+2]=c.b*scale;}
+ return {update(tokens,enabled,time){points.visible=enabled;if(!enabled)return;let n=0;for(const g of tokens){
+   if(!g?.visible||!g.userData.troop)continue;c.setHex(accentColor(g.userData.troop));v.copy(g.position);v.y+=.10;write(n++,v,.85);
+   const part=g.userData.parts?.crystal||g.userData.parts?.burner||g.userData.parts?.operator||g.userData.parts?.body;
+   if(part&&n<32){part.getWorldPosition(v);v.y+=.08;write(n++,v,.7+.15*Math.sin(time*2+g.userData.tokenIndex));}
+  }
+  geo.setDrawRange(0,n);geo.attributes.position.needsUpdate=true;geo.attributes.color.needsUpdate=true;
+ }};
+}
+function createWaterPattern(THREE){
+ const size=64,pixels=new Uint8Array(size*size*4);
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){const u=x/size*Math.PI*2,v=y/size*Math.PI*2,k=(y*size+x)*4;
+   const ripple=.5+.5*Math.sin(u*3+v*2+Math.sin(u*5)*.6),glint=Math.max(0,Math.sin(v*4+Math.sin(u*2)*2))**12;
+   pixels[k]=Math.round(154+ripple*25+glint*38);pixels[k+1]=Math.round(205+ripple*18+glint*24);pixels[k+2]=Math.round(218+ripple*16+glint*20);pixels[k+3]=255;}
+ const t=new THREE.DataTexture(pixels,size,size);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(4,1);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t;
+}
+
 function createContactShadows(THREE,scene,texture){
   const shadows=new THREE.InstancedMesh(new THREE.PlaneGeometry(.94,.94),new THREE.MeshBasicMaterial({color:0x18251a,map:texture,transparent:true,opacity:.37,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}),16);
   shadows.count=0;shadows.frustumCulled=false;shadows.renderOrder=1;scene.add(shadows);
@@ -70,7 +96,7 @@ function createContactShadows(THREE,scene,texture){
 function createPool(THREE,scene,mobile,onRefresh) {
   const base=new THREE.Mesh(new THREE.BoxGeometry(10.8,.19,1.55),new THREE.MeshStandardMaterial({color:0x5f7568,roughness:.83}));
   base.position.set(0,-.31,8.35);scene.add(base);
-  const water=new THREE.Mesh(new THREE.PlaneGeometry(10.25,1.11),new THREE.MeshBasicMaterial({color:0x488b91}));
+  const water=new THREE.Mesh(new THREE.PlaneGeometry(10.25,1.11),new THREE.MeshBasicMaterial({color:0x6aaab0,map:createWaterPattern(THREE)}));
   water.rotation.x=-Math.PI/2;water.position.set(0,-.205,8.35);scene.add(water);
   let mirror=null,frame=0,interval=1,force=true;const gate=createRefreshGate();
   return {
@@ -107,10 +133,10 @@ export function createArenaGraphics({THREE,renderer,scene,camera,mobile,lights,s
   let quality=resolveGraphicsPreset(saved,mobile,supportsHDR),environment=null,composer=null,ao=null,fxaa=null,bloom=null;
   const budget=createAdaptiveBudget({mobile}),aoGate=createRefreshGate(),shadowGate=createRefreshGate();
   let currentFrame=0,viewChanged=true,lastView=null,baseRatio=1,profile=budget.profile;
-  const radial=createRadialTexture(THREE),particles=createParticles(THREE,scene,radial),contact=createContactShadows(THREE,scene,radial);
+  const radial=createRadialTexture(THREE),particles=createParticles(THREE,scene,radial),contact=createContactShadows(THREE,scene,radial),bakedGlows=createBakedGlows(THREE,scene,radial);
   const pool=createPool(THREE,scene,mobile,()=>{stats.reflectionRefreshes++;});
   const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const stats={quality,requested:quality,supportsHDR,hdr:false,reflection:false,ssao:false,grading:false,bloom:false,contactShadows:true,frames:0,adaptiveTier:0,pixelRatio:1,frameMs:0,renderCalls:0,triangles:0,aoRefreshes:0,shadowRefreshes:0,reflectionRefreshes:0};
+  const stats={quality,requested:quality,supportsHDR,hdr:false,reflection:false,ssao:false,grading:false,bloom:false,contactShadows:true,baked:false,frames:0,adaptiveTier:0,pixelRatio:1,frameMs:0,renderCalls:0,triangles:0,aoRefreshes:0,shadowRefreshes:0,reflectionRefreshes:0};
   const originalLights=lights.map(l=>l.intensity);let width=1,height=1;
   function ensureHDR(){
     if(environment||!supportsHDR)return;
@@ -147,7 +173,7 @@ export function createArenaGraphics({THREE,renderer,scene,camera,mobile,lights,s
   }
   function resize(w,h){width=w;height=h;aoGate.reset();pool.invalidate();lastView=null;if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h);fxaa?.uniforms.resolution.value.set(1/(w*renderer.getPixelRatio()),1/(h*renderer.getPixelRatio()));}}
   function setRenderScale(){
-    const ratio=quality==='cinematic'?Math.max(.60,baseRatio*profile.scale):baseRatio;
+    const ratio=quality==='cinematic'||quality==='baked'?Math.max(.60,baseRatio*profile.scale):baseRatio;
     renderer.setPixelRatio(ratio);renderer.setSize(width,height,false);resize(width,height);
     Object.assign(stats,{adaptiveTier:budget.tier,pixelRatio:renderer.getPixelRatio(),aoSamples:mobile?8:16,aoScale:profile.aoScale});
   }
@@ -159,21 +185,23 @@ export function createArenaGraphics({THREE,renderer,scene,camera,mobile,lights,s
     scene.environment=hdr?environment.texture:null;scene.environmentIntensity=hdr?.43:1;
     lights.forEach((l,i)=>{l.intensity=originalLights[i]*(hdr?(quality==='cinematic'?.60:.70):1);});
     renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
-    renderer.shadowMap.enabled=quality==='cinematic'||(!mobile&&quality!=='performance');
+    renderer.shadowMap.enabled=quality==='cinematic'||(!mobile&&quality==='balanced');
     renderer.shadowMap.autoUpdate=!(mobile&&quality==='cinematic');renderer.shadowMap.needsUpdate=true;
     baseRatio=Math.min(globalThis.devicePixelRatio||1,quality==='cinematic'&&mobile?1.10:preset.pixelRatio);setRenderScale();
     pool.setEnabled(preset.reflection);pool.setVisible(quality!=='performance');
-    Object.assign(stats,{quality,requested,supportsHDR,hdr,reflection:preset.reflection,ssao:preset.ao,grading:preset.grade,bloom:preset.bloom});
+    Object.assign(stats,{quality,requested,supportsHDR,hdr,reflection:preset.reflection,ssao:preset.ao,grading:preset.grade,bloom:preset.bloom,baked:!!preset.baked});
     try{storage?.setItem('ludo.graphics.v1',quality);}catch{}
     return quality;
   }
-  return {get quality(){return quality;},stats,apply,resize,reset(){particles.reset();budget.reset();profile=budget.profile;aoGate.reset();shadowGate.reset();pool.invalidate();lastView=null;if(quality==='cinematic')setRenderScale();},
+  return {get quality(){return quality;},stats,apply,resize,reset(){particles.reset();budget.reset();profile=budget.profile;aoGate.reset();shadowGate.reset();pool.invalidate();lastView=null;if(quality==='cinematic'||quality==='baked')setRenderScale();},
     burst(position,color,count){if(quality!=='performance'&&!reduced)particles.burst(position,color,count);},
     render(time,delta,tokens){
       const preset=GRAPHICS_PRESETS[quality];currentFrame=stats.frames+1;
-      if(quality==='cinematic'){
+      if(quality==='cinematic'||quality==='baked'){
         if(budget.tick(time*1000)){profile=budget.profile;setRenderScale();}
         stats.frameMs=Math.round(budget.meanMs);
+      }
+      if(quality==='cinematic'){
         camera.updateMatrixWorld();
         const mw=camera.matrixWorld.elements,pr=camera.projectionMatrix.elements;
         viewChanged=!lastView||mw.some((v,i)=>Math.abs(v-lastView[i])>.001)||pr.some((v,i)=>Math.abs(v-lastView[i+16])>.001);
@@ -182,7 +210,7 @@ export function createArenaGraphics({THREE,renderer,scene,camera,mobile,lights,s
         pool.beginFrame(currentFrame,profile.reflectEvery,viewChanged);
         if(shadowGate.shouldRefresh(currentFrame,profile.shadowEvery,viewChanged)){renderer.shadowMap.needsUpdate=true;stats.shadowRefreshes++;}
       }
-      particles.update(time,delta,reduced?0:preset.particles);contact.update(tokens,true);
+      particles.update(time,delta,reduced?0:preset.particles);contact.update(tokens,true);bakedGlows.update(tokens,!!preset.baked,time);
       // Count all render passes, not just the final full-screen triangle.
       const auto=renderer.info.autoReset;renderer.info.autoReset=false;renderer.info.reset();
       try{if(preset.ao&&composer)composer.render(delta);else renderer.render(scene,camera);stats.frames++;stats.renderCalls=renderer.info.render.calls;stats.triangles=renderer.info.render.triangles;}

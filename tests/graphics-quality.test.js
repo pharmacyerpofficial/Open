@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { GRAPHICS_PRESETS, resolveGraphicsPreset } from '../src/graphics-quality.js';
 import { createSkyHDR } from '../src/arena-graphics.js';
-test('mobile defaults to safe performance mode; desktop defaults to balanced',()=>{
-  assert.equal(resolveGraphicsPreset(null,true),'performance');
+test('mobile defaults to baked HD mode; desktop defaults to balanced',()=>{
+  assert.equal(resolveGraphicsPreset(null,true),'baked');
   assert.equal(resolveGraphicsPreset('invalid',false),'balanced');
 });
 test('cinematic is opt in and falls back when float render targets are unavailable',()=>{
