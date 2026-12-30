@@ -11,9 +11,9 @@ const [game, board, boardGround, environment, html] = await Promise.all([
   readFile(new URL('index.html', root), 'utf8')
 ]);
 
-test('open board uses continuous ground without the old outer arena shell', () => {
-  assert.match(boardGround, /PlaneGeometry\(240,240\)/);
-  assert.match(boardGround, /MeshBasicMaterial\(\{color:0x477d35/);
+test('redesigned island preserves an Android-safe surface and unenclosed board', () => {
+  assert.match(boardGround, /createIslandSurface\(THREE\)/);
+  assert.match(boardGround, /MeshBasicMaterial\(\{color:0x77a94b/);
   assert.doesNotMatch(board, /shellRadius|perimeterWall|outerPillar/);
   assert.match(game, /PerspectiveCamera\(IS_MOBILE\?52:38/);
 });

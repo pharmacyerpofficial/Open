@@ -449,6 +449,12 @@ function makeToken(color,index){
  swords[0].position.set(.07,-.49,.13);swords[0].scale.setScalar(1.12);
  g.scale.set(1.08,1.08,1.08);
  g.userData={color,tokenIndex:index,legs,arms,head:headRoot,torso,cape:null,swords,walking:false,walkPhase:0,attackTime:0};
+ // Classic figures also use matte surfaces; no plastic-style clearcoat.
+ g.traverse(o=>{if(!o.isMesh)return;for(const m of (Array.isArray(o.material)?o.material:[o.material])){
+  if(!m?.isMeshStandardMaterial&&!m?.isMeshPhysicalMaterial)continue;
+  m.roughness=Math.max(.87,m.roughness??.87);m.roughnessMap=null;m.metalness=0;m.envMapIntensity=.13;
+  if(m.isMeshPhysicalMaterial){m.clearcoat=0;m.sheen=0;m.specularIntensity=.12;}
+ }});
  batchStaticSiblings({THREE,root:g,exclude:new Set([torso])});
  scene.add(g);return g;
 }

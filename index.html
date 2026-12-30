@@ -667,7 +667,7 @@ body:before{
 @keyframes gameLoaderSpin{to{transform:rotate(360deg)}}
 @keyframes gameLoaderProgress{0%{transform:translateX(-120%);width:28%}50%{width:72%}100%{transform:translateX(190%);width:28%}}
 @media(prefers-reduced-motion:reduce){#gameLoaderIcon span,#gameLoaderBar{animation:none!important}}
-</style></head><body>
+</style><link rel="stylesheet" href="/src/tactical-ui.css"></head><body>
 <div id="world" class="hidden"></div>
 <div id="gameLoader" data-state="loading" role="status" aria-label="Loading game engine">
  <button id="gameLoaderIcon" type="button" disabled aria-label="Game loading"><span aria-hidden="true">⟳</span></button>
@@ -675,8 +675,8 @@ body:before{
 </div>
 <div class="hud hidden" id="hud">
  <header class="topbar"><div><div class="brand">LUDO <span>KINGDOM 3D</span></div><div class="small" id="modeLabel">a miniature world • local multiplayer</div></div><div><div class="turn" id="turn">Choose players</div><div class="hint" id="hint">Build your kingdom</div></div></header>
- <div class="middle"><section class="sidepanel"><div class="dicebox"><div class="dice" id="dice">⚄</div><button class="btn" id="roll" disabled>ROLL</button></div><div class="players" id="players"></div></section></div>
- <footer class="bottom"><div class="message" id="message">Roll a six to bring a token onto the path.</div></footer>
+ <div class="middle"><section class="sidepanel"><div class="dicebox"><div class="dice" id="dice">⚄</div><button class="btn" id="roll" disabled>ROLL</button></div><div class="players" id="players"></div><div class="troop-controls hidden" id="troopControls" aria-label="Choose a troop"></div></section></div>
+ <footer class="bottom"><div class="message" id="message">Roll a six to bring a token onto the path.</div><select id="matchGraphics" aria-label="Match graphics quality"><option value="performance">Fast</option><option value="baked">Baked HD</option><option value="balanced">Balanced</option><option value="cinematic">Cinematic</option></select></footer>
 </div>
 <button id="dieDebugToggle" class="hidden" type="button">DIE DEBUG: ON</button><pre id="dieDebugPanel" class="hidden">Waiting for first throw…</pre>
 <section class="setup lobby royale-lobby" id="setup">
@@ -685,7 +685,10 @@ body:before{
    <div class="royale-crown">✦</div><div class="lobby-kicker">YOUR NEXT MATCH STARTS HERE</div>
    <h1>LUDO <span>ARENA</span></h1><p>Build your streak. Rule the board.</p>
   </div>
-  <div class="royale-mode-label">SELECT GAME MODE</div>
+  <div class="royale-mode-label">SELECT BATTLE RULES</div>
+  <div class="ruleset-switch" aria-label="Battle rules"><button type="button" data-ruleset="tactical" class="active"><b>TACTICAL</b><small>Attack &amp; defense classes</small></button><button type="button" data-ruleset="classic"><b>CLASSIC</b><small>Original Ludo rules</small></button></div>
+  <div class="squad-summary" id="squadSummary"><div class="squad-head"><b>YOUR SQUAD</b><button type="button" id="openDeck">EDIT TROOPS ›</button></div><div id="squadPreview" class="squad-preview"></div></div>
+  <div class="royale-mode-label">SELECT OPPONENTS</div>
   <div class="mode-grid">
    <button class="mode-card active" data-mode="cpu" type="button"><span class="mode-icon">⚔</span><strong>VS COMPUTER</strong><small>Challenge the kingdom AI</small><i>SOLO BATTLE</i></button>
    <button class="mode-card" data-mode="local" type="button"><span class="mode-icon">♟♟</span><strong>LOCAL PLAY</strong><small>Play with friends</small><i>PASS &amp; PLAY</i></button>
@@ -694,30 +697,28 @@ body:before{
    <div class="lobby-section"><div class="lobby-label" id="countLabel">TOTAL KINGDOMS (YOU + CPU)</div><div class="choices"><button data-count="2" type="button">2</button><button data-count="3" type="button">3</button><button data-count="4" type="button">4</button></div></div>
    <label class="lobby-section difficulty-row" id="difficultyRow"><span><b>COMPUTER SKILL</b><small>Choose rival strength</small></span><select id="difficulty"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label>
   </div>
+  <label class="graphics-option" for="graphicsQuality"><span><b>GRAPHICS QUALITY</b><small id="graphicsHint">Choose a quality preset</small></span><select id="graphicsQuality"><option value="performance">Performance</option><option value="baked">Baked HD</option><option value="balanced">Balanced</option><option value="cinematic">Cinematic</option></select></label>
   <button class="btn lobby-start royale-battle" id="start" type="button">⚔ START BATTLE ⚔</button>
   <button class="royale-rules" id="openRules" type="button">HOW TO PLAY <span>›</span></button>
   <p id="startDiag" class="small" role="status" aria-live="polite">LOADING: preparing game engine…</p>
  </div>
  <div class="menu-page hidden" id="troopsPage">
-  <div class="page-heading"><span>YOUR COLLECTION</span><h1>Troops</h1><p>Meet the four kingdoms fighting for the crown.</p></div>
-  <div class="troop-grid">
-   <div class="troop-card red"><span>♞</span><b>RED KNIGHT</b><small>THE BRAVE</small></div>
-   <div class="troop-card green"><span>♟</span><b>GREEN GUARD</b><small>THE STEADFAST</small></div>
-   <div class="troop-card yellow"><span>♜</span><b>GOLDEN ROOK</b><small>THE ROYAL</small></div>
-   <div class="troop-card blue"><span>♝</span><b>BLUE MAGE</b><small>THE WISE</small></div>
-  </div>
-  <p class="collection-note">All four troop kingdoms are ready for battle.</p>
+  <div class="page-heading"><span>YOUR BATTLE DECK</span><h1>Troops</h1><p>Choose four human-led classes. Each has combat strengths and weaknesses.</p></div>
+  <div class="troop-preview-stage"><div id="troopPreview" class="troop-preview" aria-label="3D troop preview"><p id="troopPreviewFallback" class="preview-fallback">3D preview will appear here. All selected troops can battle.</p></div><span id="troopPreviewName" class="preview-name">Royal Rider</span><small class="preview-hint">LIVE TROOP SHOWCASE</small></div>
+  <div id="deckSlots" class="deck-slots" aria-label="Four squad slots"></div><p class="deck-help" id="deckHelp" aria-live="polite"></p>
+  <div id="troopGrid" class="tactical-grid" aria-label="Troop collection"></div>
+  <p class="collection-note">All troops move by the die. Combat: counter a rival on any roll, neutral needs 3+, disadvantaged needs 5+. Safe tiles protect everyone.</p>
  </div>
  <div class="menu-page hidden" id="rankPage">
-  <div class="page-heading"><span>SEASON PROGRESS</span><h1>Rank</h1><p>Your journey to the throne starts here.</p></div>
-  <div class="rank-emblem">♛</div><div class="rank-name">ROOKIE I</div><div class="rank-points">0 <small>HONOUR POINTS</small></div>
-  <div class="rank-track"><i></i></div><p class="collection-note">Win matches to earn honour and climb the kingdom ranks.</p>
+  <div class="page-heading"><span>OFFLINE KINGDOM PROGRESS</span><h1>Rank</h1><p>Earn honour by playing. Your rank is stored on this device.</p></div>
+  <div class="rank-emblem">♛</div><div class="rank-name" id="localRank">Recruit I</div><div class="rank-points"><span id="honourPoints">0</span> <small>HONOUR POINTS</small></div>
+  <div class="rank-track"><i id="rankMeter"></i></div><p class="collection-note" id="rankNext">Win matches to earn honour.</p>
  </div>
  <div class="menu-page hidden" id="profilePage">
   <div class="page-heading"><span>YOUR KINGDOM</span><h1>Profile</h1><p>Your player identity and records.</p></div>
-  <div class="profile-medallion">♛</div><div class="profile-name">PLAYER ONE</div><div class="profile-level-card">KINGDOM LEVEL <b>01</b></div>
-  <div class="profile-stats"><div><b>0</b><small>WINS</small></div><div><b>0</b><small>MATCHES</small></div><div><b>0%</b><small>WIN RATE</small></div></div>
-  <p class="collection-note">Your battle record will appear here as you play.</p>
+  <div class="profile-medallion">♛</div><div class="profile-name">PLAYER ONE</div><div class="profile-level-card">KINGDOM LEVEL <b id="profileLevel">01</b></div>
+  <div class="profile-stats"><div><b id="profileWins">0</b><small>WINS</small></div><div><b id="profileMatches">0</b><small>MATCHES</small></div><div><b id="profileRate">0%</b><small>WIN RATE</small></div></div>
+  <p class="collection-note">Player One’s local battle record. No account required.</p>
  </div>
 </section>
 <nav class="bottom-nav" id="bottomNav" aria-label="Main navigation">
@@ -732,6 +733,7 @@ body:before{
  <div class="rule-row"><b>02</b><span><strong>Choose a warrior</strong><small>Tap a highlighted warrior to move it.</small></span></div>
  <div class="rule-row"><b>03</b><span><strong>Capture rivals</strong><small>Land on an opponent to send them home. Safe tiles protect warriors.</small></span></div>
  <div class="rule-row"><b>04</b><span><strong>Claim the crown</strong><small>Get all four warriors safely home to win.</small></span></div>
+ <div class="rule-row"><b>05</b><span><strong>Tactical battles</strong><small>Every troop moves by the die. Landing on a rival triggers a clash: favored class needs 1+, neutral 3+, disadvantaged 5+. The loser returns to base. Safe tiles are protected. Classic mode captures normally.</small></span></div>
  <button class="btn lobby-start royale-battle" id="closeRules" type="button">GOT IT</button>
 </section>
 <section class="setup result-overlay hidden" id="resultOverlay" role="dialog" aria-modal="true" aria-labelledby="resultTitle">

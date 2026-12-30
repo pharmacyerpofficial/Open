@@ -1,0 +1,51 @@
+/* Original heraldic deck UI: theatrical arena colors, tactile gilded cards,
+   distinct class silhouettes and high-contrast readable mobile controls. */
+.royale-lobby .royale-title{position:relative;isolation:isolate}
+.royale-lobby .royale-title:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 0%,#e9bc7750,transparent 70%);border-radius:18px;pointer-events:none}
+.ruleset-switch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}
+.ruleset-switch button,.deck-slot,.squad-head button{min-height:44px;cursor:pointer;border:1px solid #90724b;border-radius:11px;background:linear-gradient(180deg,#345265,#1c2f42);color:#f4e3c1;box-shadow:0 4px 0 #10202a;touch-action:manipulation}
+.ruleset-switch button{display:flex;align-items:center;justify-content:center;flex-direction:column;padding:8px;gap:3px;text-align:center;font-size:12px;font-weight:900;letter-spacing:.5px}
+.ruleset-switch button small{font-size:10px;color:#cfced1;letter-spacing:0;line-height:1.2;font-weight:600}
+.ruleset-switch button.active,.deck-slot.active,.tactical-card.active{border-color:#ffe4a0;box-shadow:0 0 0 2px #ffe4a040,0 3px 0 #6c4827;background:linear-gradient(160deg,#5e6954,#344a43)}
+.squad-summary{border:1px solid #8c7047;border-radius:12px;background:#172631;padding:7px 9px;margin-bottom:10px}
+.squad-head{display:flex;align-items:center;justify-content:space-between;gap:6px;color:#ead2a0;font-size:11px;letter-spacing:1px}
+.squad-head button{font-size:10px;font-weight:900;padding:5px 10px;min-height:36px}
+.squad-preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:6px 0 0}
+.squad-chip{padding:6px 5px;border:1px solid #ffffff16;border-radius:8px;background:#ffffff08;color:#fff1d5;font-size:11px;font-weight:700;overflow-wrap:anywhere}
+.deck-slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0 5px}
+.deck-slot{font-weight:900;font-size:19px;padding:6px;min-width:0;text-align:center}
+.deck-help{font-size:11px;color:#e5d6ba;text-align:center;line-height:1.35;margin:8px 0 12px}
+.tactical-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:8px 0 14px}
+.tactical-card{--troop-color:#4989a7;display:flex;flex-direction:column;align-items:stretch;min-width:0;padding:9px;border:1px solid #a68a64;border-radius:12px;background:linear-gradient(155deg,var(--troop-color),#15232d 75%);color:#fff6da;text-align:left;cursor:pointer;box-shadow:0 5px 0 #0c141c, inset 0 1px #ffffff30;touch-action:manipulation}
+.troop-balloon{--troop-color:#77628c}.troop-horse{--troop-color:#936c42}.troop-tank{--troop-color:#566d77}.troop-wizard{--troop-color:#5755a1}.troop-archer{--troop-color:#4b7c56}.troop-dragon{--troop-color:#ab5538}
+.troop-card-kicker{font-size:9px;letter-spacing:.8px;font-weight:900;color:#eadcb3;align-self:flex-start;border-radius:5px;padding:3px 5px;background:#0004}
+.troop-art{display:grid;place-items:center;font-size:38px;height:57px;text-shadow:0 4px 4px #0008}
+.troop-name{font-size:14px;font-weight:1000;line-height:1.2;text-align:center}
+.troop-role{font-size:9px;letter-spacing:.5px;text-align:center;color:#e0d4b6;margin:3px 0 9px}
+.troop-strength,.troop-weakness{font-size:11px;line-height:1.35;border-radius:6px;padding:5px 6px;margin-top:4px;color:#e5ffdc;background:#295b3c85}.troop-weakness{color:#ffe5d1;background:#713d3985}
+.deck-slot:focus-visible,.tactical-card:focus-visible,.ruleset-switch button:focus-visible,.troop-move:focus-visible{outline:3px solid #fef0af;outline-offset:2px}
+.rank-track i#rankMeter{display:block;height:100%;background:linear-gradient(90deg,#c9954d,#ffe7a0);border-radius:9px;transition:width .3s ease}
+.troop-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:6px 0 0;pointer-events:auto}
+.troop-move{min-width:0;min-height:54px;border:1px solid #b48b4c;border-radius:9px;background:linear-gradient(#405a5d,#22383a);color:#fff4d6;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 2px;cursor:pointer;touch-action:manipulation;line-height:1.05}
+.troop-move:not(:disabled){border-color:#ffdc81;box-shadow:0 0 8px #ffbd5d50;background:linear-gradient(#78582f,#443b29)}
+.troop-move:disabled{opacity:.58;cursor:default}.move-icon{font-size:20px}.move-name{font-size:9px;overflow-wrap:normal;text-align:center;max-width:100%;line-height:1.1}.move-status{font-size:9px;color:#ffe3a4;text-align:center;margin-top:3px}
+@media(max-width:700px) and (orientation:portrait){.squad-chip{font-size:10px}.tactical-card{padding:7px}.troop-strength,.troop-weakness{font-size:10px}.troop-art{font-size:32px;height:47px}.move-name{font-size:8px}.troop-move{min-height:48px}}
+@media(orientation:landscape) and (max-height:650px){.troop-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.troop-move{min-height:43px;display:grid;grid-template-columns:24px 1fr;gap:2px}.move-icon{grid-row:span 2}.move-name,.move-status{text-align:left}.tactical-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.rank-track i#rankMeter{transition:none}}
+
+.troop-preview-stage{position:relative;isolation:isolate;overflow:hidden;border-radius:15px;border:1px solid #b4935e;min-height:160px;margin:10px 0;background:radial-gradient(ellipse at 50% 42%,#57718a 0,#263d4f 45%,#12232f 76%);box-shadow:inset 0 0 22px #0009}
+.troop-preview{height:153px;display:grid;place-items:center;pointer-events:none}.troop-preview canvas{position:absolute;width:100%;height:100%;inset:0;display:block}.preview-name{position:absolute;left:10px;bottom:8px;color:#fff0cb;font-size:14px;font-weight:900;z-index:1;text-shadow:0 2px 3px #000}.preview-hint{position:absolute;right:10px;bottom:10px;color:#ddc28e;font-weight:900;font-size:8px;letter-spacing:.8px}.preview-fallback{padding:10px;color:#fff3da;font-size:11px;text-align:center;max-width:160px}.preview-fallback[hidden]{display:none}
+
+/* The tactical HUD includes an accessible roll button as a fallback to tapping
+   the physics die. It invokes the exact same roll action, including busy checks. */
+.hud.tactical-mode .dicebox{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 7px}.hud.tactical-mode .dicebox .dice{width:31px;height:31px;font-size:23px;border-radius:8px}.hud.tactical-mode .dicebox #roll{min-height:44px;min-width:90px;padding:7px 11px;font-size:12px}.hud.tactical-mode #roll:disabled{opacity:.45}.hud.tactical-mode .sidepanel .turn-chip{margin:0}
+@media(orientation:landscape) and (max-height:650px){.hud.tactical-mode .dicebox{margin-bottom:4px}.hud.tactical-mode .dicebox .dice{width:27px;height:27px;font-size:19px}.hud.tactical-mode .dicebox #roll{min-height:41px}}
+
+/* Keep menu sparkles behind the menus, not over the playable 3D arena. */
+body:has(#world:not(.hidden)):before{display:none}
+
+.graphics-option{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:9px 12px 0;padding:9px 11px;background:#253553;border:1px solid #536fa7;border-radius:10px;color:#dce7ff}.graphics-option span{display:grid;gap:3px}.graphics-option b{font-size:10px;letter-spacing:.10em}.graphics-option small{font-size:9px;color:#b5c5e7}.graphics-option select{max-width:48%;min-height:38px;padding:4px 6px;border:1px solid #6b8cce;border-radius:8px;background:#172641;color:#fff;font-size:11px;}
+
+#matchGraphics{flex-shrink:0;max-width:107px;min-height:44px;padding:4px 6px;border:1px solid #6984bc;border-radius:8px;background:#18294b;color:#e5eeff;font-size:11px;pointer-events:auto;cursor:pointer;}
+
+.troop-preview-stage{min-height:220px}.troop-preview{height:220px;}@media(min-width:700px) and (orientation:landscape){.troop-preview-stage{min-height:210px}.troop-preview{height:210px}}
