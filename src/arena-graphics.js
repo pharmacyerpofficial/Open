@@ -5,6 +5,8 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { BLOOM_SETTINGS,createRadialTexture } from './models/visual-style.js';
 import { GRAPHICS_PRESETS, resolveGraphicsPreset } from './graphics-quality.js';
 
 // An original, linear floating-point equirectangular sky (HDRI): blue upper
@@ -25,15 +27,6 @@ export function createSkyHDR(THREE, width=256, height=128) {
   const map=new THREE.DataTexture(pixels,width,height,THREE.RGBAFormat,THREE.HalfFloatType);
   map.mapping=THREE.EquirectangularReflectionMapping;map.colorSpace=THREE.LinearSRGBColorSpace;
   map.minFilter=map.magFilter=THREE.LinearFilter;map.needsUpdate=true;return map;
-}
-
-function softTexture(THREE) {
-  const size=64,pixels=new Uint8Array(size*size*4);
-  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-    const d=Math.min(1,Math.hypot((x+.5)/size*2-1,(y+.5)/size*2-1)),i=(y*size+x)*4;
-    pixels[i]=pixels[i+1]=pixels[i+2]=255;pixels[i+3]=Math.round(255*(1-d*d)**2);
-  }
-  const t=new THREE.DataTexture(pixels,size,size);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t;
 }
 
 function createParticles(THREE,scene,texture) {
@@ -103,9 +96,9 @@ export function createArenaGraphics({THREE,renderer,scene,camera,mobile,lights,s
   const supportsHDR=renderer.extensions.has('EXT_color_buffer_float')||renderer.extensions.has('EXT_color_buffer_half_float');
   let saved;try{saved=storage?.getItem('ludo.graphics.v1');}catch{}
   let quality=resolveGraphicsPreset(saved,mobile,supportsHDR),environment=null,composer=null,ao=null,fxaa=null;
-  const radial=softTexture(THREE),particles=createParticles(THREE,scene,radial),contact=createContactShadows(THREE,scene,radial),pool=createPool(THREE,scene);
+  const radial=createRadialTexture(THREE),particles=createParticles(THREE,scene,radial),contact=createContactShadows(THREE,scene,radial),pool=createPool(THREE,scene);
   const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const stats={quality,requested:quality,supportsHDR,hdr:false,reflection:false,ssao:false,grading:false,frames:0};
+  const stats={quality,requested:quality,supportsHDR,hdr:false,reflection:false,ssao:false,grading:false,bloom:false,contactShadows:true,frames:0};
   const originalLights=lights.map(l=>l.intensity);let width=1,height=1;
   function ensureHDR(){
     if(environment||!supportsHDR)return;
@@ -120,25 +113,28 @@ export function createArenaGraphics({THREE,renderer,scene,camera,mobile,lights,s
     // Do not re-render reflections or translucent effects into the AO normals pass.
     const override=ao.overrideVisibility.bind(ao);
     ao.overrideVisibility=()=>{override();scene.traverse(o=>{if(o.isReflector||(o.isMesh&&(Array.isArray(o.material)?o.material.every(m=>m.transparent):o.material?.transparent)))o.visible=false;});};
-    composer.addPass(ao);composer.addPass(new ShaderPass(gradingShader));composer.addPass(new OutputPass());fxaa=new ShaderPass(FXAAShader);composer.addPass(fxaa);
+    composer.addPass(ao);
+    const bloom=new UnrealBloomPass(new THREE.Vector2(1,1),BLOOM_SETTINGS.strength,BLOOM_SETTINGS.radius,BLOOM_SETTINGS.threshold);
+    const resizeBloom=bloom.setSize.bind(bloom);bloom.setSize=(w,h)=>resizeBloom(Math.max(1,Math.round(w*.70)),Math.max(1,Math.round(h*.70)));
+    composer.addPass(bloom);composer.addPass(new ShaderPass(gradingShader));composer.addPass(new OutputPass());fxaa=new ShaderPass(FXAAShader);composer.addPass(fxaa);
   }
   function resize(w,h){width=w;height=h;if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h);fxaa?.uniforms.resolution.value.set(1/(w*renderer.getPixelRatio()),1/(h*renderer.getPixelRatio()));}}
   function apply(requested){
     quality=resolveGraphicsPreset(requested,mobile,supportsHDR);let preset=GRAPHICS_PRESETS[quality];
     if(preset.hdr&&supportsHDR){try{ensureHDR();if(preset.ao)ensureComposer();}catch(error){console.warn('Advanced graphics setup unavailable; using safe quality',error);quality='performance';preset=GRAPHICS_PRESETS.performance;}}
     const hdr=!!(preset.hdr&&environment);
-    scene.environment=hdr?environment.texture:null;scene.environmentIntensity=hdr?.48:1;
-    lights.forEach((l,i)=>{l.intensity=originalLights[i]*(hdr?.78:1);});
-    renderer.toneMappingExposure=hdr?(quality==='cinematic'?.83:1.0):1.12;
+    scene.environment=hdr?environment.texture:null;scene.environmentIntensity=hdr?.43:1;
+    lights.forEach((l,i)=>{l.intensity=originalLights[i]*(hdr?(quality==='cinematic'?.60:.70):1);});
+    renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
     renderer.shadowMap.enabled=quality==='cinematic'||(!mobile&&quality!=='performance');
     renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio||1,preset.pixelRatio));renderer.setSize(width,height,false);resize(width,height);
     pool.setEnabled(preset.reflection);pool.setVisible(quality!=='performance');
-    Object.assign(stats,{quality,requested,supportsHDR,hdr,reflection:preset.reflection,ssao:preset.ao,grading:preset.grade});
+    Object.assign(stats,{quality,requested,supportsHDR,hdr,reflection:preset.reflection,ssao:preset.ao,grading:preset.grade,bloom:preset.bloom});
     try{storage?.setItem('ludo.graphics.v1',quality);}catch{}
     return quality;
   }
   return {get quality(){return quality;},stats,apply,resize,reset(){particles.reset();},
     burst(position,color,count){if(quality!=='performance'&&!reduced)particles.burst(position,color,count);},
-    render(time,delta,tokens){const preset=GRAPHICS_PRESETS[quality];particles.update(time,delta,reduced?0:preset.particles);contact.update(tokens,quality!=='performance');
+    render(time,delta,tokens){const preset=GRAPHICS_PRESETS[quality];particles.update(time,delta,reduced?0:preset.particles);contact.update(tokens,true);
       if(preset.ao&&composer)composer.render(delta);else renderer.render(scene,camera);stats.frames++;}};
 }

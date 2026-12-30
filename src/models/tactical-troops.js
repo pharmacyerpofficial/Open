@@ -1,11 +1,13 @@
 import { batchStaticSiblings } from './batch-static-siblings.js';
 import { TROOP_BY_ID } from '../tactical-rules.js';
 import { cloneSculptedTroop, applyAssetQuality } from './sculpted-assets.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { applySurfaceFinish,accentColor,createClassAccentMaterial } from './visual-style.js';
 
 // Six original miniature fantasy figures. Shared low-poly primitives keep the
 // new collection far lighter than the detailed classic warriors on mobile.
 export function createTacticalTroopFactory({THREE,scene,IS_MOBILE,COLORS,detailTextures,fabricTextures,sculptedAssets}) {
-  const geometries=new Map(),materials=new Map(),qualityMaterials=new Map();
+  const geometries=new Map(),materials=new Map(),qualityMaterials=new Map(),accentMaterials=new Map();
   const detail=IS_MOBILE?12:24;
   const cached=(key,make)=>{
     if(!geometries.has(key)){
@@ -16,7 +18,7 @@ export function createTacticalTroopFactory({THREE,scene,IS_MOBILE,COLORS,detailT
         const normals=geometry.attributes.normal,colors=new Float32Array(normals.count*3);
         for(let i=0;i<normals.count;i++){
           const facing=Math.max(0,normals.getX(i)*-.34+normals.getY(i)*.78+normals.getZ(i)*.52);
-          const shade=.59+facing*.41;
+          const y=geometry.attributes.position.getY(i),height=.94+.06*Math.tanh(y*3);const shade=(.59+facing*.41)*height;
           colors[i*3]=shade;colors[i*3+1]=shade;colors[i*3+2]=shade;
         }
         geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));
@@ -28,10 +30,12 @@ export function createTacticalTroopFactory({THREE,scene,IS_MOBILE,COLORS,detailT
   const material=(color,accent=false)=>{
     const key=color+':'+accent;
     if(!materials.has(key)){
-      const maps=accent?detailTextures?.metal:color===wood?detailTextures?.wood:fabricTextures;
+      const family=color===gold||color===steel?'Steel':color===skin||color===cream?'Skin':color===wood?'Wood':accent?'TEAM_armor':'TEAM_cloth';
+      const maps=/Steel/.test(family)?detailTextures?.metal:color===wood?detailTextures?.wood:color===skin?undefined:fabricTextures;
       const lit=new THREE.MeshStandardMaterial({color,roughness:.95,metalness:0,envMapIntensity:.13,
         ...(maps?{map:maps[0],normalMap:maps[1],aoMap:maps[3],aoMapIntensity:.5,normalScale:new THREE.Vector2(.13,.13)}:{})});
-      const basic=IS_MOBILE?new THREE.MeshBasicMaterial({color,vertexColors:true}):lit;
+      applySurfaceFinish(lit,family);
+      const basic=IS_MOBILE?new THREE.MeshBasicMaterial({color,vertexColors:true,map:maps?.[0]??null}):lit;
       materials.set(key,basic);qualityMaterials.set(basic,{basic,lit});qualityMaterials.set(lit,{basic,lit});
     }
     return materials.get(key);
@@ -40,7 +44,10 @@ export function createTacticalTroopFactory({THREE,scene,IS_MOBILE,COLORS,detailT
   function group(parent,x=0,y=0,z=0){const g=new THREE.Group();g.position.set(x,y,z);parent.add(g);return g;}
   function mesh(parent,geo,color,x=0,y=0,z=0,accent=false){const m=new THREE.Mesh(geo,material(color,accent));m.position.set(x,y,z);m.castShadow=!IS_MOBILE;m.receiveShadow=!IS_MOBILE;parent.add(m);return m;}
   function ball(parent,color,x,y,z,sx,sy=sx,sz=sx){const size=Math.max(sx,sy,sz),segments=IS_MOBILE?(size<.070?6:size<.15?9:14):size<.07?10:size<.15?16:24,rows=segments<=6?4:segments<=10?6:segments<=16?8:14;const m=mesh(parent,cached('sphere:'+segments+':'+rows,()=>new THREE.SphereGeometry(1,segments,rows)),color,x,y,z);m.scale.set(sx,sy,sz);return m;}
-  function box(parent,color,x,y,z,w,h,d,accent=false){return mesh(parent,cached(`box:${w}:${h}:${d}`,()=>new THREE.BoxGeometry(w,h,d)),color,x,y,z,accent);}
+  function box(parent,color,x,y,z,w,h,d,accent=false){
+    const min=Math.min(w,h,d),bevel=min>.11&&Math.max(w,h,d)>.22;
+    return mesh(parent,cached(`box:${w}:${h}:${d}`,()=>bevel?new RoundedBoxGeometry(w,h,d,1,Math.min(.035,min*.18)):new THREE.BoxGeometry(w,h,d)),color,x,y,z,accent);
+  }
   function cylinder(parent,color,x,y,z,rt,rb,h,accent=false){return mesh(parent,cached(`cyl:${rt}:${rb}:${h}`,()=>new THREE.CylinderGeometry(rt,rb,h,detail,1)),color,x,y,z,accent);}
   function cone(parent,color,x,y,z,r,h){return cylinder(parent,color,x,y,z,0,r,h);}
   function ring(parent,color,x,y,z,r,thickness,rx=Math.PI/2,ry=0,rz=0){const m=mesh(parent,cached(`ring:${r}:${thickness}`,()=>new THREE.TorusGeometry(r,thickness,IS_MOBILE?4:6,IS_MOBILE?(r<.13?12:18):detail*2)),color,x,y,z,true);m.rotation.set(rx,ry,rz);return m;}
@@ -120,11 +127,28 @@ export function createTacticalTroopFactory({THREE,scene,IS_MOBILE,COLORS,detailT
   function makeTacticalToken(colorIndex,index,id){
     if(!TROOP_BY_ID[id]||!builders[id])throw new Error('Unknown troop '+id);
     const g=new THREE.Group(),color=COLORS[colorIndex],parts={};g.name=`troop:${id}:${colorIndex}:${index}`;
-    cylinder(g,dark,0,.01,0,.29,.31,.065);cylinder(g,color,0,.051,0,.26,.28,.04,true);ring(g,gold,0,.077,0,.27,.012);
+    cylinder(g,dark,0,.01,0,.29,.31,.065);cylinder(g,color,0,.051,0,.26,.28,.04,true);
+    const medalRing=ring(g,gold,0,.077,0,.27,.012);
+    if(!accentMaterials.has(id)){
+      const lit=createClassAccentMaterial(THREE,id,2.35),basic=new THREE.MeshBasicMaterial({color:accentColor(id)});
+      const pair={lit,basic};accentMaterials.set(id,pair);qualityMaterials.set(lit,pair);qualityMaterials.set(basic,pair);
+    }
+    const accentPair=accentMaterials.get(id);medalRing.material=accentPair.basic;
     const rig=group(g,0,.08,0);let sculpted=null;try{sculpted=cloneSculptedTroop({THREE,assets:sculptedAssets,id,color,detailTextures,fabricTextures});}catch(error){console.warn('Sculpted troop fallback:',id,error.message);}
     if(sculpted){rig.add(sculpted.root);Object.assign(parts,sculpted.parts);rig.scale.setScalar(.96);}else{builders[id](rig,color,parts);rig.scale.setScalar(1.10);}
-    const pulseMaterial=new THREE.MeshBasicMaterial({color:0xffe19a,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide});const aura=new THREE.Mesh(cached('aura',()=>new THREE.RingGeometry(.30,.36,detail*2)),pulseMaterial);aura.rotation.x=-Math.PI/2;aura.position.y=.105;g.add(aura);
-    g.userData={color:colorIndex,tokenIndex:index,troop:id,parts,rig,aura,sculpted:!!sculpted,legs:[],arms:[],swords:[],walking:false,attackTime:0};
+    // Existing crystals/burners glow; other classes receive a small
+    // emblem mounted to the human operator or weapon rig.
+    if(!sculpted&&(parts.crystal?.isMesh||parts.burner?.isMesh)){
+      (parts.crystal?.isMesh?parts.crystal:parts.burner).material=accentPair.basic;
+    }else if(!['balloon','wizard'].includes(id)){
+      const anchor=id==='archer'?parts.bow:parts.operator||parts.body||parts.air||rig;
+      const pin=new THREE.Mesh(cached('class-pin',()=>new THREE.OctahedronGeometry(.038,0)),accentPair.basic);
+      if(id==='archer')pin.position.set(.17,0,.035);else pin.position.set(0,.18,.125);anchor.add(pin);
+    }
+    const breathing=parts.operator||parts.body||null;
+    if(breathing)breathing.userData.restScale=breathing.scale.toArray();
+    const pulseMaterial=new THREE.MeshBasicMaterial({color:accentColor(id),transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide});const aura=new THREE.Mesh(cached('aura',()=>new THREE.RingGeometry(.30,.36,detail*2)),pulseMaterial);aura.rotation.x=-Math.PI/2;aura.position.y=.105;g.add(aura);
+    g.userData={color:colorIndex,tokenIndex:index,troop:id,parts,rig,aura,breathing,sculpted:!!sculpted,legs:[],arms:[],swords:[],walking:false,attackTime:0};
     // Rig nodes remain independent. The only individually animated meshes are
     // the burner/crystal/aura; all other repeated static siblings may batch.
     if(!sculpted)batchStaticSiblings({THREE,root:g,exclude:new Set([parts.burner,parts.crystal,aura].filter(Boolean))});scene.add(g);return g;

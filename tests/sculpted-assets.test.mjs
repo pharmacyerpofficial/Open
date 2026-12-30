@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { surfaceFinish } from '../src/models/visual-style.js';
 import { SCULPTED_IDS,cloneSculptedModel,cloneSculptedTroop,applyAssetQuality } from '../src/models/sculpted-assets.js';
 import { createTacticalTroopFactory } from '../src/models/tactical-troops.js';
 import { updateTacticalPose } from '../src/animations/tactical.js';
@@ -21,7 +22,8 @@ for(const id of SCULPTED_IDS.filter(id=>id!=='keep'))test('Blender '+id+' is a c
  model.userData.rig.traverse(o=>{if(o.isMesh){meshes++;tris+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;colored+=!!o.geometry.attributes.color;assert.ok(o.material.isMeshBasicMaterial);}});
  assert.equal(colored,meshes);assert.ok(tris>2500&&tris<9000);assert.ok(meshes<=46);assert.ok(model.userData.rig.getObjectByName('face'),'every sculpted class has a human face');if(['balloon','horse','tank','dragon'].includes(id))assert.ok(model.userData.parts.operator,'human crew on mount/vehicle');
  make.applyQuality(model,true);
- model.userData.rig.traverse(o=>{if(o.isMesh){assert.ok(o.material.isMeshStandardMaterial);assert.equal(o.material.metalness,0);assert.ok(o.material.roughness>=.94);}});
+ let glowing=0;model.userData.rig.traverse(o=>{if(o.isMesh&&o.material.emissiveIntensity>1.1&&o.material.emissive?.getHex()!==0)glowing++;});assert.ok(glowing>0,'class accent exists on the unit itself');
+ model.userData.rig.traverse(o=>{if(o.isMesh){assert.ok(o.material.isMeshStandardMaterial);const expected=surfaceFinish(o.material.name);if(o.material.name){assert.equal(o.material.metalness,expected.metalness);assert.equal(o.material.roughness,expected.roughness);}else assert.ok(o.material.emissiveIntensity>1);}});
  for(let i=0;i<30;i++)updateTacticalPose({THREE,warrior:model,time:i/30,delta:1/30,walking:i<15,phase:i*.3,idle:i*.1});
  model.updateMatrixWorld(true);model.traverse(o=>assert.ok(o.matrixWorld.elements.every(Number.isFinite)));
  let bound=new THREE.Box3().setFromObject(model);assert.ok(bound.max.y<2.5&&bound.min.y>-.1);

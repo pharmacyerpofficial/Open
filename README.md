@@ -83,3 +83,9 @@ The second command makes an offline studio render of the actual exported models 
 ## Matte human-led combat update
 
 Every unit is human-led, including a visible pilot in the balloon basket, a commander in the tank hatch, a mounted dragon rider, cavalry rider, human wizard and human archer. Painted armor, worn leather, stone and cloth use matte roughness, zero metallic reflection and restrained specular response; only the decorative water retains its optional planar reflection. Animated combat poses include a dip/swing, cavalry lunge, armored recoil, magic staff swing, bow recoil and dragon wing flare. Combat outcomes are resolved in rules, not by the animation; the HUD announces the measured roll and the required value.
+
+## Shared cinematic and showcase polish
+
+The shared visual style now classifies bare metal (roughness 0.30, metalness 0.70), painted armor (0.68/0.26), cloth and leather (0.89/0), and organic surfaces (0.66/0). Only equipment has a restrained metallic sheen; skin and clothing remain matte. A single cached, baked height gradient darkens the underside of every sculpted troop. Larger procedural backup boxes use one-segment rounded bevels, and all six classes have signature accent colors on unit emblems/crystals and base rings.
+
+ACES tone mapping uses exposure 1.1. Cinematic adds a bounded, reduced-resolution UnrealBloomPass (strength 0.34, radius 0.32, threshold 1.35) before grading, plus soft shadows and FXAA. Balanced uses PBR when HDR is supported but skips bloom and SSAO; Performance keeps low-cost textured baked shading. Contact shadows use a shared instanced draw in all three presets. The showcase has its own small, antialiased dark studio, warm key/cool fill/rim lights, reusable metallic rune-ring turntable, class-colored dust and subtle breathing animation. It renders only while the troop collection is visible. No new packages, paid services or gameplay-rule changes.

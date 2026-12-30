@@ -238,7 +238,7 @@ function makePlayers(){graphics.reset();matchGeneration++;activeMove=null;active
    if(g){scene.remove(g);g.userData.aura?.material.dispose();}
    g=id?makeTacticalToken(pl.color,t,id):makeToken(pl.color,t);cache[index]=g;
   }
-  if(id)makeTacticalToken.applyQuality(g,graphics.quality==='cinematic');
+  if(id)makeTacticalToken.applyQuality(g,graphics.quality==='cinematic'||graphics.quality==='balanced'&&graphics.stats.hdr);
   tokenMeshes[index]=g;g.visible=true;g.userData.walking=false;g.userData.attackTime=0;g.userData.landTime=0;g.userData.abilityTime=0;g.userData.target=homePosition(pl.color,t);g.position.copy(g.userData.target);g.position.y=.45;
   g.traverse(o=>{if(o.isMesh&&o!==g.userData.aura)tokenPickables.push(o)});
  }
@@ -583,7 +583,7 @@ function applySceneryLighting(cinematic){
  });
  arenaFloor.receiveShadow=cinematic;sun.castShadow=cinematic||!IS_MOBILE;
 }
-function showGraphicsHint(quality){document.querySelector('#graphicsHint').textContent=quality==='cinematic'?'HDRI, real reflection, SSAO & cinematic grade':quality==='balanced'?'Textured terrain, HDR lighting & particles':'Android-safe lightweight graphics';}
+function showGraphicsHint(quality){document.querySelector('#graphicsHint').textContent=quality==='cinematic'?'HDRI, bloom, reflection, SSAO & cinematic grade':quality==='balanced'?'Textured terrain, HDR lighting & particles':'Android-safe lightweight graphics';}
 function applyGraphics(){
  const actual=graphics.apply(graphicsSelect.value);
  graphicsSelect.value=matchGraphics.value=actual;
@@ -594,7 +594,7 @@ function applyGraphics(){
  groundBasic.map=groundColor;groundBasic.needsUpdate=true;
  arenaFloor.material=cinematic?groundPBR:groundBasic;
  applySceneryLighting(cinematic);
- for(const token of tacticalTokens)if(token)makeTacticalToken.applyQuality(token,cinematic);
+ for(const token of tacticalTokens)if(token)makeTacticalToken.applyQuality(token,cinematic||actual==='balanced'&&graphics.stats.hdr);
  showGraphicsHint(actual);
 }
 graphicsSelect.addEventListener('change',()=>showGraphicsHint(graphicsSelect.value));

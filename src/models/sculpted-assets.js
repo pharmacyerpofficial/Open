@@ -1,4 +1,5 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { applySurfaceFinish,accentColor,bakeAssetHeightGradient } from './visual-style.js';
 export const SCULPTED_IDS=['balloon','horse','tank','wizard','archer','dragon','keep'];
 const pivots={
   balloon:{air:'air',burner:'burner'},
@@ -26,21 +27,23 @@ export async function loadSculptedAssets(base=import.meta.env?.BASE_URL??'/',tim
 }
 
 const variants=new WeakMap(),meshVariants=new WeakMap();
-export function cloneSculptedModel({THREE,template,color,detailTextures,fabricTextures}){
+export function cloneSculptedModel({THREE,template,color,detailTextures,fabricTextures,id}){
+  if(id)bakeAssetHeightGradient(THREE,template);
   const root=template.clone(true);
   root.traverse(o=>{
     if(!o.isMesh)return;
     const source=o.material;
     if(!source||Array.isArray(source))throw new Error('Unexpected asset material configuration');
     let entries=variants.get(source);if(!entries){entries=new Map();variants.set(source,entries);}
-    const key=color+':'+(detailTextures?'textured':'plain');
+    const key=color+':'+(detailTextures?'textured':'plain')+':'+(id??'scenery');
     if(!entries.has(key)){
       const lit=source.clone(),name=source.name||'';
       if(name.startsWith('TEAM_')){
         lit.color.setHex(color).lerp(new THREE.Color(0x756952),.19);
         if(name==='TEAM_dark')lit.color.multiplyScalar(.39);
       }
-      lit.roughness=.95;lit.metalness=0;lit.envMapIntensity=.13;
+      applySurfaceFinish(lit,name);
+      if(id&&/Crystal|Ember/i.test(name)){lit.emissive.setHex(accentColor(id));lit.emissiveIntensity=2.15;lit.color.setHex(accentColor(id));}
       const maps=/Stone/i.test(name)?detailTextures?.stone:/Wood|Leather/i.test(name)?detailTextures?.wood:/Gold|Steel|armor/i.test(name)?detailTextures?.metal:/cloth|Beard|Hair/i.test(name)?fabricTextures:undefined;
       if(maps&&o.geometry.attributes.uv){
         lit.map=maps[0];lit.normalMap=maps[1];lit.roughnessMap=null;lit.aoMap=maps[3];lit.aoMapIntensity=.55;
@@ -60,7 +63,7 @@ export function applyAssetQuality(mesh,cinematic){
 }
 export function cloneSculptedTroop({THREE,assets,id,color,detailTextures,fabricTextures}){
   const template=assets?.[id];if(!template||!pivots[id])return null;
-  const root=cloneSculptedModel({THREE,template,color,detailTextures,fabricTextures}),parts={};
+  const root=cloneSculptedModel({THREE,template,color,detailTextures,fabricTextures,id}),parts={};
   for(const [key,names] of Object.entries(pivots[id])){
     if(Array.isArray(names)){parts[key]=names.map(name=>root.getObjectByName(name));if(parts[key].some(x=>!x))return null;}
     else{parts[key]=root.getObjectByName(names);if(!parts[key])return null;}
