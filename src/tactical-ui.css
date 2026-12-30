@@ -47,3 +47,5 @@ body:has(#world:not(.hidden)):before{display:none}
 .graphics-option{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:9px 12px 0;padding:9px 11px;background:#253553;border:1px solid #536fa7;border-radius:10px;color:#dce7ff}.graphics-option span{display:grid;gap:3px}.graphics-option b{font-size:10px;letter-spacing:.10em}.graphics-option small{font-size:9px;color:#b5c5e7}.graphics-option select{max-width:48%;min-height:38px;padding:4px 6px;border:1px solid #6b8cce;border-radius:8px;background:#172641;color:#fff;font-size:11px;}
 
 #matchGraphics{flex-shrink:0;max-width:107px;min-height:44px;padding:4px 6px;border:1px solid #6984bc;border-radius:8px;background:#18294b;color:#e5eeff;font-size:11px;pointer-events:auto;cursor:pointer;}
+
+.troop-preview-stage{min-height:220px}.troop-preview{height:220px;}@media(min-width:700px) and (orientation:landscape){.troop-preview-stage{min-height:210px}.troop-preview{height:210px}}

@@ -38,7 +38,7 @@ const camera=new THREE.PerspectiveCamera(IS_MOBILE?52:38,innerWidth/innerHeight,
 const hemisphere=new THREE.HemisphereLight(0xe7f2ff,0x526344,2.1);scene.add(hemisphere);
 const ambient=new THREE.AmbientLight(0xffffff,0.55);scene.add(ambient);
 const fill=new THREE.DirectionalLight(0xfff4df,1.65);fill.position.set(12,10,-10);scene.add(fill);
-const sun=new THREE.DirectionalLight(0xfff1d9,3.0);sun.position.set(-9,18,12);sun.castShadow=!IS_MOBILE;sun.shadow.mapSize.set(IS_MOBILE?512:1280,IS_MOBILE?512:1280);sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.025;sun.shadow.camera.left=-14;sun.shadow.camera.right=14;sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xfff1d9,3.0);sun.position.set(-9,18,12);sun.castShadow=!IS_MOBILE;sun.shadow.mapSize.set(IS_MOBILE?768:1280,IS_MOBILE?768:1280);sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.025;sun.shadow.camera.left=-14;sun.shadow.camera.right=14;sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;scene.add(sun);
 setStartupStage('Preparing arena materials');
 await yieldToBrowser();
 setStartupStage('Generating procedural ground maps');
@@ -179,9 +179,9 @@ const graphics=createArenaGraphics({THREE,renderer,scene,camera,mobile:IS_MOBILE
 window.__ludoGraphics=graphics.stats;
 const graphicsSelect=document.querySelector('#graphicsQuality'),matchGraphics=document.querySelector('#matchGraphics');graphicsSelect.value=matchGraphics.value=graphics.quality;
 const groundBasic=arenaFloor.material,groundColor=detailTextures.grass[0].clone(),groundNormal=detailTextures.grass[1].clone(),groundRough=detailTextures.grass[2].clone(),groundAO=detailTextures.grass[3].clone();
-for(const map of [groundColor,groundNormal,groundRough,groundAO])map.repeat.set(70,70);
-const groundPBR=new THREE.MeshStandardMaterial({color:0x477d35,map:groundColor,normalMap:groundNormal,roughnessMap:groundRough,aoMap:groundAO,aoMapIntensity:.8,normalScale:new THREE.Vector2(.20,.20),roughness:1,side:THREE.DoubleSide,fog:false});
-const troopPreview=createTroopPreview({THREE,container:document.querySelector('#troopPreview'),label:document.querySelector('#troopPreviewName'),fallback:document.querySelector('#troopPreviewFallback')});
+for(const map of [groundColor,groundNormal,groundRough,groundAO])map.repeat.set(9,9);
+const groundPBR=new THREE.MeshStandardMaterial({color:0x77a94b,vertexColors:true,map:groundColor,normalMap:groundNormal,roughnessMap:groundRough,aoMap:groundAO,aoMapIntensity:.8,normalScale:new THREE.Vector2(.20,.20),roughness:1,side:THREE.DoubleSide,fog:false});
+const troopPreview=createTroopPreview({THREE,container:document.querySelector('#troopPreview'),label:document.querySelector('#troopPreviewName'),fallback:document.querySelector('#troopPreviewFallback'),detailTextures,fabricTextures});
 const lobby=installTacticalLobby({doc:document,storage:browserStorage,onPreview:id=>troopPreview.select(id),onMove:t=>{if(!players[turn]?.isCpu)moveToken(t)}});
 function homePosition(color,t){const [x,y]=BASES[color][t];return posCell(x,y)}
 function tokenCell(color,v){if(v<0)return null;if(v>=52)return LANES[color][Math.min(5,v-52)];return TRACK[(STARTS[color]-v+52)%52]}
@@ -373,7 +373,7 @@ function rollDice(){
  };
  requestAnimationFrame(tick);
 }
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();graphics.resize(w,h);const v=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));const dist=IS_MOBILE?27:Math.max(9/v,9/(v*camera.aspect))*1.02;const dir=new THREE.Vector3(IS_MOBILE?12:17,IS_MOBILE?34:20,IS_MOBILE?14:21).normalize();camera.position.copy(dir.multiplyScalar(dist));camera.lookAt(0,0,0);}addEventListener('resize',resize);resize();
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;if(IS_MOBILE&&w/h>1.2)camera.setViewOffset(w,h,Math.round(w*.075),Math.round(h*.047),w,h);else if(IS_MOBILE)camera.setViewOffset(w,h,0,Math.round(h*.035),w,h);else camera.clearViewOffset();camera.updateProjectionMatrix();graphics.resize(w,h);const v=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));const dist=IS_MOBILE?27:Math.max(9/v,9/(v*camera.aspect))*1.02;const dir=new THREE.Vector3(IS_MOBILE?12:17,IS_MOBILE?34:20,IS_MOBILE?14:21).normalize();camera.position.copy(dir.multiplyScalar(dist));camera.lookAt(0,0,0);}addEventListener('resize',resize);resize();
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),tokenPickables=[];
 function setPointerRay(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-(e.clientY-r.top)/r.height*2+1;raycaster.setFromCamera(pointer,camera);}
 renderer.domElement.addEventListener('pointerdown',e=>{
@@ -406,15 +406,16 @@ renderer.domElement.addEventListener('pointermove',e=>{if(!dieDragging||e.pointe
  const activePointers=new Map();let gesture=null;
  const cameraTarget=new THREE.Vector3(0,0,0);
  const initialSpherical=new THREE.Spherical().setFromVector3(camera.position.clone().sub(cameraTarget));
- let cameraRadius=IS_MOBILE?39:THREE.MathUtils.clamp(initialSpherical.radius,13,42);
+ let cameraRadius=IS_MOBILE?(camera.aspect>1.2?27:41):THREE.MathUtils.clamp(initialSpherical.radius,13,42);
  let cameraTheta=initialSpherical.theta;
  // Keep the camera above the board: never allow an underside/back-of-board view.
  let cameraPhi=IS_MOBILE?THREE.MathUtils.degToRad(45):THREE.MathUtils.clamp(initialSpherical.phi,THREE.MathUtils.degToRad(45),THREE.MathUtils.degToRad(75));
- const MIN_CAMERA_DISTANCE=IS_MOBILE?36:15,MAX_CAMERA_DISTANCE=IS_MOBILE?50:36;
+ const minCameraDistance=()=>IS_MOBILE?(camera.aspect>1.2?23:36):15,MAX_CAMERA_DISTANCE=IS_MOBILE?54:36;
  const MIN_CAMERA_PHI=THREE.MathUtils.degToRad(45),MAX_CAMERA_PHI=THREE.MathUtils.degToRad(75);
- function updateOrbitCamera(){cameraRadius=THREE.MathUtils.clamp(cameraRadius,MIN_CAMERA_DISTANCE,MAX_CAMERA_DISTANCE);cameraPhi=THREE.MathUtils.clamp(cameraPhi,MIN_CAMERA_PHI,MAX_CAMERA_PHI);camera.position.setFromSpherical(new THREE.Spherical(cameraRadius,cameraPhi,cameraTheta)).add(cameraTarget);camera.lookAt(cameraTarget);}
-  function resetMobileCamera(){if(!IS_MOBILE)return;cameraRadius=Math.min(MAX_CAMERA_DISTANCE,Math.max(39,39*.52/camera.aspect));cameraTheta=initialSpherical.theta;cameraPhi=THREE.MathUtils.degToRad(45);updateOrbitCamera();}
+ function updateOrbitCamera(){cameraRadius=THREE.MathUtils.clamp(cameraRadius,minCameraDistance(),MAX_CAMERA_DISTANCE);cameraPhi=THREE.MathUtils.clamp(cameraPhi,MIN_CAMERA_PHI,MAX_CAMERA_PHI);camera.position.setFromSpherical(new THREE.Spherical(cameraRadius,cameraPhi,cameraTheta)).add(cameraTarget);camera.lookAt(cameraTarget);}
+  function resetMobileCamera(){if(!IS_MOBILE)return;cameraRadius=camera.aspect>1.2?29:Math.min(MAX_CAMERA_DISTANCE,Math.max(41,41*.52/camera.aspect));cameraTheta=initialSpherical.theta;cameraPhi=THREE.MathUtils.degToRad(camera.aspect>1.2?50:45);updateOrbitCamera();}
  updateOrbitCamera();
+ addEventListener('resize',()=>{if(IS_MOBILE)resetMobileCamera();else updateOrbitCamera();});
  function pointerDistance(){const p=[...activePointers.values()];return Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);}
  renderer.domElement.style.touchAction='none';
  renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
@@ -491,7 +492,7 @@ document.querySelector('#roll').onclick=()=>{if(!players[turn]?.isCpu)rollDice()
 window.__registerLudoStart(startGameFromMenu);
 // Mobile compatibility fallback: preserve each material's real colour and diffuse maps,
 // but avoid the Android standard/physical lighting shader that produced black surfaces.
-const mobileMaterials=new Map(),convertedMaterials=new Map();
+const mobileMaterials=new Map(),convertedMaterials=new Map(),scenicMaterials=new Map(),shadowDefaults=new Map();
 if(IS_MOBILE){
  scene.fog=null;
  scene.traverse(o=>{
@@ -499,11 +500,32 @@ if(IS_MOBILE){
   const original=o.material,source=Array.isArray(original)?original:[original];
   const converted=source.map(m=>{
    if(!m||!(m.isMeshStandardMaterial||m.isMeshPhysicalMaterial||m.isMeshPhongMaterial||m.isMeshLambertMaterial))return m;
-   if(!convertedMaterials.has(m))convertedMaterials.set(m,new THREE.MeshBasicMaterial({color:m.color?.clone()??0xffffff,vertexColors:!!m.vertexColors,side:m.side,transparent:!!m.transparent,opacity:m.opacity,alphaTest:m.alphaTest,depthWrite:m.depthWrite,depthTest:m.depthTest,wireframe:!!m.wireframe}));
+   if(!convertedMaterials.has(m))convertedMaterials.set(m,new THREE.MeshBasicMaterial({color:m.color?.clone()??0xffffff,map:m.map?.isDataTexture?m.map:null,vertexColors:!!m.vertexColors,side:m.side,transparent:!!m.transparent,opacity:m.opacity,alphaTest:m.alphaTest,depthWrite:m.depthWrite,depthTest:m.depthTest,wireframe:!!m.wireframe}));
    return convertedMaterials.get(m);
   });
   if(converted.some((m,i)=>m!==source[i]))mobileMaterials.set(o,{original,fallback:Array.isArray(original)?converted:converted[0]});
  });
+}
+// Scenic meshes share baked colors in the fast mode and PBR lighting in the
+// explicit cinematic mode. Large lake/backdrop planes never cast shadows.
+function applySceneryLighting(cinematic){
+ const environment=window.__ludoModels.environment;
+ const roots=[boardModelSlots.ground.value.dressing,...Object.values(environment||{}).map(slot=>slot.group)];
+ for(const root of roots){if(!root)continue;root.traverse(mesh=>{
+  if(!mesh.isMesh)return;
+  if(!scenicMaterials.has(mesh)&&mesh.material.isMeshBasicMaterial&&!mesh.material.transparent){
+   const base=mesh.material,lit=new THREE.MeshStandardMaterial({color:base.color,map:base.map,vertexColors:base.vertexColors,roughness:.87,side:base.side});
+   scenicMaterials.set(mesh,{base,lit});
+  }
+  const pair=scenicMaterials.get(mesh);if(pair)mesh.material=cinematic?pair.lit:pair.base;
+  mesh.castShadow=cinematic;mesh.receiveShadow=cinematic;
+ });}
+ for(const name of ['track','territories','lanes','center'])boardModelSlots[name].group.traverse(mesh=>{
+   if(!mesh.isMesh||mesh.material?.transparent)return;
+   if(!shadowDefaults.has(mesh))shadowDefaults.set(mesh,{cast:mesh.castShadow,receive:mesh.receiveShadow});
+   const orig=shadowDefaults.get(mesh);mesh.castShadow=cinematic||orig.cast;mesh.receiveShadow=cinematic||orig.receive;
+ });
+ arenaFloor.receiveShadow=cinematic;sun.castShadow=cinematic||!IS_MOBILE;
 }
 function showGraphicsHint(quality){document.querySelector('#graphicsHint').textContent=quality==='cinematic'?'HDRI, real reflection, SSAO & cinematic grade':quality==='balanced'?'Textured terrain, HDR lighting & particles':'Android-safe lightweight graphics';}
 function applyGraphics(){
@@ -513,8 +535,9 @@ function applyGraphics(){
  for(const [mesh,{original,fallback}] of mobileMaterials)mesh.material=cinematic?original:fallback;
  // The plain Android floor is retained in Performance; Balanced uses a
  // textured unlit floor and Cinematic gets the full normal/roughness/AO set.
- groundBasic.map=actual==='performance'?null:groundColor;groundBasic.needsUpdate=true;
+ groundBasic.map=groundColor;groundBasic.needsUpdate=true;
  arenaFloor.material=cinematic?groundPBR:groundBasic;
+ applySceneryLighting(cinematic);
  for(const token of tacticalTokens)if(token)makeTacticalToken.applyQuality(token,cinematic);
  showGraphicsHint(actual);
 }
@@ -523,7 +546,7 @@ matchGraphics.addEventListener('change',()=>{graphicsSelect.value=matchGraphics.
 showGraphicsHint(graphicsSelect.value);
 renderHud();animate();
 // Add optional scenery after the game loop is running, without blocking arena boot.
-setTimeout(()=>{try{const environment=buildArenaVegetation({THREE,scene,IS_MOBILE,surfaceColorMap,surfaceNormalMap,mat});window.__ludoModels.environment=environment.slots;window.__ludoModels.replaceEnvironmentPart=environment.replacePart;window.__ludoModels.registerEnvironmentVariant=environment.registerVariant;window.__ludoModels.setEnvironmentVariant=environment.setVariant;}catch(error){console.warn('Deferred scenery skipped:',error);}},900);
+setTimeout(()=>{try{const environment=buildArenaVegetation({THREE,scene,IS_MOBILE,surfaceColorMap,surfaceNormalMap,mat});window.__ludoModels.environment=environment.slots;window.__ludoModels.replaceEnvironmentPart=environment.replacePart;window.__ludoModels.registerEnvironmentVariant=environment.registerVariant;window.__ludoModels.setEnvironmentVariant=environment.setVariant;applySceneryLighting(graphics.quality==='cinematic');}catch(error){console.warn('Deferred scenery skipped:',error);}},900);
 
 }
 

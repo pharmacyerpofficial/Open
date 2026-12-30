@@ -1,18 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-
-const root = new URL('../', import.meta.url);
-const [environment, hills] = await Promise.all([
-  readFile(new URL('src/models/environment.js', root), 'utf8'),
-  readFile(new URL('src/models/environment-hills.js', root), 'utf8')
-]);
-
-test('distant foothills are a separately replaceable scenery model', () => {
-  assert.match(environment, /hills:createModelSlot\('environment-hills'/);
-  assert.match(environment, /hills:buildEnvironmentHills/);
-  assert.match(hills, /export function buildEnvironmentHills/);
-  assert.match(hills, /new THREE\.InstancedMesh/);
-  assert.match(hills, /IS_MOBILE \? 12 : 18/);
-  assert.match(hills, /hills\.frustumCulled = false/);
+import * as THREE from 'three';
+import { buildEnvironmentHills } from '../src/models/environment-hills.js';
+const environment=await readFile(new URL('../src/models/environment.js',import.meta.url),'utf8');
+test('distant islands remain separately replaceable, instanced and outside the board',()=>{
+  assert.match(environment,/hills:createModelSlot\('environment-hills'/);
+  for(const mobile of [true,false]){
+    const scene=new THREE.Scene();buildEnvironmentHills({THREE,scene,IS_MOBILE:mobile});
+    assert.equal(scene.children.length,2);
+    const matrix=new THREE.Matrix4(),pos=new THREE.Vector3();
+    for(const batch of scene.children){
+      assert.ok(batch.isInstancedMesh);assert.equal(batch.count,mobile?8:12);
+      for(let i=0;i<batch.count;i++){batch.getMatrixAt(i,matrix);pos.setFromMatrixPosition(matrix);assert.ok(Math.hypot(pos.x,pos.z)>25);}
+    }
+  }
 });

@@ -1,25 +1,24 @@
-export function buildEnvironmentTrees(args){
-const {THREE,scene,IS_MOBILE,surfaceColorMap,surfaceNormalMap,mat}=args;
-// Decorative miniature trees and rocks around the arena.
-// Build each tree part as a GPU-instanced batch: same silhouettes, far fewer draw calls.
-const trunk=IS_MOBILE?new THREE.MeshBasicMaterial({color:0x704326}):mat(0x704326),leafMats=[mat(0x28743b,.9),mat(0x3b9146,.88),mat(0x65a94b,.9)],leafHighlight=mat(0x8bc85a,.82);
-function buildTreeInstances(){
- const count=IS_MOBILE?26:36,dummy=new THREE.Object3D();
- const trunkGeo=new THREE.CylinderGeometry(.105,.19,.92,7);
- const tierGeo=[0,1,2].map(k=>new THREE.ConeGeometry(.66-k*.105,.92-k*.08,7,2));
- const crownGeo=new THREE.IcosahedronGeometry(.23,1);
- const trunkBatch=new THREE.InstancedMesh(trunkGeo,trunk,count);
- const tierBatches=tierGeo.map(g=>new THREE.InstancedMesh(g,IS_MOBILE?new THREE.MeshBasicMaterial({color:0xffffff}):new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9,map:surfaceColorMap,normalMap:surfaceNormalMap}),count));
- const crownBatch=new THREE.InstancedMesh(crownGeo,IS_MOBILE?new THREE.MeshBasicMaterial({color:0xffffff}):new THREE.MeshStandardMaterial({color:0xffffff,roughness:.82,map:surfaceColorMap}),count);
+import { bakeShade, PLAYFIELD_HALF } from './kingdom-landscape.js';
+export function buildEnvironmentTrees({THREE,scene,IS_MOBILE}){
+ const count=IS_MOBILE?22:32,dummy=new THREE.Object3D();
+ const bark=bakeShade(THREE,new THREE.CylinderGeometry(.10,.20,1.1,8),.52);
+ const crown=bakeShade(THREE,new THREE.IcosahedronGeometry(1,IS_MOBILE?1:2),.45);
+ const trunkBatch=new THREE.InstancedMesh(bark,new THREE.MeshBasicMaterial({color:0x815437,vertexColors:true}),count);
+ const leaves=new THREE.InstancedMesh(crown,new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true}),count*5);
+ const palette=[0x55963c,0x6aa642,0x3d783a,0x8fb74d,0x4c9548];
+ let n=0;
  for(let i=0;i<count;i++){
-  const a=i/42*Math.PI*2,r=9.4+(i%3)*.35,x=Math.cos(a)*r,z=Math.sin(a)*r,scale=.75+(i%4)*.09,base=-.105*scale,tone=Math.abs(Math.floor(x*3+z*5))%3;
-  dummy.position.set(x,base+.46*scale,z);dummy.rotation.set(0,0,0);dummy.scale.setScalar(scale);dummy.updateMatrix();trunkBatch.setMatrixAt(i,dummy.matrix);
-  for(let k=0;k<3;k++){
-   dummy.position.set(x,base+(1.02+k*.39)*scale,z);dummy.rotation.set(0,(k%2)*.22,0);dummy.scale.setScalar(scale);dummy.updateMatrix();tierBatches[k].setMatrixAt(i,dummy.matrix);tierBatches[k].setColorAt(i,new THREE.Color([0x28743b,0x3b9146,0x65a94b][tone]));
-  }
-  dummy.position.set(x-.17*scale,base+1.82*scale,z+.12*scale);dummy.rotation.set(0,0,0);dummy.scale.set(scale,scale*.72,scale*.9);dummy.updateMatrix();crownBatch.setMatrixAt(i,dummy.matrix);crownBatch.setColorAt(i,new THREE.Color(0x8bc85a));
+  const a=i/count*Math.PI*2,r=9.2+(i%2)*.28,x=Math.cos(a)*r,z=Math.sin(a)*r;
+  // Keep trees clear of the playable cross, the reflecting pool and all towers.
+  if(Math.abs(x)<PLAYFIELD_HALF&&Math.abs(z)<PLAYFIELD_HALF||Math.abs(z-8.35)<.85&&Math.abs(x)<5.6||Math.abs(x)>7.7&&Math.abs(z)>7.7)continue;
+  const s=.77+(i%4)*.10;
+  dummy.position.set(x,.13*s-.40,z);dummy.rotation.set(.045*Math.sin(i),a,.05*Math.cos(i));dummy.scale.set(s,s,s);dummy.updateMatrix();trunkBatch.setMatrixAt(n,dummy.matrix);
+  for(let j=0;j<5;j++){
+    const theta=j*2.399+i*.7,rad=j===0?0:.35*s;
+    dummy.position.set(x+Math.cos(theta)*rad,.46+s*(j===0?.84:.50+(j%2)*.12),z+Math.sin(theta)*rad);
+    dummy.rotation.set(.12*j,theta,.09*j);const q=(j===0?.64:.52)*s;dummy.scale.set(q,q*(j===0?1.15:.9),q);dummy.updateMatrix();leaves.setMatrixAt(n*5+j,dummy.matrix);leaves.setColorAt(n*5+j,new THREE.Color(palette[(i+j)%palette.length]));
+  }n++;
  }
- for(const batch of [trunkBatch,...tierBatches,crownBatch]){batch.instanceMatrix.needsUpdate=true;batch.castShadow=!IS_MOBILE;batch.receiveShadow=!IS_MOBILE;scene.add(batch);}
-}
-buildTreeInstances();
+ trunkBatch.count=n;leaves.count=n*5;
+ for(const mesh of [trunkBatch,leaves]){mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.computeBoundingSphere();mesh.castShadow=!IS_MOBILE;scene.add(mesh);}
 }

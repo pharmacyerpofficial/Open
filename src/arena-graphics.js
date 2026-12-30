@@ -4,6 +4,7 @@ import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
+import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { GRAPHICS_PRESETS, resolveGraphicsPreset } from './graphics-quality.js';
 
 // An original, linear floating-point equirectangular sky (HDRI): blue upper
@@ -101,7 +102,7 @@ const gradingShader={
 export function createArenaGraphics({THREE,renderer,scene,camera,mobile,lights,storage}) {
   const supportsHDR=renderer.extensions.has('EXT_color_buffer_float')||renderer.extensions.has('EXT_color_buffer_half_float');
   let saved;try{saved=storage?.getItem('ludo.graphics.v1');}catch{}
-  let quality=resolveGraphicsPreset(saved,mobile,supportsHDR),environment=null,composer=null,ao=null;
+  let quality=resolveGraphicsPreset(saved,mobile,supportsHDR),environment=null,composer=null,ao=null,fxaa=null;
   const radial=softTexture(THREE),particles=createParticles(THREE,scene,radial),contact=createContactShadows(THREE,scene,radial),pool=createPool(THREE,scene);
   const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   const stats={quality,requested:quality,supportsHDR,hdr:false,reflection:false,ssao:false,grading:false,frames:0};
@@ -119,17 +120,17 @@ export function createArenaGraphics({THREE,renderer,scene,camera,mobile,lights,s
     // Do not re-render reflections or translucent effects into the AO normals pass.
     const override=ao.overrideVisibility.bind(ao);
     ao.overrideVisibility=()=>{override();scene.traverse(o=>{if(o.isReflector||(o.isMesh&&(Array.isArray(o.material)?o.material.every(m=>m.transparent):o.material?.transparent)))o.visible=false;});};
-    composer.addPass(ao);composer.addPass(new ShaderPass(gradingShader));composer.addPass(new OutputPass());
+    composer.addPass(ao);composer.addPass(new ShaderPass(gradingShader));composer.addPass(new OutputPass());fxaa=new ShaderPass(FXAAShader);composer.addPass(fxaa);
   }
-  function resize(w,h){width=w;height=h;if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h);}}
+  function resize(w,h){width=w;height=h;if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h);fxaa?.uniforms.resolution.value.set(1/(w*renderer.getPixelRatio()),1/(h*renderer.getPixelRatio()));}}
   function apply(requested){
     quality=resolveGraphicsPreset(requested,mobile,supportsHDR);let preset=GRAPHICS_PRESETS[quality];
     if(preset.hdr&&supportsHDR){try{ensureHDR();if(preset.ao)ensureComposer();}catch(error){console.warn('Advanced graphics setup unavailable; using safe quality',error);quality='performance';preset=GRAPHICS_PRESETS.performance;}}
     const hdr=!!(preset.hdr&&environment);
     scene.environment=hdr?environment.texture:null;scene.environmentIntensity=hdr?.72:1;
     lights.forEach((l,i)=>{l.intensity=originalLights[i]*(hdr?.78:1);});
-    renderer.toneMappingExposure=hdr?1.0:1.12;
-    renderer.shadowMap.enabled=!mobile&&quality!=='performance';
+    renderer.toneMappingExposure=hdr?(quality==='cinematic'?.83:1.0):1.12;
+    renderer.shadowMap.enabled=quality==='cinematic'||(!mobile&&quality!=='performance');
     renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio||1,preset.pixelRatio));renderer.setSize(width,height,false);resize(width,height);
     pool.setEnabled(preset.reflection);pool.setVisible(quality!=='performance');
     Object.assign(stats,{quality,requested,supportsHDR,hdr,reflection:preset.reflection,ssao:preset.ao,grading:preset.grade});

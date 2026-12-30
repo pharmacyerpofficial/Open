@@ -1,35 +1,30 @@
+import { createIslandSurface, createCliffGeometry, buildKingdomDressing, ISLAND_HALF } from './kingdom-landscape.js';
 export function buildBoardGround(args){
-const {THREE,scene,IS_MOBILE,detailTextures,mat,box,sphere,posCell,TRACK,SAFE,STARTS,COLORS,STAR_COLORS,BASES,LANES,gold,darkstone}=args;
-// Stone arena floor and perimeter: trees now stand on continuous ground.
-// Procedural grass surface detail: color + tangent-space normal maps, with no added geometry.
-const arenaGroundMaterial=new THREE.MeshBasicMaterial({color:0x477d35,side:THREE.DoubleSide,fog:false,depthWrite:true});
-// Use an unlit base for the mobile ground so the terrain cannot collapse to black
-// when device lighting/shadow precision is limited; texture detail remains visible.
-const arenaFloor=new THREE.Mesh(new THREE.PlaneGeometry(240,240),arenaGroundMaterial);arenaFloor.rotation.x=-Math.PI/2;arenaFloor.position.y=-.42;arenaFloor.frustumCulled=false;arenaFloor.receiveShadow=false;arenaFloor.renderOrder=-5;scene.add(arenaFloor);
-// Open-world presentation: no enclosing arena ring, perimeter pillars,
-// gatehouses, standards or stadium dressing.
-// Floating grassy island with a layered earth/stone edge.
-function roundedSlab(w,d,h,r,material,y){const sh=new THREE.Shape();sh.moveTo(-w/2+r,-d/2);sh.lineTo(w/2-r,-d/2);sh.quadraticCurveTo(w/2,-d/2,w/2,-d/2+r);sh.lineTo(w/2,d/2-r);sh.quadraticCurveTo(w/2,d/2,w/2-r,d/2);sh.lineTo(-w/2+r,d/2);sh.quadraticCurveTo(-w/2,d/2,-w/2,d/2-r);sh.lineTo(-w/2,-d/2+r);sh.quadraticCurveTo(-w/2,-d/2,-w/2+r,-d/2);const geo=new THREE.ExtrudeGeometry(sh,{depth:h,bevelEnabled:true,bevelSegments:5,steps:1,bevelSize:.075,bevelThickness:.075,curveSegments:12});geo.translate(0,0,-h/2);const mesh=new THREE.Mesh(geo,material);mesh.rotation.x=-Math.PI/2;mesh.position.y=y;mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);return mesh}
-// Seamless ground replaces the raised square island and its visible stone rim.
-const ground=arenaFloor;
-// Repeated grass flecks share one instanced draw call.
-const grassCount=IS_MOBILE?48:90;
-const grassGeometry=new THREE.SphereGeometry(.035,12,8);
-const grassMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,map:detailTextures.grass[0],normalMap:detailTextures.grass[1],roughnessMap:detailTextures.grass[2],normalScale:new THREE.Vector2(.12,.12)});
-const grassInstances=new THREE.InstancedMesh(grassGeometry,grassMaterial,grassCount);
-const grassTransform=new THREE.Object3D();
-for(let i=0;i<grassCount;i++){
-  grassTransform.position.set((Math.random()-.5)*17,.02,(Math.random()-.5)*17);
-  grassTransform.scale.set(1,.25,1);
-  grassTransform.updateMatrix();
-  grassInstances.setMatrixAt(i,grassTransform.matrix);
-  grassInstances.setColorAt(i,new THREE.Color(i%2?0x8bb45b:0x3f773b));
-}
-grassInstances.instanceMatrix.needsUpdate=true;
-if(grassInstances.instanceColor)grassInstances.instanceColor.needsUpdate=true;
-grassInstances.castShadow=false;
-grassInstances.receiveShadow=false;
-scene.add(grassInstances);
-// No external stone perimeter: terrain continues naturally around the board.
-return {arenaFloor,grassInstances};
+ const {THREE,scene,IS_MOBILE,detailTextures}=args;
+ const groundMaterial=new THREE.MeshBasicMaterial({color:0x77a94b,vertexColors:true,side:THREE.DoubleSide,fog:false});
+ const arenaFloor=new THREE.Mesh(createIslandSurface(THREE),groundMaterial);arenaFloor.position.y=-.42;arenaFloor.receiveShadow=false;arenaFloor.renderOrder=-4;scene.add(arenaFloor);
+ const cliff=new THREE.Mesh(createCliffGeometry(THREE),new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true,side:THREE.DoubleSide}));scene.add(cliff);
+ // Hand-painted teal lake with softly varied color and broad shoal glow. The
+ // separate cinematic pool remains a real planar reflection.
+ const lakeGeo=new THREE.PlaneGeometry(180,180,42,42);lakeGeo.rotateX(-Math.PI/2);
+ const p=lakeGeo.attributes.position,col=new Float32Array(p.count*3),c=new THREE.Color();
+ const deep=new THREE.Color(0x1b5262),shallow=new THREE.Color(0x53b9ad);
+ for(let i=0;i<p.count;i++){
+   const x=p.getX(i),z=p.getZ(i),distance=Math.max(Math.abs(x),Math.abs(z)),shore=Math.exp(-Math.max(0,distance-ISLAND_HALF)*.13);
+   c.copy(deep).lerp(shallow,shore*.83).multiplyScalar(.91+.055*Math.sin(x*.43+z*.65)+.035*Math.cos(z*.55-x*.22));
+   col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;
+ }
+ lakeGeo.setAttribute('color',new THREE.BufferAttribute(col,3));
+ const lake=new THREE.Mesh(lakeGeo,new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true,fog:false,side:THREE.DoubleSide}));lake.position.y=-1.88;lake.renderOrder=-6;scene.add(lake);
+ // Short shoreline streaks, one batched draw; no costly shader on the safe preset.
+ const streakGeo=new THREE.PlaneGeometry(1,.03);streakGeo.rotateX(-Math.PI/2);
+ const streaks=new THREE.InstancedMesh(streakGeo,new THREE.MeshBasicMaterial({color:0x8edcc8,transparent:true,opacity:.28,depthWrite:false}),IS_MOBILE?80:130);
+ const dummy=new THREE.Object3D();
+ for(let i=0;i<streaks.count;i++){const a=i*2.399,r=15+(i%14)*1.9;dummy.position.set(Math.cos(a)*r,-1.86,Math.sin(a)*r);dummy.rotation.set(0,.10*Math.sin(i),0);dummy.scale.set(.7+(i%5)*.45,1,1);dummy.updateMatrix();streaks.setMatrixAt(i,dummy.matrix);}
+ streaks.instanceMatrix.needsUpdate=true;streaks.computeBoundingSphere();scene.add(streaks);
+ const dressing=buildKingdomDressing(args);
+ // Existing callers inspect this instance collection; flowers and tufts are
+ // now integrated in the decorative dressing instead of random board flecks.
+ const grassInstances=dressing.children.find(o=>o.isInstancedMesh&&o.count>50)||null;
+ return {arenaFloor,grassInstances,dressing,lake,cliff};
 }

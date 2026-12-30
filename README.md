@@ -62,3 +62,9 @@ The lobby and the in-match control provide three quality presets:
 - **Cinematic:** full PBR board and tactical troop materials with albedo, tangent-space normals, roughness and cavity AO; an original floating-point HDR sky with PMREM lighting; a 256×256 real planar reflecting pool; reduced-resolution 16-sample screen-space AO and a color grading pass. Requires floating-point render target support; otherwise falls back to Balanced. Disable Cinematic if the phone runs hot or the frame rate drops.
 
 All maps are generated locally from typed pixel arrays and are shared across materials. No network asset, paid plugin or additional runtime dependency is required. Effects are decorative and do not change dice, move rules or outcomes. Reduced-motion preferences disable the extra particle effects.
+
+## Storybook island art pass
+
+The playable coordinates have not changed. The 3D board is now a hand-painted, rounded island with a layered stone cliff, turquoise water, distant islets, four faction-themed towers and banners, instanced flowers/trees and gilded, tiled base courtyards. All decorations sit outside the movement grid. The troop sculpts have distinct faces, trim, armour and accessories; small details use lower-segment geometry so each tactical model remains below 4,500 triangles on mobile. The collection uses a larger lit rotating preview.
+
+Cinematic mode also adds FXAA and directional shadows, including on the mobile opt-in path; Performance retains the lower-cost textured, baked-color scene. The landscape camera shifts the battlefield clear of the right-side HUD, and portrait changes reframe the board. A physical phone/tablet performance check is still required before calling this release final.

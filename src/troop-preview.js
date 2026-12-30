@@ -2,18 +2,25 @@ import { createTacticalTroopFactory } from './models/tactical-troops.js';
 import { updateTacticalPose } from './animations/tactical.js';
 import { createFrameClock } from './render-pacing.js';
 import { TROOP_BY_ID } from './tactical-rules.js';
+import { createSkyHDR } from './arena-graphics.js';
 
 // One small renderer, created only if the collection is opened. Stop rendering
 // off-screen; reuse the same six preview models instead of six WebGL contexts.
-export function createTroopPreview({THREE,container,label,fallback}){
-  let renderer=null,scene,camera,make,frame=null,visible=false,current=null,selected='horse',failed=false;
+export function createTroopPreview({THREE,container,label,fallback,detailTextures,fabricTextures}){
+  let renderer=null,scene,camera,make,frame=null,visible=false,current=null,selected='horse',failed=false,lit=false;
   const models=new Map(),clock=createFrameClock(24);
   function resize(){if(!renderer)return;const bounds=container.getBoundingClientRect();if(bounds.width<1||bounds.height<1)return;const width=Math.min(420,Math.round(bounds.width)),height=Math.round(bounds.height*width/bounds.width);renderer.setSize(width,Math.max(1,height),false);camera.aspect=width/Math.max(1,height);camera.updateProjectionMatrix();}
   function init(){
     if(renderer||failed)return;
     try{
-      renderer=new THREE.WebGLRenderer({alpha:true,antialias:false,powerPreference:'low-power',stencil:false});renderer.setPixelRatio(1);renderer.setClearColor(0x000000,0);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.domElement.setAttribute('aria-hidden','true');renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();stop();failed=true;fallback.hidden=false;});container.append(renderer.domElement);
-      scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(36,1,.1,20);camera.position.set(2.65,1.85,3.25);camera.lookAt(0,.78,0);make=createTacticalTroopFactory({THREE,scene,IS_MOBILE:true,COLORS:[0x4fa9ae]});
+      renderer=new THREE.WebGLRenderer({alpha:true,antialias:false,powerPreference:'low-power',stencil:false});renderer.setPixelRatio(1);renderer.setClearColor(0x000000,0);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.94;renderer.domElement.setAttribute('aria-hidden','true');renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();stop();failed=true;fallback.hidden=false;});container.append(renderer.domElement);
+      scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(36,1,.1,20);camera.position.set(2.65,1.85,3.25);camera.lookAt(0,.78,0);make=createTacticalTroopFactory({THREE,scene,IS_MOBILE:true,COLORS:[0x4fa9ae],detailTextures,fabricTextures});
+      scene.add(new THREE.HemisphereLight(0xc9e8ff,0x624b51,2.0));
+      const key=new THREE.DirectionalLight(0xffddaa,3.1);key.position.set(-3,4,3);scene.add(key);
+      const rim=new THREE.DirectionalLight(0x7caaff,2.3);rim.position.set(3,2,-4);scene.add(rim);
+      if(renderer.extensions.has('EXT_color_buffer_float')||renderer.extensions.has('EXT_color_buffer_half_float')){
+        try{const sky=createSkyHDR(THREE),pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromEquirectangular(sky).texture;scene.environmentIntensity=.64;sky.dispose();pmrem.dispose();lit=true;}catch{}
+      }
       if(typeof ResizeObserver!=='undefined')new ResizeObserver(resize).observe(container);resize();fallback.hidden=true;
     }catch{failed=true;fallback.hidden=false;renderer?.dispose();renderer=null;}
   }
@@ -22,13 +29,13 @@ export function createTroopPreview({THREE,container,label,fallback}){
     current.updateMatrixWorld(true);
     const bounds=new THREE.Box3().setFromObject(current),sphere=bounds.getBoundingSphere(new THREE.Sphere());
     if(!Number.isFinite(sphere.radius)||sphere.radius<=0)return;
-    const distance=sphere.radius/Math.sin(THREE.MathUtils.degToRad(camera.fov/2))*1.1;
+    const distance=sphere.radius/Math.sin(THREE.MathUtils.degToRad(camera.fov/2))*.98;
     camera.position.copy(new THREE.Vector3(2.65,1.4,3.25).normalize().multiplyScalar(distance).add(sphere.center));camera.lookAt(sphere.center);
   }
   function select(id){
     if(!Object.hasOwn(TROOP_BY_ID,id))return;selected=id;label.textContent=TROOP_BY_ID[id].name;
     if(!visible)return;init();if(!renderer||failed)return;
-    if(current)current.visible=false;if(!models.has(id))models.set(id,make(0,0,id));current=models.get(id);current.visible=true;resize();fitCurrent();
+    if(current)current.visible=false;if(!models.has(id))models.set(id,make(0,0,id));current=models.get(id);make.applyQuality(current,lit);current.visible=true;resize();fitCurrent();
   }
   function animate(now){
     if(!visible||failed)return;frame=requestAnimationFrame(animate);
