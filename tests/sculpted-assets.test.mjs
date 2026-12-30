@@ -19,9 +19,9 @@ for(const id of SCULPTED_IDS.filter(id=>id!=='keep'))test('Blender '+id+' is a c
  assert.notEqual(model.userData.parts,other.userData.parts);
  let tris=0,meshes=0,colored=0;
  model.userData.rig.traverse(o=>{if(o.isMesh){meshes++;tris+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;colored+=!!o.geometry.attributes.color;assert.ok(o.material.isMeshBasicMaterial);}});
- assert.equal(colored,meshes);assert.ok(tris>2500&&tris<8500);assert.ok(meshes<=36);
+ assert.equal(colored,meshes);assert.ok(tris>2500&&tris<9000);assert.ok(meshes<=46);assert.ok(model.userData.rig.getObjectByName('face'),'every sculpted class has a human face');if(['balloon','horse','tank','dragon'].includes(id))assert.ok(model.userData.parts.operator,'human crew on mount/vehicle');
  make.applyQuality(model,true);
- model.userData.rig.traverse(o=>{if(o.isMesh)assert.ok(o.material.isMeshStandardMaterial);});
+ model.userData.rig.traverse(o=>{if(o.isMesh){assert.ok(o.material.isMeshStandardMaterial);assert.equal(o.material.metalness,0);assert.ok(o.material.roughness>=.94);}});
  for(let i=0;i<30;i++)updateTacticalPose({THREE,warrior:model,time:i/30,delta:1/30,walking:i<15,phase:i*.3,idle:i*.1});
  model.updateMatrixWorld(true);model.traverse(o=>assert.ok(o.matrixWorld.elements.every(Number.isFinite)));
  let bound=new THREE.Box3().setFromObject(model);assert.ok(bound.max.y<2.5&&bound.min.y>-.1);

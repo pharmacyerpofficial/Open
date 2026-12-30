@@ -1,14 +1,13 @@
-// The tactical roster uses the same path, base-entry and exact-home rules as
-// Classic. Modifiers apply only on the shared track; the measured die still
-// controls extra turns, and every kingdom uses the same selected squad.
-const troop = (id,name,icon,role,ability,weakness,tempo,modifiers,extras={}) => Object.freeze({id,name,icon,role,ability,weakness,tempo,modifiers:Object.freeze(modifiers),...extras});
-export const TROOPS = Object.freeze([
-  troop('balloon','Sky Captain','🎈','AIR • WIND','Tailwind: roll 2 moves 4','Headwind: rolls 4–5 move one less',.39,{2:2,4:-1,5:-1}),
-  troop('horse','Royal Rider','🐎','CAVALRY • SPEED','Charge: rolls 4–5 move one extra','Fatigue: rolls 2–3 move one less',.32,{4:1,5:1,2:-1,3:-1}),
-  troop('tank','Iron Guardian','⚙','ARMOR • DEFENSE','Armor: enemy rolls 1–2 cannot land on it off safe squares','Heavy: rolls 4–6 move one less',.55,{4:-1,5:-1,6:-1},{armor:true}),
-  troop('wizard','Rune Wizard','✧','MAGIC • CONTROL','Rune step: rolls 1–2 move one extra','Drained: rolls 5–6 move one less',.44,{1:1,2:1,5:-1,6:-1}),
-  troop('archer','Forest Archer','🏹','RANGE • PRECISION','Precision: rolls 3–4 move one extra','Unsteady: rolls 2 and 6 move one less',.41,{3:1,4:1,2:-1,6:-1}),
-  troop('dragon','Ember Drake','🐉','AIR • FLIGHT','Soar: roll 3 moves 5 and can pass over stacks, never land on one','Wing fatigue: rolls 5–6 move one less',.36,{3:2,5:-1,6:-1},{flightRoll:3}),
+// Every class moves by the measured die. Tactical advantages only affect a
+// contested landing; Classic retains its original unconditional capture.
+const troop=(id,name,icon,role,ability,weakness,tempo,counters)=>Object.freeze({id,name,icon,role,ability,weakness,tempo,counters:Object.freeze(counters)});
+export const TROOPS=Object.freeze([
+  troop('balloon','Sky Captain','🎈','AIR • SIEGE','Aerial assault: strong against Iron Guardian and Rune Wizard','Vulnerable to Forest Archer and Ember Drake',.39,['tank','wizard']),
+  troop('horse','Royal Rider','🐎','CAVALRY • CHARGE','Mounted charge: strong against Forest Archer and Rune Wizard','Vulnerable to Iron Guardian and Ember Drake',.32,['archer','wizard']),
+  troop('tank','Iron Guardian','⚙','ARMOR • DEFENSE','Armoured defense: strong against Royal Rider and Forest Archer','Vulnerable to Sky Captain and Rune Wizard',.55,['horse','archer']),
+  troop('wizard','Rune Wizard','✧','MAGIC • CONTROL','Arcane strike: strong against Ember Drake and Iron Guardian','Vulnerable to Sky Captain and Royal Rider',.44,['dragon','tank']),
+  troop('archer','Forest Archer','🏹','RANGE • PRECISION','Aimed shot: strong against Sky Captain and Ember Drake','Vulnerable to Royal Rider and Iron Guardian',.41,['balloon','dragon']),
+  troop('dragon','Ember Drake','🐉','AIR • FIRE','Dragon rider: strong against Sky Captain and Royal Rider','Vulnerable to Rune Wizard and Forest Archer',.36,['balloon','horse'])
 ]);
 export const DEFAULT_DECK=Object.freeze(['horse','tank','wizard','dragon']);
 export const TROOP_BY_ID=Object.freeze(Object.fromEntries(TROOPS.map(t=>[t.id,t])));
@@ -16,40 +15,67 @@ export function validDeck(value){return Array.isArray(value)&&value.length===4&&
 export function selectTroop(deck,slot,id){
   if(!validDeck(deck)||!Number.isInteger(slot)||slot<0||slot>3||!Object.hasOwn(TROOP_BY_ID,id))return null;
   const result=[...deck],existing=result.indexOf(id);
-  if(existing>=0)[result[slot],result[existing]]=[result[existing],result[slot]];
-  else result[slot]=id;
-  return result;
+  if(existing>=0)[result[slot],result[existing]]=[result[existing],result[slot]];else result[slot]=id;return result;
 }
-export function stepsForTroop(id,from,roll){
+export function stepsForTroop(_id,from,roll){
   if(!Number.isInteger(roll)||roll<1||roll>6)return 0;
   if(from===-1)return roll===6?1:0;
   if(from<0||from>=57)return 0;
-  if(from>=52)return roll;
-  return Math.max(1,roll+(TROOP_BY_ID[id]?.modifiers?.[roll]??0));
+  return roll;
+}
+// Symmetric counter table: each class has exactly two favorable and two
+// unfavorable match-ups. The actual die also supplies the attack strength.
+export function combatThreshold(attacker,defender){
+  if(!TROOP_BY_ID[attacker]||!TROOP_BY_ID[defender])return 0; // Classic
+  if(TROOP_BY_ID[attacker].counters.includes(defender))return 1;
+  if(TROOP_BY_ID[defender].counters.includes(attacker))return 5;
+  return 3;
 }
 const trackIndex=(starts,color,progress)=>(starts[color]-progress+52)%52;
-function blockedAt(players,starts,global){return players.some(p=>p.tokens.filter(v=>v>=0&&v<52&&trackIndex(starts,p.color,v)===global).length>=2);}
-function armorAt(players,playerIndex,starts,global,roll,safe){
-  if(roll>2||safe.has(global))return false;
-  return players.some((p,i)=>i!==playerIndex&&p.tokens.some((v,t)=>v>=0&&v<52&&trackIndex(starts,p.color,v)===global&&TROOP_BY_ID[p.classes?.[t]]?.armor));
+function blockedAt(players,starts,global){
+  return players.some(p=>p.tokens.filter(v=>v>=0&&v<52&&trackIndex(starts,p.color,v)===global).length>=2);
+}
+// Read-only forecast for the actual move. Safe squares, home lanes and base
+// deployments are never combat. Compare to the same measured roll, no RNG.
+export function evaluateCombat({players,playerIndex,token,to,roll,starts,safeSquares=[]}){
+  const player=players[playerIndex];
+  if(!player||to<0||to>=52||!Number.isInteger(roll)||roll<1||roll>6)return null;
+  const global=trackIndex(starts,player.color,to),safe=new Set(safeSquares);
+  if(safe.has(global))return null;
+  const attacker=player.classes?.[token]??null,defenders=[];
+  players.forEach((other,p)=>{
+    if(p===playerIndex)return;
+    other.tokens.forEach((v,t)=>{
+      if(v>=0&&v<52&&trackIndex(starts,other.color,v)===global){
+        const id=other.classes?.[t]??null;
+        defenders.push({player:p,token:t,id,threshold:combatThreshold(attacker,id)});
+      }
+    });
+  });
+  if(!defenders.length)return null;
+  const threshold=Math.max(...defenders.map(d=>d.threshold));
+  return {kind:roll>=threshold?'capture':'repelled',attacker,defenders,threshold,roll,global,tactical:threshold>0};
+}
+// Only call after the move animation reaches its destination; never modify
+// another square, safe territory, home lane or the non-losing pieces.
+export function applyCombatOutcome(players,playerIndex,token,outcome){
+  if(!outcome)return false;
+  if(outcome.kind==='capture'){for(const d of outcome.defenders)players[d.player].tokens[d.token]=-1;return true;}
+  if(outcome.kind==='repelled')players[playerIndex].tokens[token]=-1;
+  return false;
 }
 export function getLegalMoves({players,playerIndex,roll,starts,safeSquares=[]}){
   const player=players[playerIndex];
   if(!player||!Number.isInteger(roll)||roll<1||roll>6)return [];
-  const safe=new Set(safeSquares),legal=[];
+  const legal=[];
   player.tokens.forEach((from,token)=>{
     const id=player.classes?.[token],steps=stepsForTroop(id,from,roll);
     if(!steps)return;
-    if(from===-1){legal.push({token,from,to:0,steps:1,modifier:0,troop:id??null});return;}
-    const to=from+steps;
-    if(to>57)return;
-    const flying=from<52&&TROOP_BY_ID[id]?.flightRoll===roll;
-    for(let step=from+1;step<=Math.min(to,51);step++){
-      const global=trackIndex(starts,player.color,step);
-      if(blockedAt(players,starts,global)&&(!flying||step===to))return;
-    }
-    if(to<52&&armorAt(players,playerIndex,starts,trackIndex(starts,player.color,to),roll,safe))return;
-    legal.push({token,from,to,steps,modifier:steps-roll,troop:id??null});
+    if(from===-1){legal.push({token,from,to:0,steps:1,troop:id??null,combat:null});return;}
+    const to=from+steps;if(to>57)return;
+    for(let step=from+1;step<=Math.min(to,51);step++)if(blockedAt(players,starts,trackIndex(starts,player.color,step)))return;
+    const combat=evaluateCombat({players,playerIndex,token,to,roll,starts,safeSquares});
+    legal.push({token,from,to,steps,troop:id??null,combat});
   });
   return legal;
 }

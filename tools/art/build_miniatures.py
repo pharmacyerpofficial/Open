@@ -15,13 +15,13 @@ def clr(hex):
 def make_mat(name,hex,rough=.68,metal=0):
     m=bpy.data.materials.get(name) or bpy.data.materials.new(name)
     m.diffuse_color=clr(hex);m.use_nodes=True
-    p=m.node_tree.nodes.get('Principled BSDF');p.inputs['Base Color'].default_value=clr(hex);p.inputs['Roughness'].default_value=rough;p.inputs['Metallic'].default_value=metal
+    p=m.node_tree.nodes.get('Principled BSDF');p.inputs['Base Color'].default_value=clr(hex);p.inputs['Roughness'].default_value=max(.84,rough);p.inputs['Metallic'].default_value=0;p.inputs['Specular IOR Level'].default_value=.12
     return m
 def palette():
     return {name:make_mat(name,hex,r,m) for name,hex,r,m in [
-        ('TEAM_cloth',0x337dbe,.72,0),('TEAM_armor',0x337dbe,.41,.26),('TEAM_dark',0x153e63,.66,0),
-        ('Gold',0xc99a45,.35,.64),('Gold_light',0xf2cc79,.38,.43),('Leather',0x684332,.88,0),('Wood',0x935d35,.85,0),
-        ('Dark',0x273344,.74,.07),('Steel',0x8c9ca9,.39,.48),('Steel_dark',0x485b69,.48,.33),
+        ('TEAM_cloth',0x42667c,.95,0),('TEAM_armor',0x42667c,.92,0),('TEAM_dark',0x2d4352,.96,0),
+        ('Gold',0x967646,.91,0),('Gold_light',0xc4a469,.88,0),('Leather',0x684332,.88,0),('Wood',0x935d35,.85,0),
+        ('Dark',0x273344,.74,.07),('Steel',0x7e8282,.92,0),('Steel_dark',0x41494e,.95,0),
         ('Skin',0xd99b69,.74,0),('Skin_hi',0xf0b989,.72,0),('Hair',0x654332,.83,0),('Beard',0xe6d3b8,.9,0),
         ('Ivory',0xf6e7ce,.56,0),('Eye',0x242e35,.32,0),('Crystal',0x77dce3,.28,.1),
         ('Stone',0x998b7b,.89,0),('Stone_hi',0xc3b49b,.91,0),('Stone_dark',0x655f5a,.88,0),('Roof',0xb77343,.8,0),('Roof_light',0xc58a56,.81,0),('Roof_dark',0x925b3d,.81,0),
@@ -70,15 +70,15 @@ def wedge(points,depth,mat,parent,offset=(0,0,0)):
     me=bpy.data.meshes.new('panel');me.from_pydata(verts,[],faces);me.update();o=bpy.data.objects.new('panel',me);bpy.context.collection.objects.link(o);place(o,(0,0,0),parent,mat);bevel(o,min(depth*.3,.015),1);return o
 def head(p,size,parent,helmet='hood',beard=False):
     g=part('face',p,parent);r=size
-    oval((0,0,0),(r*.96,r,r*.91),'Skin',g,16,12)
-    oval((0,-r*.26,r*.39),(r*.76,r*.69,r*.62),'Skin_hi',g)
+    oval((0,0,0),(r*.87,r,r*.88),'Skin',g,16,12)
+    oval((0,-r*.26,r*.39),(r*.70,r*.63,r*.57),'Skin_hi',g)
     for s in (-1,1):
         oval((s*r*.89,-r*.06,0),(r*.22,r*.31,r*.21),'Skin',g)
-        oval((s*r*.36,r*.16,r*.82),(r*.25,r*.20,r*.12),'Ivory',g)
-        oval((s*r*.36,r*.14,r*.94),(r*.11,r*.15,r*.06),'Eye',g)
+        oval((s*r*.36,r*.16,r*.82),(r*.19,r*.12,r*.065),'Ivory',g)
+        oval((s*r*.36,r*.14,r*.94),(r*.075,r*.092,r*.038),'Eye',g)
         o=box((s*r*.37,r*.37,r*.82),(r*.38,r*.11,r*.11),'Hair',g,.013);o.rotation_euler.y=s*.17
-        oval((s*r*.52,-r*.22,r*.79),(r*.25,r*.20,r*.13),'Skin_hi',g)
-    oval((0,-r*.12,r*.96),(r*.20,r*.26,r*.24),'Skin',g)
+        oval((s*r*.52,-r*.22,r*.79),(r*.19,r*.17,r*.07),'Skin_hi',g)
+    oval((0,-r*.12,r*.96),(r*.155,r*.23,r*.18),'Skin',g)
     oval((0,-r*.49,r*.81),(r*.28,r*.075,r*.09),'Leather',g)
     if beard:
         for i in range(-2,3):
@@ -99,31 +99,34 @@ def boot(p,parent,scale=1):
     x,y,z=p;box((x,y,z+.025),(scale*.14,scale*.12,scale*.20),'Leather',parent,.025);box((x,y-.044,z+.032),(scale*.15,scale*.033,scale*.21),'Dark',parent,.008)
 def belt(y,parent,wide=.27):
     box((0,y,0),(wide,.065,.20),'Leather',parent,.014);box((0,y,.115),(.085,.077,.035),'Gold',parent,.009);box((0,y,.138),(.037,.035,.012),'Dark',parent,.004)
-def rider(p,parent):
-    g=part('rider',p,parent);oval((0,.17,0),(.15,.18,.115),'TEAM_armor',g);belt(.09,g,.26);head((0,.38,.025),.113,g,'helm')
+def rider(p,parent,helmet='helm',mounted=True):
+    g=part('human_operator',p,parent);oval((0,.17,0),(.15,.18,.115),'TEAM_armor',g);belt(.09,g,.26);head((0,.38,.025),.106,g,helmet)
     for a in (-1,1):
-        oval((a*.145,.23,0),(.09,.065,.08),'Steel',g);tube((a*.13,.20,0),(a*.17,.10,.095),.045,'TEAM_cloth',g);oval((a*.17,.10,.105),(.047,.045,.042),'Skin',g)
+        oval((a*.145,.23,0),(.075,.055,.07),'Leather',g);tube((a*.13,.20,0),(a*.17,.10,.095),.042,'TEAM_cloth',g);box((a*.162,.13,.075),(.073,.07,.06),'Leather',g,.014);oval((a*.17,.10,.105),(.039,.040,.037),'Skin',g)
+        if mounted:
+            tube((a*.08,.045,0),(a*.15,-.09,.025),.047,'Leather',g,n=9);tube((a*.15,-.09,.025),(a*.15,-.18,.065),.036,'Leather',g,n=8);boot((a*.15,-.20,.065),g,.65)
     wedge([(-.10,.21),(.10,.21),(.15,-.06),(-.13,-.06)],.018,'TEAM_dark',g,(0,0,-.12))
     return g
 def balloon():
     air=part('air',(0,.52,0),ROOT)
+    canopy=part('envelope',(0,.23,-.15),air)
     # The envelope has six separately colored lobes, seam piping and embossed heraldry.
-    oval((0,.67,0),(.34,.42,.34),'TEAM_cloth',air,20,14)
+    oval((0,.67,0),(.34,.42,.34),'TEAM_cloth',canopy,20,14)
     for i in range(6):
         a=i*math.tau/6
-        oval((math.sin(a)*.22,.67,math.cos(a)*.22),(.14,.385,.14),'TEAM_cloth' if i%2 else 'Ivory',air,12,8)
+        oval((math.sin(a)*.22,.67,math.cos(a)*.22),(.14,.385,.14),'TEAM_cloth' if i%2 else 'Ivory',canopy,12,8)
         for j in range(6):
             t=(j+.5)/6;theta=t*math.pi;rr=.34*math.sin(theta)
             if j<5:
                 t2=(j+1.5)/6;theta2=t2*math.pi;rr2=.34*math.sin(theta2)
-                tube((rr*math.sin(a),.67+.42*math.cos(theta),rr*math.cos(a)),(rr2*math.sin(a),.67+.42*math.cos(theta2),rr2*math.cos(a)),.010,'Gold',air,6)
-    ring((0,.34,0),.20,.025,'Gold',air);ring((0,.24,0),.105,.02,'Gold',air)
-    box((0,-.10,0),(.38,.23,.30),'Wood',air,.035);box((0,.025,0),(.43,.055,.35),'Gold',air,.012)
+                tube((rr*math.sin(a),.67+.42*math.cos(theta),rr*math.cos(a)),(rr2*math.sin(a),.67+.42*math.cos(theta2),rr2*math.cos(a)),.010,'Gold',canopy,6)
+    ring((0,.34,0),.20,.025,'Gold',canopy);ring((0,.24,0),.105,.02,'Gold',canopy)
+    box((0,-.10,.055),(.44,.23,.34),'Wood',air,.035);box((0,.025,.055),(.48,.055,.39),'Gold',air,.012)
     for x in (-.14,-.045,.045,.14):box((x,-.10,.154),(.052,.19,.028),'Leather',air,.006)
     for x in (-.17,.17):
-        for z in (-.135,.135):tube((x,.02,z),(x*.63,.32,z*.63),.014,'Leather',air,7)
+        for z in (-.135,.135):tube((x,.02,z+.055),(x*.63,.55,z*.63-.15),.014,'Leather',air,7)
     for z in (-.16,.16):box((0,-.18,z),(.39,.045,.038),'Gold',air,.009)
-    rider((0,-.03,.02),air)
+    rider((0,-.012,.155),air,'hair',False)
     b=part('burner',(0,.20,0),air);crystal((0,0,0),(.075,.115,.075),'Ember',b)
 def horse():
     m=part('mount',(0,.08,0),ROOT)
@@ -140,7 +143,7 @@ def horse():
     for i,(x,z) in enumerate([(-.14,-.23),(.14,-.23),(-.14,.23),(.14,.23)]):
         leg=part('gait_'+str(i),(x,.39,z),m);oval((0,-.10,0),(.069,.134,.070),'Leather',leg,10,7);tube((0,-.12,0),(0,-.27,.027),.044,'Leather',leg,8);boot((0,-.29,.03),leg,.88)
     tail=part('tail',(0,.48,-.32),m);oval((0,-.13,-.07),(.065,.19,.09),'Hair',tail,10,7)
-    rider((0,.65,-.07),m)
+    rider((0,.65,-.07),m,'helm',True)
 def tank():
     ch=part('chassis',(0,.07,0),ROOT)
     box((0,.24,0),(.55,.28,.70),'TEAM_armor',ch,.055);box((0,.43,-.015),(.44,.105,.56),'Gold',ch,.024);box((0,.14,.36),(.45,.16,.12),'Steel_dark',ch,.023)
@@ -154,7 +157,7 @@ def tank():
             box((s*.28,.324,-.28+j*.14),(.18,.042,.088),'Steel_dark',ch,.007);crystal((s*.226,.32,-.28+j*.14),(.026,.026,.026),'Gold',ch)
     t=part('turret',(0,.48,0),ch)
     cyl((0,.08,0),.24,.19,.19,'TEAM_armor',t,n=16,edge=.022);ring((0,.024,0),.215,.018,'Gold',t)
-    oval((0,.17,-.025),(.14,.075,.14),'Steel',t);crystal((0,.24,0),(.076,.095,.076),'Crystal',t)
+    ring((0,.20,-.065),.13,.027,'Steel_dark',t);box((0,.19,-.19),(.26,.045,.13),'TEAM_armor',t,.014);crew=rider((0,.135,-.09),t,'hair',False);crew.scale=(.70,.70,.70)
     box((0,.10,.25),(.18,.14,.31),'Steel_dark',t,.032);ring((0,.10,.405),.075,.02,'Gold',t,True)
     for s in (-1,1):box((s*.18,.10,-.12),(.083,.10,.16),'Gold',t,.013)
 def wizard():
@@ -202,6 +205,8 @@ def dragon():
         pts=[(0,0),(s*.51,.17),(s*.45,-.14),(s*.30,-.065),(s*.23,-.19),(s*.13,-.10)]
         wedge(pts,.039,'Membrane',w);wedge([(0,0),(s*.51,.17),(s*.36,-.015),(s*.15,-.02)],.026,'TEAM_dark',w,(0,0,.025))
         for x,y in pts[1:]:tube((0,0,.035),(x,y,.035),.023,'TEAM_cloth',w,7,.011)
+    box((0,.35,-.16),(.25,.065,.28),'Leather',g,.022);ring((0,.22,-.16),.17,.016,'Leather',g,True,n=16);crew=rider((0,.36,-.18),g,'hood',True);crew.scale=(.72,.72,.72)
+    for side in (-1,1):tube((side*.15,.48,-.06),(side*.10,.54,.43),.012,'Leather',g,7)
     tail=part('tail',(0,.15,-.32),g)
     for i in range(5):
         z=-i*.095;r=.10-i*.015;oval((0,-i*.025,z),(r,r*.85,.11),'TEAM_cloth',tail,12,7);cyl((0,.06-i*.025,z),r*.36,.005,.105,'Gold',tail,7,.004)

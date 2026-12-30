@@ -30,6 +30,6 @@ test('game registers its start action after lazy player-token setup is available
 });
 
 test('new game resets both game state and start-controller state', () => {
-  assert.ok(game.includes("document.querySelector('#resultMenu').addEventListener('click',()=>{gameStarted=false;matchGeneration++;activeMove=null;rolling=false;dieThrowing=false;"));
+  assert.ok(game.includes("document.querySelector('#resultMenu').addEventListener('click',()=>{gameStarted=false;matchGeneration++;activeMove=null;activeCombat=null;rolling=false;dieThrowing=false;"));
   assert.ok(game.includes('window.__resetLudoStart?.()'));
 });

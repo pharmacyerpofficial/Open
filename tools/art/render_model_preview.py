@@ -8,7 +8,7 @@ out=sys.argv[sys.argv.index('--')+1] if '--' in sys.argv else '/tmp/kingdom-mini
 def material(name,color,rough=.78,metal=0):
  m=bpy.data.materials.new(name);m.diffuse_color=(*color,1);m.use_nodes=True;p=m.node_tree.nodes.get('Principled BSDF');p.inputs['Base Color'].default_value=(*color,1);p.inputs['Roughness'].default_value=rough;p.inputs['Metallic'].default_value=metal;return m
 plinth=material('plinth',(0.055,.08,.105),.4,.23)
-gold=material('plinth accent',(.57,.33,.105),.35,.56)
+gold=material('plinth accent',(.36,.26,.15),.94,0)
 floor=material('studio floor',(.018,.034,.05),.72)
 labels=[('balloon','SKY CAPTAIN'),('horse','ROYAL RIDER'),('tank','IRON GUARDIAN'),('wizard','RUNE WIZARD'),('archer','FOREST ARCHER'),('dragon','EMBER DRAKE')]
 for i,(id,label) in enumerate(labels):

@@ -37,12 +37,13 @@ export function cloneSculptedModel({THREE,template,color,detailTextures,fabricTe
     if(!entries.has(key)){
       const lit=source.clone(),name=source.name||'';
       if(name.startsWith('TEAM_')){
-        lit.color.setHex(color);
+        lit.color.setHex(color).lerp(new THREE.Color(0x756952),.19);
         if(name==='TEAM_dark')lit.color.multiplyScalar(.39);
       }
+      lit.roughness=.95;lit.metalness=0;lit.envMapIntensity=.13;
       const maps=/Stone/i.test(name)?detailTextures?.stone:/Wood|Leather/i.test(name)?detailTextures?.wood:/Gold|Steel|armor/i.test(name)?detailTextures?.metal:/cloth|Beard|Hair/i.test(name)?fabricTextures:undefined;
       if(maps&&o.geometry.attributes.uv){
-        lit.map=maps[0];lit.normalMap=maps[1];lit.roughnessMap=maps[2];lit.aoMap=maps[3];lit.aoMapIntensity=.55;
+        lit.map=maps[0];lit.normalMap=maps[1];lit.roughnessMap=null;lit.aoMap=maps[3];lit.aoMapIntensity=.55;
         lit.normalScale.set(.16,.16);
       }
       const basic=new THREE.MeshBasicMaterial({color:lit.color,vertexColors:!!o.geometry.attributes.color,map:lit.map,side:lit.side});
@@ -64,5 +65,5 @@ export function cloneSculptedTroop({THREE,assets,id,color,detailTextures,fabricT
     if(Array.isArray(names)){parts[key]=names.map(name=>root.getObjectByName(name));if(parts[key].some(x=>!x))return null;}
     else{parts[key]=root.getObjectByName(names);if(!parts[key])return null;}
   }
-  return {root,parts};
+  parts.operator=root.getObjectByName('human_operator')??null;return {root,parts};
 }

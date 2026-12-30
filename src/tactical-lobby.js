@@ -44,8 +44,8 @@ export function installTacticalLobby({doc,storage,onMove,onPreview=()=>{}}) {
       moves.classList.toggle('hidden',!player?.classes);moves.replaceChildren();if(!player?.classes)return;
       player.classes.forEach((id,index)=>{
         const troop=TROOP_BY_ID[id],v=player.tokens[index],move=legal.find(m=>m.t===index),button=node('button','troop-move');button.type='button';button.dataset.move=String(index);button.disabled=disabled||!move;
-        button.append(node('span','move-icon',troop.icon),node('strong','move-name',troop.name),node('small','move-status',v===57?'Home':move?move.from===-1?'Deploy':`Move ${move.steps}${move.modifier?` (${move.modifier>0?'+':''}${move.modifier})`:''}`:v===-1?'In base':roll==null?'Waiting':'Blocked'));
-        button.title=troop.ability+' · '+troop.weakness;moves.append(button);
+        button.append(node('span','move-icon',troop.icon),node('strong','move-name',troop.name),node('small','move-status',v===57?'Home':move?move.from===-1?'Deploy':move.combat?move.combat.kind==='capture'?`Attack · win (${move.combat.threshold}+)`:`Attack · lose (${move.combat.threshold}+)`:`Move ${move.steps}`:v===-1?'In base':roll==null?'Waiting':'Blocked'));
+        button.title=move?.combat?`Attack roll ${move.combat.roll}; needs ${move.combat.threshold}. ${troop.ability} · ${troop.weakness}`:troop.ability+' · '+troop.weakness;moves.append(button);
       });
     }
   };

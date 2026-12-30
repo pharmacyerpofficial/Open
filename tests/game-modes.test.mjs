@@ -36,7 +36,7 @@ test('match completion offers rematch and return to menu',()=>{
 });
 
 test('new match invalidates delayed rolls and computer actions',()=>{
- assert.match(game,/matchGeneration\+\+;activeMove=null;rolling=false;dieThrowing=false/);
+ assert.match(game,/matchGeneration\+\+;activeMove=null;activeCombat=null;rolling=false;dieThrowing=false/);
  assert.match(game,/if\(rollGeneration!==matchGeneration\)return/);
  assert.match(game,/if\(rollGeneration===matchGeneration\)finishTurn/);
 });

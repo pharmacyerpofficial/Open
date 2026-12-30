@@ -127,7 +127,7 @@ export function createArenaGraphics({THREE,renderer,scene,camera,mobile,lights,s
     quality=resolveGraphicsPreset(requested,mobile,supportsHDR);let preset=GRAPHICS_PRESETS[quality];
     if(preset.hdr&&supportsHDR){try{ensureHDR();if(preset.ao)ensureComposer();}catch(error){console.warn('Advanced graphics setup unavailable; using safe quality',error);quality='performance';preset=GRAPHICS_PRESETS.performance;}}
     const hdr=!!(preset.hdr&&environment);
-    scene.environment=hdr?environment.texture:null;scene.environmentIntensity=hdr?.72:1;
+    scene.environment=hdr?environment.texture:null;scene.environmentIntensity=hdr?.48:1;
     lights.forEach((l,i)=>{l.intensity=originalLights[i]*(hdr?.78:1);});
     renderer.toneMappingExposure=hdr?(quality==='cinematic'?.83:1.0):1.12;
     renderer.shadowMap.enabled=quality==='cinematic'||(!mobile&&quality!=='performance');

@@ -9,6 +9,8 @@ export function chooseCpuMove({players,playerIndex,roll,starts,safeSquares,diffi
   const safe=new Set(safeSquares);
   const scoreMove=move=>{
     let score=move.from===-1?35:move.to*.45;
+    if(move.combat?.kind==="capture")score+=difficulty==="hard"?260:190;
+    if(move.combat?.kind==="repelled")score-=difficulty==="hard"?650:400;
     if(move.to===57)score+=10000;
     if(move.to>=52&&move.to<57)score+=38;
     if(move.to<52){
@@ -20,7 +22,7 @@ export function chooseCpuMove({players,playerIndex,roll,starts,safeSquares,diffi
         for(const value of opponent.tokens){
           if(value<0||value>=52)continue;
           const opponentGlobal=(starts[opponent.color]-value+52)%52;
-          if(opponentGlobal===global&&!safe.has(global))score+=difficulty==="hard"?260:190;
+
           const distance=(opponentGlobal-global+52)%52;
           if(distance>=1&&distance<=6&&!safe.has(global))score-=difficulty==="hard"?22:10;
         }

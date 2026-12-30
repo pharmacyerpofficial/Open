@@ -19,7 +19,7 @@ export function createTroopPreview({THREE,container,label,fallback,detailTexture
       const key=new THREE.DirectionalLight(0xffddaa,3.1);key.position.set(-3,4,3);scene.add(key);
       const rim=new THREE.DirectionalLight(0x7caaff,2.3);rim.position.set(3,2,-4);scene.add(rim);
       if(renderer.extensions.has('EXT_color_buffer_float')||renderer.extensions.has('EXT_color_buffer_half_float')){
-        try{const sky=createSkyHDR(THREE),pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromEquirectangular(sky).texture;scene.environmentIntensity=.64;sky.dispose();pmrem.dispose();lit=true;}catch{}
+        try{const sky=createSkyHDR(THREE),pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromEquirectangular(sky).texture;scene.environmentIntensity=.44;sky.dispose();pmrem.dispose();lit=true;}catch{}
       }
       if(typeof ResizeObserver!=='undefined')new ResizeObserver(resize).observe(container);resize();fallback.hidden=true;
     }catch{failed=true;fallback.hidden=false;renderer?.dispose();renderer=null;}

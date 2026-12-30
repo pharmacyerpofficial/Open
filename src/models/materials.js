@@ -40,7 +40,7 @@ const groundMaps=makeGroundMaps();
 window.__ludoStartupStage='Procedural ground maps ready';
 const surfaceColorMap=groundMaps.colorMap.clone(),surfaceNormalMap=groundMaps.normalMap.clone(),surfaceRoughnessMap=groundMaps.roughnessMap.clone(),surfaceAOMap=groundMaps.aoMap.clone();
  surfaceColorMap.repeat.set(2.5,2.5);surfaceNormalMap.repeat.set(2.5,2.5);surfaceRoughnessMap.repeat.set(2.5,2.5);surfaceAOMap.repeat.set(2.5,2.5);
- const materialCache=new Map();const mat=(color,roughness=.82,metalness=0)=>{const key=[color,roughness,metalness].join(':');if(!materialCache.has(key))materialCache.set(key,new THREE.MeshStandardMaterial({color,roughness,metalness,map:surfaceColorMap,normalMap:surfaceNormalMap,roughnessMap:surfaceRoughnessMap,aoMap:surfaceAOMap,aoMapIntensity:.65,normalScale:new THREE.Vector2(metalness>.35?.07:.16,metalness>.35?.07:.16)}));return materialCache.get(key)};
+ const materialCache=new Map();const mat=(color,roughness=.82,metalness=0)=>{roughness=Math.max(.82,roughness);metalness=0;const key=[color,roughness,metalness].join(':');if(!materialCache.has(key))materialCache.set(key,new THREE.MeshStandardMaterial({color,roughness,metalness,envMapIntensity:.16,map:surfaceColorMap,normalMap:surfaceNormalMap,aoMap:surfaceAOMap,aoMapIntensity:.65,normalScale:new THREE.Vector2(metalness>.35?.07:.16,metalness>.35?.07:.16)}));return materialCache.get(key)};
 const grass=mat(0x4f9145,.92),grass2=mat(0x86bd5c,.88),pathmat=mat(0xf2e8d0,.72),stone=mat(0xb4b6a4,.78),darkstone=mat(0x3b5542,.82),wood=mat(0x80502d,.72),gold=mat(0xf5c65e,.28,.42);
 function makeDetailMaps(kind,size=kind==='grass'?(IS_MOBILE?128:256):(IS_MOBILE?64:128)){
  const h=new Float32Array(size*size),ci=pixels(size),ni=pixels(size),ri=pixels(size),ai=pixels(size);
@@ -51,9 +51,9 @@ function makeDetailMaps(kind,size=kind==='grass'?(IS_MOBILE?128:256):(IS_MOBILE?
   if(kind==='stone'){const seam=Math.pow(Math.max(0,Math.sin(u*19+Math.sin(v*13)*1.8)*Math.cos(v*17-u*3)),9);pattern=hash(x>>2,y>>2)*.55+grain*.2-seam*.16;base=246;rough=205+grain*22;}
   else if(kind==='wood'){const wave=Math.sin(v*size*.19+Math.sin(u*19)*2.5+Math.sin(v*31)*.7);pattern=wave*.48+Math.sin(v*size*.055+Math.sin(u*8)*1.2)*.2+grain*.12;base=241;rough=218+grain*13;}
   else if(kind==='grass'){const tuft=hash(Math.floor((x+y*.32)/2.3),Math.floor(y/4.1));const blade=Math.sin(x*1.9+y*.48+tuft*2.2);pattern=tuft*.61+grain*.13+blade*.16+Math.sin(u*23+Math.sin(v*17))*Math.cos(v*19)*.18;base=233;rough=218+grain*15;}
-  else if(kind==='fabric'){pattern=(Math.sin(x*1.55)*.12+Math.sin(y*1.55)*.12)+grain*.08;base=246;rough=232+grain*8;}
+  else if(kind==='fabric'){pattern=(Math.sin(x*1.55)*.22+Math.sin(y*1.55)*.22)+grain*.14;base=235;rough=242+grain*5;}
   else {pattern=Math.sin(u*size*.34+grain)*.12+grain*.12;base=249;rough=125+grain*16;}
-  const k=(y*size+x)*4,val=Math.max(180,Math.min(255,Math.round(base+pattern*(kind==='grass'?65:kind==='wood'?42:34))));
+  const k=(y*size+x)*4,val=Math.max(180,Math.min(255,Math.round(base+pattern*(kind==='grass'?65:kind==='wood'?48:kind==='fabric'?52:40))));
   ci[k]=kind==='grass'?Math.round(val*.96):val;ci[k+1]=val;ci[k+2]=kind==='grass'?Math.round(val*.92):val;ci[k+3]=255;h[y*size+x]=pattern;
   ri[k]=ri[k+1]=ri[k+2]=Math.max(90,Math.min(245,Math.round(rough)));ri[k+3]=255;
  }
@@ -69,6 +69,6 @@ const fabricTextures=makeDetailMaps('fabric');
 for(const m of [stone,darkstone]){m.map=detailTextures.stone[0];m.normalMap=detailTextures.stone[1];m.roughnessMap=detailTextures.stone[2];m.aoMap=detailTextures.stone[3];}
 wood.map=detailTextures.wood[0];wood.normalMap=detailTextures.wood[1];wood.roughnessMap=detailTextures.wood[2];wood.aoMap=detailTextures.wood[3];
 for(const m of [grass,grass2]){m.map=detailTextures.grass[0];m.normalMap=detailTextures.grass[1];m.roughnessMap=detailTextures.grass[2];m.aoMap=detailTextures.grass[3];}
-gold.map=detailTextures.metal[0];gold.normalMap=detailTextures.metal[1];gold.roughnessMap=detailTextures.metal[2];gold.aoMap=detailTextures.metal[3];
+gold.map=detailTextures.metal[0];gold.normalMap=detailTextures.metal[1];gold.roughnessMap=null;gold.aoMap=detailTextures.metal[3];
 return {groundMaps,surfaceColorMap,surfaceNormalMap,surfaceRoughnessMap,mat,grass,grass2,pathmat,stone,darkstone,wood,gold,detailTextures,fabricTextures};
 }

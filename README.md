@@ -41,16 +41,16 @@ The game supports 2, 3, or 4 local players on one device.
 
 Select **Tactical** to use a four-class squad or **Classic** for the original Ludo rules. Open **Troops** to preview and choose any four of six unique troop types; each kingdom uses the same deck for a balanced local or CPU match. Select a squad slot, then a class card (choosing an existing class swaps its slot). The six classes have lightweight original procedural Three.js models and distinct movement animations.
 
-| Troop | Strength | Weakness |
+| Class | Favorable combat (+2) vs | Unfavorable combat (-2) vs |
 | --- | --- | --- |
-| Sky Captain | Roll 2 travels 4 steps | Rolls 4–5 move one less |
-| Royal Rider | Rolls 4–5 move one extra | Rolls 2–3 move one less |
-| Iron Guardian | Enemy rolls 1–2 cannot land on an unprotected tank | Rolls 4–6 move one less |
-| Rune Wizard | Rolls 1–2 move one extra | Rolls 5–6 move one less |
-| Forest Archer | Rolls 3–4 move one extra | Rolls 2 and 6 move one less |
-| Ember Drake | Roll 3 travels 5 steps and can pass over stacks, but not land on them | Rolls 5–6 move one less |
+| Sky Captain | Iron Guardian, Rune Wizard | Forest Archer, Ember Drake |
+| Royal Rider | Forest Archer, Rune Wizard | Iron Guardian, Ember Drake |
+| Iron Guardian | Royal Rider, Forest Archer | Sky Captain, Rune Wizard |
+| Rune Wizard | Ember Drake, Iron Guardian | Sky Captain, Royal Rider |
+| Forest Archer | Sky Captain, Ember Drake | Royal Rider, Iron Guardian |
+| Ember Drake | Sky Captain, Royal Rider | Rune Wizard, Forest Archer |
 
-Powers modify the **shared track only**, not base entry or home-lane rolls. A natural six still deploys or earns the normal extra turn; a power-modified move must reach home exactly. Safe squares are protected as in Classic. The tactical move cards show the actual permitted distance after each roll and are also accessible controls. The CPU uses the same legal-move evaluator as players.
+Every class moves exactly the natural die roll on the shared track and home lane. Entering the track still requires a six, and an exact roll is required to finish. Class advantages never modify movement or allow stack bypasses. In Tactical mode, landing on an unprotected opponent triggers a clash: favorable matchups need a raw roll of 1+, neutral matchups need 3+, unfavorable matchups need 5+. The loser returns to base; the attacker only earns a capture extra turn when it wins. Safe squares are protected, stacks block the path, and Classic mode captures normally. Move cards reveal the predicted combat result; AI uses the same evaluator. Each class has two favorable and two unfavorable matchups.
 
 Rank records are local (25 honour per win, 5 per completed non-winning match for Player One); they are not online rankings. Squad and match statistics are saved in browser storage when available. Both modes remain local pass-and-play or versus CPU; no account, server, paid service, or new production dependency is required.
 
@@ -65,13 +65,13 @@ All maps are generated locally from typed pixel arrays and are shared across mat
 
 ## Storybook island art pass
 
-The playable coordinates have not changed. The 3D board is now a hand-painted, rounded island with a layered stone cliff, turquoise water, distant islets, four faction-themed towers and banners, instanced flowers/trees and gilded, tiled base courtyards. All decorations sit outside the movement grid. The troop sculpts have distinct faces, trim, armour and accessories; small details use lower-segment geometry so each tactical model remains below 4,500 triangles on mobile. The collection uses a larger lit rotating preview.
+The playable coordinates have not changed. The 3D board is now a hand-painted, rounded island with a layered stone cliff, turquoise water, distant islets, four faction-themed towers and banners, instanced flowers/trees and gilded, tiled base courtyards. All decorations sit outside the movement grid. The troop sculpts have distinct faces, trim, armour and accessories; small details use lower-segment geometry so each procedural fallback tactical model remains below 4,500 triangles on mobile. The collection uses a larger lit rotating preview.
 
 Cinematic mode also adds FXAA and directional shadows, including on the mobile opt-in path; Performance retains the lower-cost textured, baked-color scene. The landscape camera shifts the battlefield clear of the right-side HUD, and portrait changes reframe the board. A physical phone/tablet performance check is still required before calling this release final.
 
 ## Original game-ready Blender assets
 
-Seven local GLB files in `public/models/` replace the earlier procedural troop/keep placeholders when available: Sky Captain, Royal Rider, Iron Guardian, Rune Wizard, Forest Archer, Ember Drake and a timber-and-stone faction keep. Each was built in Blender from original geometry, merged by articulated pivot, with beveled armor and stone, sculpted faces, separate roughness/metallic materials and baked vertex shading. Troops retain the existing independent animation pivots (legs, wings, tail, wheels, staff, bow and turret), team colors, board positions, and gameplay rules. Each sculpted troop has 4.1k–7.4k triangles; assets total under 2 MB. The game loads and caches each file once, shares geometry across copies, uses baked unlit shading in Performance and textured PBR shading in Cinematic. Missing/invalid assets retain the previous procedural models.
+Seven local GLB files in `public/models/` replace the earlier procedural troop/keep placeholders when available: Sky Captain, Royal Rider, Iron Guardian, Rune Wizard, Forest Archer, Ember Drake and a timber-and-stone faction keep. Each was built in Blender from original geometry, merged by articulated pivot, with beveled armor and stone, sculpted faces, separate roughness/metallic materials and baked vertex shading. Troops retain the existing independent animation pivots (legs, wings, tail, wheels, staff, bow and turret), team colors, board positions, and gameplay rules. Each sculpted troop has 4.1k–8.1k triangles; assets total approximately 2 MB. The game loads and caches each file once, shares geometry across copies, uses baked unlit shading in Performance and textured PBR shading in Cinematic. Missing/invalid assets retain the previous procedural models.
 
 For reproducibility, Blender is only an authoring tool; it is not needed on the Android device:
 ```sh
@@ -79,3 +79,7 @@ blender -b -t 2 -P tools/art/build_miniatures.py -- public/models
 blender -b -t 4 -P tools/art/render_model_preview.py -- /tmp/kingdom-miniatures.png
 ```
 The second command makes an offline studio render of the actual exported models (not a screenshot of game performance). No paid assets, dependencies, or external model service.
+
+## Matte human-led combat update
+
+Every unit is human-led, including a visible pilot in the balloon basket, a commander in the tank hatch, a mounted dragon rider, cavalry rider, human wizard and human archer. Painted armor, worn leather, stone and cloth use matte roughness, zero metallic reflection and restrained specular response; only the decorative water retains its optional planar reflection. Animated combat poses include a dip/swing, cavalry lunge, armored recoil, magic staff swing, bow recoil and dragon wing flare. Combat outcomes are resolved in rules, not by the animation; the HUD announces the measured roll and the required value.

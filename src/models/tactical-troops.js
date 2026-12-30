@@ -29,8 +29,8 @@ export function createTacticalTroopFactory({THREE,scene,IS_MOBILE,COLORS,detailT
     const key=color+':'+accent;
     if(!materials.has(key)){
       const maps=accent?detailTextures?.metal:color===wood?detailTextures?.wood:fabricTextures;
-      const lit=new THREE.MeshStandardMaterial({color,roughness:accent?.34:.73,metalness:accent?.32:.04,
-        ...(maps?{map:maps[0],normalMap:maps[1],roughnessMap:maps[2],aoMap:maps[3],aoMapIntensity:.5,normalScale:new THREE.Vector2(.13,.13)}:{})});
+      const lit=new THREE.MeshStandardMaterial({color,roughness:.95,metalness:0,envMapIntensity:.13,
+        ...(maps?{map:maps[0],normalMap:maps[1],aoMap:maps[3],aoMapIntensity:.5,normalScale:new THREE.Vector2(.13,.13)}:{})});
       const basic=IS_MOBILE?new THREE.MeshBasicMaterial({color,vertexColors:true}):lit;
       materials.set(key,basic);qualityMaterials.set(basic,{basic,lit});qualityMaterials.set(lit,{basic,lit});
     }
@@ -79,7 +79,7 @@ export function createTacticalTroopFactory({THREE,scene,IS_MOBILE,COLORS,detailT
       gem(envelope,cream,0,.005,.286,.062);ring(envelope,gold,0,-.27,0,.20,.017);ring(envelope,gold,0,-.36,0,.10,.012);
       cylinder(air,gold,0,.14,0,.065,.045,.10,true);box(air,wood,0,-.14,0,.32,.19,.25);box(air,color,0,-.03,0,.35,.045,.27,true);for(const x of [-.12,0,.12])box(air,gold,x,-.14,.133,.026,.16,.022,true);
       for(const x of [-.13,.13])for(const z of [-.10,.10])rod(air,cream,[x,-.05,z],[x*.68,.28,z*.68],.012);
-      rider(air,color,0,-.025,.02,false);parts.burner=gem(air,0xff963d,0,.16,0,.07);
+      parts.operator=rider(air,color,0,-.025,.13,false);parts.burner=gem(air,0xff963d,0,.16,0,.07);
     },
     horse(rig,color,parts){
       const mount=group(rig,0,.08,0);parts.mount=mount;parts.gait=[];
@@ -87,13 +87,13 @@ export function createTacticalTroopFactory({THREE,scene,IS_MOBILE,COLORS,detailT
       for(const x of [-.07,.07]){const ear=cone(mount,wood,x,.99,.20,.042,.13);ear.rotation.z=x*3;ball(mount,cream,x,.86,.40,.031);ball(mount,dark,x,.86,.423,.016);ball(mount,dark,x*.65,.77,.48,.019);}
       box(mount,dark,0,.69,.07,.075,.27,.18);box(mount,color,0,.62,-.08,.34,.07,.33);for(const side of [-1,1]){ball(mount,color,side*.17,.48,-.07,.035,.13,.18);gem(mount,gold,side*.20,.48,-.07,.046);}
       for(const z of [-.23,.21])for(const x of [-.12,.12]){const leg=group(mount,x,.39,z);rod(leg,wood,[0,0,0],[0,-.29,.018],.046);box(leg,dark,0,-.30,.03,.11,.09,.12);parts.gait.push(leg);}
-      parts.tail=group(mount,0,.48,-.31);rod(parts.tail,dark,[0,0,0],[0,-.23,-.17],.052);rider(mount,color,0,.62,-.05);rod(mount,gold,[.17,.67,-.12],[.17,1.15,-.12],.017);box(mount,color,.26,1.09,-.12,.17,.13,.025);
+      parts.tail=group(mount,0,.48,-.31);rod(parts.tail,dark,[0,0,0],[0,-.23,-.17],.052);parts.operator=rider(mount,color,0,.62,-.05);rod(mount,gold,[.17,.67,-.12],[.17,1.15,-.12],.017);box(mount,color,.26,1.09,-.12,.17,.13,.025);
     },
     tank(rig,color,parts){
       const chassis=group(rig,0,.07,0);parts.chassis=chassis;parts.wheels=[];
       for(const x of [-.23,.23]){box(chassis,dark,x,.17,0,.14,.23,.62);for(let i=0;i<4;i++){const wheel=group(chassis,x+Math.sign(x)*.077,.17,-.21+i*.14);const tire=cylinder(wheel,steel,0,0,0,.083,.083,.035,true);tire.rotation.z=Math.PI/2;box(wheel,gold,Math.sign(x)*.022,0,0,.025,.10,.027,true);parts.wheels.push(wheel);}for(let j=0;j<4;j++)box(chassis,0x465364,x,.29,-.22+j*.15,.15,.03,.10);}
       box(chassis,color,0,.32,0,.46,.25,.61,true);box(chassis,gold,0,.45,.01,.41,.045,.57,true);box(chassis,steel,0,.28,.33,.35,.11,.05,true);for(const side of [-1,1])for(const z of [-.20,0,.20])gem(chassis,gold,side*.231,.36,z,.031);
-      const turret=group(chassis,0,.48,0);parts.turret=turret;cylinder(turret,color,0,.07,0,.18,.22,.17,true);cylinder(turret,gold,0,.17,0,.11,.11,.055,true);box(turret,steel,0,.08,.22,.13,.10,.24,true);ring(turret,cream,0,.08,.35,.059,.016,0);gem(turret,0x68e2d5,0,.185,0,.07);ring(turret,gold,0,.075,0,.195,.016);
+      const turret=group(chassis,0,.48,0);parts.turret=turret;cylinder(turret,color,0,.07,0,.18,.22,.17,true);cylinder(turret,gold,0,.17,0,.11,.11,.055,true);box(turret,steel,0,.08,.22,.13,.10,.24,true);ring(turret,cream,0,.08,.35,.059,.016,0);parts.operator=group(turret,0,.12,-.08);ball(parts.operator,color,0,.095,0,.085,.11,.065);ball(parts.operator,skin,0,.242,.01,.075);ball(parts.operator,dark,0,.285,-.005,.076,.037,.072);for(const s of [-1,1])ball(parts.operator,dark,s*.025,.25,.07,.01);ring(turret,gold,0,.075,0,.195,.016);
     },
     wizard(rig,color,parts){
       const mage=group(rig,0,.08,0);parts.body=mage;
@@ -114,7 +114,7 @@ export function createTacticalTroopFactory({THREE,scene,IS_MOBILE,COLORS,detailT
       for(const x of [-.09,.09]){ball(drake,0xffd76a,x,.59,.42,.026);ball(drake,dark,x,.59,.444,.012);ball(drake,dark,x*.62,.53,.535,.016);const horn=cone(drake,cream,x,.70,.23,.037,.14);horn.rotation.x=-.4;}
       for(let i=0;i<4;i++){ring(drake,cream,0,.075+i*.035,.17-i*.034,.105-i*.009,.009,0);const spike=cone(drake,gold,0,.36-i*.035,.02-i*.12,.037,.11);spike.rotation.x=-.25;}
       for(const side of [-1,1]){const wing=group(drake,side*.14,.25,-.03);patch(wing,color,[[0,0],[side*.40,.11],[side*.30,-.14],[side*.21,-.08],[side*.13,-.19]],.035);patch(wing,0xc98765,[[side*.06,-.01],[side*.31,.06],[side*.25,-.095],[side*.17,-.06]],.015).position.z=.036;rod(wing,gold,[0,0,.02],[side*.4,.11,.02],.019);rod(wing,gold,[0,0,.02],[side*.30,-.14,.02],.012);parts.wings.push(wing);ball(drake,dark,side*.10,-.04,.19,.065,.055,.085);}
-      parts.tail=group(drake,0,.15,-.27);for(let i=0;i<4;i++){ball(parts.tail,color,0,-i*.025,-i*.095,.08-i*.013,.07-i*.012,.10);cone(parts.tail,gold,0,.05-i*.025,-i*.095,.025,.06);}const tip=cone(parts.tail,gold,0,-.07,-.37,.046,.11);tip.rotation.x=-Math.PI/2;
+      box(drake,wood,0,.32,-.14,.23,.055,.22);parts.operator=rider(drake,color,0,.32,-.14,true);parts.operator.scale.setScalar(.70);parts.tail=group(drake,0,.15,-.27);for(let i=0;i<4;i++){ball(parts.tail,color,0,-i*.025,-i*.095,.08-i*.013,.07-i*.012,.10);cone(parts.tail,gold,0,.05-i*.025,-i*.095,.025,.06);}const tip=cone(parts.tail,gold,0,-.07,-.37,.046,.11);tip.rotation.x=-Math.PI/2;
     }
   };
   function makeTacticalToken(colorIndex,index,id){
