@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Azure Peaks Resort - Luxury Getaway</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-indigo-50 text-gray-800 font-sans min-h-screen flex flex-col">
+    <!-- Shared Global Navigation -->
+    <nav class="bg-slate-900 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex flex-wrap justify-between items-center">
+            <a href="dogs.html" class="text-2xl font-bold flex items-center gap-2 text-indigo-400">
+                <span>🏨</span> MultiHub Network
+            </a>
+            <div class="flex space-x-4">
+                <a href="dogs.html" class="px-3 py-2 rounded hover:bg-slate-800 text-gray-300">Dog Rescue</a>
+                <a href="hospital.html" class="px-3 py-2 rounded hover:bg-slate-800 text-gray-300">Hospital</a>
+                <a href="portfolio.html" class="px-3 py-2 rounded hover:bg-slate-800 text-gray-300">Portfolio</a>
+                <a href="hotel.html" class="px-3 py-2 rounded bg-indigo-600 font-semibold text-white">Hotel</a>
+                <a href="pharmacy.html" class="px-3 py-2 rounded hover:bg-slate-800 text-gray-300">Pharmacy</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Page Content -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 py-8">
+        <!-- Hero Section -->
+        <header class="bg-gradient-to-r from-indigo-500 to-violet-600 text-white rounded-2xl p-8 mb-8 text-center shadow-lg">
+            <h1 class="text-4xl font-extrabold mb-4">Azure Peaks Resort</h1>
+            <p class="text-xl max-w-2xl mx-auto">Discover luxury, relaxation, and breathtaking views in the heart of the mountains.</p>
+        </header>
+
+        <!-- Booking & Amenities -->
+        <section class="grid md:grid-cols-2 gap-8 mb-12">
+            <div class="bg-white rounded-xl shadow-md p-6 border border-indigo-100">
+                <h2 class="text-2xl font-bold mb-4 text-gray-900">Book Your Stay</h2>
+                <form class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Check-in</label>
+                        <input type="date" class="mt-1 w-full p-2 border rounded border-gray-300">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Check-out</label>
+                        <input type="date" class="mt-1 w-full p-2 border rounded border-gray-300">
+                    </div>
+                    <button class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg">Check Availability</button>
+                </form>
+            </div>
+            <div class="bg-white rounded-xl shadow-md p-6 border border-indigo-100">
+                <h2 class="text-2xl font-bold mb-4 text-gray-900">Resort Amenities</h2>
+                <ul class="space-y-3 text-gray-700">
+                    <li class="flex items-center gap-3"><span>🏊‍♂️</span> Heated Infinity Pool</li>
+                    <li class="flex items-center gap-3"><span>🧖‍♀️</span> Full-Service Luxury Spa</li>
+                    <li class="flex items-center gap-3"><span>🍽️</span> Michelin-Star Restaurant</li>
+                    <li class="flex items-center gap-3"><span>🏔️</span> Guided Mountain Tours</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- Gallery Placeholder -->
+        <section class="bg-white rounded-xl p-6 shadow-md border border-indigo-100 mb-8">
+            <h2 class="text-2xl font-bold mb-4 text-gray-900">Resort Gallery</h2>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <div class="aspect-video bg-indigo-200 rounded flex items-center justify-center font-bold text-indigo-700">View 1</div>
+                <div class="aspect-video bg-indigo-200 rounded flex items-center justify-center font-bold text-indigo-700">View 2</div>
+                <div class="aspect-video bg-indigo-200 rounded flex items-center justify-center font-bold text-indigo-700">View 3</div>
+                <div class="aspect-video bg-indigo-200 rounded flex items-center justify-center font-bold text-indigo-700">View 4</div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 text-gray-400 text-center py-4 mt-auto">
+        <p>&copy; 2026 MultiHub Network. All rights reserved.</p>
+    </footer>
+</body>
+</html>
