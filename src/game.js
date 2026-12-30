@@ -13,6 +13,7 @@ import { createTacticalTroopFactory } from './models/tactical-troops.js';
 import { updateTacticalPose } from './animations/tactical.js';
 import { installTacticalLobby } from './tactical-lobby.js';
 import { createTroopPreview } from './troop-preview.js';
+import { createArenaGraphics } from './arena-graphics.js';
 
 
 async function bootGame(){
@@ -34,8 +35,8 @@ const IS_MOBILE=matchMedia('(max-width: 900px), (pointer: coarse)').matches;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc9e4);scene.fog=new THREE.Fog(0x9bc9e4,90,180);
 const camera=new THREE.PerspectiveCamera(IS_MOBILE?52:38,innerWidth/innerHeight,.1,180);camera.position.set(12,34,14);camera.lookAt(0,0,0);const renderer=new THREE.WebGLRenderer({antialias:!IS_MOBILE,powerPreference:'high-performance',stencil:false,depth:true});renderer.setPixelRatio(Math.min(devicePixelRatio,IS_MOBILE?1.15:1.75));renderer.shadowMap.enabled=!IS_MOBILE;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.setClearColor(0x9bc9e4,1);renderer.info.autoReset=true;world.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xe7f2ff,0x526344,2.1));
-scene.add(new THREE.AmbientLight(0xffffff,0.55));
+const hemisphere=new THREE.HemisphereLight(0xe7f2ff,0x526344,2.1);scene.add(hemisphere);
+const ambient=new THREE.AmbientLight(0xffffff,0.55);scene.add(ambient);
 const fill=new THREE.DirectionalLight(0xfff4df,1.65);fill.position.set(12,10,-10);scene.add(fill);
 const sun=new THREE.DirectionalLight(0xfff1d9,3.0);sun.position.set(-9,18,12);sun.castShadow=!IS_MOBILE;sun.shadow.mapSize.set(IS_MOBILE?512:1280,IS_MOBILE?512:1280);sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.025;sun.shadow.camera.left=-14;sun.shadow.camera.right=14;sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;scene.add(sun);
 setStartupStage('Preparing arena materials');
@@ -172,8 +173,14 @@ for(let i=0;i<(IS_MOBILE?8:14);i++){const p=new THREE.Mesh(sparkleGeo,sparkleMat
 dieVent.visible=false;
 const boardPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);function placeTurnDie(){dieGroup.visible=!!players.length&&!gameOver;if(!dieGroup.visible)return;dieHome.set(0,1.58,0);if(!dieInitialized){dieGroup.position.copy(dieHome);dieInitialized=true;}dieGroup.scale.setScalar(IS_MOBILE?1.12:1.45);dieCube.material=[dieMaterial,dieEdgeMaterial];setDieFace(dice||lastRoll||5);}
 const makeToken = createWarriorFactory({THREE,scene,IS_MOBILE,surfaceColorMap,surfaceNormalMap,fabricTextures,COLORS,box,sphere});
-const makeTacticalToken=createTacticalTroopFactory({THREE,scene,IS_MOBILE,COLORS});
+const makeTacticalToken=createTacticalTroopFactory({THREE,scene,IS_MOBILE,COLORS,detailTextures,fabricTextures});
 let browserStorage;try{browserStorage=window.localStorage}catch{}
+const graphics=createArenaGraphics({THREE,renderer,scene,camera,mobile:IS_MOBILE,lights:[hemisphere,ambient,fill,sun],storage:browserStorage});
+window.__ludoGraphics=graphics.stats;
+const graphicsSelect=document.querySelector('#graphicsQuality'),matchGraphics=document.querySelector('#matchGraphics');graphicsSelect.value=matchGraphics.value=graphics.quality;
+const groundBasic=arenaFloor.material,groundColor=detailTextures.grass[0].clone(),groundNormal=detailTextures.grass[1].clone(),groundRough=detailTextures.grass[2].clone(),groundAO=detailTextures.grass[3].clone();
+for(const map of [groundColor,groundNormal,groundRough,groundAO])map.repeat.set(70,70);
+const groundPBR=new THREE.MeshStandardMaterial({color:0x477d35,map:groundColor,normalMap:groundNormal,roughnessMap:groundRough,aoMap:groundAO,aoMapIntensity:.8,normalScale:new THREE.Vector2(.20,.20),roughness:1,side:THREE.DoubleSide,fog:false});
 const troopPreview=createTroopPreview({THREE,container:document.querySelector('#troopPreview'),label:document.querySelector('#troopPreviewName'),fallback:document.querySelector('#troopPreviewFallback')});
 const lobby=installTacticalLobby({doc:document,storage:browserStorage,onPreview:id=>troopPreview.select(id),onMove:t=>{if(!players[turn]?.isCpu)moveToken(t)}});
 function homePosition(color,t){const [x,y]=BASES[color][t];return posCell(x,y)}
@@ -207,7 +214,7 @@ function tokenFacingAngle(player,t){
  return Math.abs(dx)+Math.abs(dz)<.001?0:Math.atan2(dx,dz);
 }
 function updateTokenPositions(){players.forEach((pl,p)=>pl.tokens.forEach((v,t)=>{const g=tokenMeshes[pl.color*4+t];if(!g)return;const q=tokenPosition(p,t);g.userData.target=q;g.position.y=.45;g.userData.onBoard=v>=0;}))}
-function makePlayers(){matchGeneration++;activeMove=null;rolling=false;dieThrowing=false;
+function makePlayers(){graphics.reset();matchGeneration++;activeMove=null;rolling=false;dieThrowing=false;
  const slots=count===2?[0,2]:count===3?[0,1,2]:[0,1,2,3],classes=lobby.ruleset==='tactical'?lobby.deck:null;
  players=slots.map((color,index)=>({color,tokens:[-1,-1,-1,-1],classes:classes?[...classes]:null,isCpu:gameMode==='cpu'&&index>0}));
  turn=0;dice=null;lastRoll=0;selected=null;gameOver=false;clearTimeout(cpuTimer);cpuTimer=null;document.querySelector('#resultOverlay')?.classList.add('hidden');
@@ -220,6 +227,7 @@ function makePlayers(){matchGeneration++;activeMove=null;rolling=false;dieThrowi
    if(g){scene.remove(g);g.userData.aura?.material.dispose();}
    g=id?makeTacticalToken(pl.color,t,id):makeToken(pl.color,t);cache[index]=g;
   }
+  if(id)makeTacticalToken.applyQuality(g,graphics.quality==='cinematic');
   tokenMeshes[index]=g;g.visible=true;g.userData.walking=false;g.userData.attackTime=0;g.userData.landTime=0;g.userData.abilityTime=0;g.userData.target=homePosition(pl.color,t);g.position.copy(g.userData.target);g.position.y=.45;
   g.traverse(o=>{if(o.isMesh&&o!==g.userData.aura)tokenPickables.push(o)});
  }
@@ -365,7 +373,7 @@ function rollDice(){
  };
  requestAnimationFrame(tick);
 }
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();const v=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));const dist=IS_MOBILE?27:Math.max(9/v,9/(v*camera.aspect))*1.02;const dir=new THREE.Vector3(IS_MOBILE?12:17,IS_MOBILE?34:20,IS_MOBILE?14:21).normalize();camera.position.copy(dir.multiplyScalar(dist));camera.lookAt(0,0,0);}addEventListener('resize',resize);resize();
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();graphics.resize(w,h);const v=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));const dist=IS_MOBILE?27:Math.max(9/v,9/(v*camera.aspect))*1.02;const dir=new THREE.Vector3(IS_MOBILE?12:17,IS_MOBILE?34:20,IS_MOBILE?14:21).normalize();camera.position.copy(dir.multiplyScalar(dist));camera.lookAt(0,0,0);}addEventListener('resize',resize);resize();
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),tokenPickables=[];
 function setPointerRay(e){const r=renderer.domElement.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-(e.clientY-r.top)/r.height*2+1;raycaster.setFromCamera(pointer,camera);}
 renderer.domElement.addEventListener('pointerdown',e=>{
@@ -416,7 +424,7 @@ renderer.domElement.addEventListener('pointermove',e=>{if(!dieDragging||e.pointe
  renderer.domElement.addEventListener('pointerup',endPointer);renderer.domElement.addEventListener('pointercancel',endPointer);
  renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();cameraRadius*=e.deltaY>0?1.10:.90;updateOrbitCamera();},{passive:false});
  const frameClock=createFrameClock(IS_MOBILE?30:60);
- function animate(now=0){requestAnimationFrame(animate);if(!gameStarted||document.hidden){frameClock.reset();return;}const delta=frameClock.tick(now);if(delta===null)return;const time=now*.001;if(dieCoatUniforms.uCoatProgress.value<100){dieCoatElapsed=Math.min(2,dieCoatElapsed+delta);dieCoatUniforms.uCoatProgress.value=Math.min(100,dieCoatElapsed*50);}kingdomGlow.forEach((entry,i)=>{const active=players[turn]?.color===i;const pulse=.5+.5*Math.sin(time*2.1+i*.7);entry.material.opacity=active?.105+pulse*.075:.035;entry.mesh.scale.setScalar(active?1+pulse*.006:1);});dieColorMotes.forEach((m,i)=>{const a=m.userData.seed+time*(.55+(i%4)*.08),u=m.userData.phase,radius=.39+.025*Math.sin(time*2+i);m.position.set(Math.cos(a)*radius,Math.sin(a*1.7+u*6)*.36,Math.sin(a)*radius);m.material.opacity=dieGroup.visible&&!dieThrowing?.48+.3*Math.sin(time*3+i):0;m.scale.setScalar(.55+.45*(.5+.5*Math.sin(time*4+i)));});if(dieGroup.visible&&!dieThrowing&&!dieDragging){dieGroup.position.x=0;dieGroup.position.z=0;dieGroup.position.y=dieHome.y+Math.sin(time*2.15)*.12;dieGroup.rotation.y= Math.sin(time*.75)*.12;}if(dieGroup.visible){dieVent.visible=true;const pulse=.5+.5*Math.sin(time*3.2);plumeNoiseUniforms.uTime.value=time;ventRim.material.emissiveIntensity=.45+pulse*.8;ventInner.material.opacity=.48+pulse*.42;ventPlume.material.opacity=.28+pulse*.12;ventPlume.scale.x=ventPlume.scale.z=.96+pulse*.18;airRings.forEach((ring,i)=>{ring.rotation.z=time*(i%2?-.72:.58);ring.scale.setScalar(.88+.12*Math.sin(time*2.4+i));ring.material.opacity=.34+.24*(.5+.5*Math.sin(time*3+i));});ventSparkles.forEach((p,i)=>{const phase=(time*.48+p.userData.phase)%1;const a=i*2.399+time*.35;p.position.set(Math.cos(a)*(.075+phase*.16),.12+phase*.98,Math.sin(a)*(.075+phase*.16));p.scale.setScalar(.45+.55*Math.sin(phase*Math.PI));});}else dieVent.visible=false;if(activeMove){const m=activeMove;m.elapsed+=delta;const progress=Math.min(1,m.elapsed/m.duration),eased=progress*progress*(3-2*progress);m.warrior.position.lerpVectors(m.fromPos,m.toPos,eased);m.warrior.position.y=.45+Math.sin(progress*Math.PI)*.075+Math.sin(progress*Math.PI*2)*.018;if(progress>=1){m.warrior.position.copy(m.toPos);m.warrior.position.y=.45;m.step++;updateTokenPositions();if(m.step<m.steps){m.elapsed=0;m.fromPos=m.toPos.clone();players[m.p].tokens[m.t]=m.from===-1?m.step:Math.min(57,m.from+m.step+1);m.toPos=tokenPosition(m.p,m.t);m.toPos.y=.45;m.warrior.userData.target=m.toPos.clone();}else{players[m.p].tokens[m.t]=m.target;m.warrior.userData.walking=false;m.warrior.userData.landTime=.24;m.warrior.userData.legs.forEach(v=>v.rotation.x=0);m.warrior.userData.arms.forEach(v=>v.rotation.x=0);const didCapture=capture(m.p,m.t);if(didCapture)m.warrior.userData.attackTime=.66;const won=players[m.p].tokens.every(v=>v===57);rolling=false;selected=null;activeMove=null;if(won){gameOver=true;lobby.recordMatch(m.p===0);renderHud();const winner=players[m.p];document.querySelector('#resultTitle').textContent=NAMES[winner.color]+' wins the kingdom!';document.querySelector('#resultSubtitle').textContent=winner.isCpu?'The computer claimed all four home positions.':gameMode==='cpu'?'You brought all four warriors home.':NAMES[winner.color]+' brought all four warriors home.';document.querySelector('#resultOverlay').classList.remove('hidden');clearTimeout(cpuTimer);}else finishTurn(m.extraSix||didCapture||m.target===57);}}}if(dieMoveActive&&!dieDragging&&!dieThrowing){dieGroup.position.x=THREE.MathUtils.damp(dieGroup.position.x,dieMoveTarget.x,3.8,delta);dieGroup.position.z=THREE.MathUtils.damp(dieGroup.position.z,dieMoveTarget.z,3.8,delta);dieGroup.position.y=THREE.MathUtils.damp(dieGroup.position.y,dieMoveTarget.y,3.8,delta);if(Math.abs(dieGroup.position.x-dieMoveTarget.x)+Math.abs(dieGroup.position.z-dieMoveTarget.z)<.025){dieGroup.position.copy(dieMoveTarget);dieMoveActive=false;}}tokenMeshes.forEach((g,i)=>{
+ function animate(now=0){requestAnimationFrame(animate);if(!gameStarted||document.hidden){frameClock.reset();return;}const delta=frameClock.tick(now);if(delta===null)return;const time=now*.001;if(dieCoatUniforms.uCoatProgress.value<100){dieCoatElapsed=Math.min(2,dieCoatElapsed+delta);dieCoatUniforms.uCoatProgress.value=Math.min(100,dieCoatElapsed*50);}kingdomGlow.forEach((entry,i)=>{const active=players[turn]?.color===i;const pulse=.5+.5*Math.sin(time*2.1+i*.7);entry.material.opacity=active?.105+pulse*.075:.035;entry.mesh.scale.setScalar(active?1+pulse*.006:1);});dieColorMotes.forEach((m,i)=>{const a=m.userData.seed+time*(.55+(i%4)*.08),u=m.userData.phase,radius=.39+.025*Math.sin(time*2+i);m.position.set(Math.cos(a)*radius,Math.sin(a*1.7+u*6)*.36,Math.sin(a)*radius);m.material.opacity=dieGroup.visible&&!dieThrowing?.48+.3*Math.sin(time*3+i):0;m.scale.setScalar(.55+.45*(.5+.5*Math.sin(time*4+i)));});if(dieGroup.visible&&!dieThrowing&&!dieDragging){dieGroup.position.x=0;dieGroup.position.z=0;dieGroup.position.y=dieHome.y+Math.sin(time*2.15)*.12;dieGroup.rotation.y= Math.sin(time*.75)*.12;}if(dieGroup.visible){dieVent.visible=true;const pulse=.5+.5*Math.sin(time*3.2);plumeNoiseUniforms.uTime.value=time;ventRim.material.emissiveIntensity=.45+pulse*.8;ventInner.material.opacity=.48+pulse*.42;ventPlume.material.opacity=.28+pulse*.12;ventPlume.scale.x=ventPlume.scale.z=.96+pulse*.18;airRings.forEach((ring,i)=>{ring.rotation.z=time*(i%2?-.72:.58);ring.scale.setScalar(.88+.12*Math.sin(time*2.4+i));ring.material.opacity=.34+.24*(.5+.5*Math.sin(time*3+i));});ventSparkles.forEach((p,i)=>{const phase=(time*.48+p.userData.phase)%1;const a=i*2.399+time*.35;p.position.set(Math.cos(a)*(.075+phase*.16),.12+phase*.98,Math.sin(a)*(.075+phase*.16));p.scale.setScalar(.45+.55*Math.sin(phase*Math.PI));});}else dieVent.visible=false;if(activeMove){const m=activeMove;m.elapsed+=delta;const progress=Math.min(1,m.elapsed/m.duration),eased=progress*progress*(3-2*progress);m.warrior.position.lerpVectors(m.fromPos,m.toPos,eased);m.warrior.position.y=.45+Math.sin(progress*Math.PI)*.075+Math.sin(progress*Math.PI*2)*.018;if(progress>=1){m.warrior.position.copy(m.toPos);m.warrior.position.y=.45;m.step++;updateTokenPositions();if(m.step<m.steps){m.elapsed=0;m.fromPos=m.toPos.clone();players[m.p].tokens[m.t]=m.from===-1?m.step:Math.min(57,m.from+m.step+1);m.toPos=tokenPosition(m.p,m.t);m.toPos.y=.45;m.warrior.userData.target=m.toPos.clone();}else{players[m.p].tokens[m.t]=m.target;m.warrior.userData.walking=false;m.warrior.userData.landTime=.24;m.warrior.userData.legs.forEach(v=>v.rotation.x=0);m.warrior.userData.arms.forEach(v=>v.rotation.x=0);const didCapture=capture(m.p,m.t);graphics.burst(m.warrior.position,COLORS[players[m.p].color],didCapture||m.target===57?28:12);if(didCapture)m.warrior.userData.attackTime=.66;const won=players[m.p].tokens.every(v=>v===57);rolling=false;selected=null;activeMove=null;if(won){gameOver=true;lobby.recordMatch(m.p===0);renderHud();const winner=players[m.p];document.querySelector('#resultTitle').textContent=NAMES[winner.color]+' wins the kingdom!';document.querySelector('#resultSubtitle').textContent=winner.isCpu?'The computer claimed all four home positions.':gameMode==='cpu'?'You brought all four warriors home.':NAMES[winner.color]+' brought all four warriors home.';document.querySelector('#resultOverlay').classList.remove('hidden');clearTimeout(cpuTimer);}else finishTurn(m.extraSix||didCapture||m.target===57);}}}if(dieMoveActive&&!dieDragging&&!dieThrowing){dieGroup.position.x=THREE.MathUtils.damp(dieGroup.position.x,dieMoveTarget.x,3.8,delta);dieGroup.position.z=THREE.MathUtils.damp(dieGroup.position.z,dieMoveTarget.z,3.8,delta);dieGroup.position.y=THREE.MathUtils.damp(dieGroup.position.y,dieMoveTarget.y,3.8,delta);if(Math.abs(dieGroup.position.x-dieMoveTarget.x)+Math.abs(dieGroup.position.z-dieMoveTarget.z)<.025){dieGroup.position.copy(dieMoveTarget);dieMoveActive=false;}}tokenMeshes.forEach((g,i)=>{
  if(!g.visible)return;
  const target=g.userData.target;
  if(target&&(!activeMove||activeMove.warrior!==g)){g.position.x=THREE.MathUtils.damp(g.position.x,target.x,12,delta);g.position.z=THREE.MathUtils.damp(g.position.z,target.z,12,delta);}
@@ -426,7 +434,7 @@ renderer.domElement.addEventListener('pointermove',e=>{if(!dieDragging||e.pointe
  const owner=players.findIndex(pl=>pl.color===g.userData.color);if(owner>=0){const facing=tokenFacingAngle(owner,g.userData.tokenIndex);g.rotation.y=THREE.MathUtils.damp(g.rotation.y,facing,walking?15:8,delta);}else g.rotation.y=THREE.MathUtils.damp(g.rotation.y,0,7,delta);
  const pulse=g.userData.legal?1+.06*Math.sin(time*7):1;
  g.scale.set(.9*pulse,.76*pulse,.9*pulse);
-});renderer.render(scene,camera)}
+});graphics.render(time,delta,tokenMeshes)}
 function syncLobby(){
  document.querySelectorAll('[data-mode]').forEach(button=>button.classList.toggle('active',button.dataset.mode===gameMode));
  document.querySelectorAll('[data-count]').forEach(button=>button.classList.toggle('active',+button.dataset.count===count));
@@ -458,6 +466,7 @@ function startGameFromMenu(){
  const message=document.querySelector('#message');
  syncLobby();
  troopPreview.stop();
+ applyGraphics();
  makePlayers();
  resetMobileCamera();
  gameStarted=true;
@@ -482,7 +491,36 @@ document.querySelector('#roll').onclick=()=>{if(!players[turn]?.isCpu)rollDice()
 window.__registerLudoStart(startGameFromMenu);
 // Mobile compatibility fallback: preserve each material's real colour and diffuse maps,
 // but avoid the Android standard/physical lighting shader that produced black surfaces.
-if(IS_MOBILE){scene.fog=null;scene.traverse(o=>{if(!o.isMesh||o===arenaFloor)return;const wasArray=Array.isArray(o.material),source=wasArray?o.material:[o.material];const converted=source.map(m=>{if(!m||!(m.isMeshStandardMaterial||m.isMeshPhysicalMaterial||m.isMeshPhongMaterial||m.isMeshLambertMaterial||m.isMeshBasicMaterial))return m;return new THREE.MeshBasicMaterial({color:m.color?m.color.clone():0xffffff,map:null,alphaMap:null,vertexColors:!!m.vertexColors,side:m.side??THREE.FrontSide,transparent:!!m.transparent,opacity:m.opacity??1,alphaTest:m.alphaTest??0,depthWrite:m.depthWrite??true,depthTest:m.depthTest??true,wireframe:!!m.wireframe});});o.material=wasArray?converted:converted[0];});}
+const mobileMaterials=new Map(),convertedMaterials=new Map();
+if(IS_MOBILE){
+ scene.fog=null;
+ scene.traverse(o=>{
+  if(!o.isMesh||o===arenaFloor)return;
+  const original=o.material,source=Array.isArray(original)?original:[original];
+  const converted=source.map(m=>{
+   if(!m||!(m.isMeshStandardMaterial||m.isMeshPhysicalMaterial||m.isMeshPhongMaterial||m.isMeshLambertMaterial))return m;
+   if(!convertedMaterials.has(m))convertedMaterials.set(m,new THREE.MeshBasicMaterial({color:m.color?.clone()??0xffffff,vertexColors:!!m.vertexColors,side:m.side,transparent:!!m.transparent,opacity:m.opacity,alphaTest:m.alphaTest,depthWrite:m.depthWrite,depthTest:m.depthTest,wireframe:!!m.wireframe}));
+   return convertedMaterials.get(m);
+  });
+  if(converted.some((m,i)=>m!==source[i]))mobileMaterials.set(o,{original,fallback:Array.isArray(original)?converted:converted[0]});
+ });
+}
+function showGraphicsHint(quality){document.querySelector('#graphicsHint').textContent=quality==='cinematic'?'HDRI, real reflection, SSAO & cinematic grade':quality==='balanced'?'Textured terrain, HDR lighting & particles':'Android-safe lightweight graphics';}
+function applyGraphics(){
+ const actual=graphics.apply(graphicsSelect.value);
+ graphicsSelect.value=matchGraphics.value=actual;
+ const cinematic=actual==='cinematic';
+ for(const [mesh,{original,fallback}] of mobileMaterials)mesh.material=cinematic?original:fallback;
+ // The plain Android floor is retained in Performance; Balanced uses a
+ // textured unlit floor and Cinematic gets the full normal/roughness/AO set.
+ groundBasic.map=actual==='performance'?null:groundColor;groundBasic.needsUpdate=true;
+ arenaFloor.material=cinematic?groundPBR:groundBasic;
+ for(const token of tacticalTokens)if(token)makeTacticalToken.applyQuality(token,cinematic);
+ showGraphicsHint(actual);
+}
+graphicsSelect.addEventListener('change',()=>showGraphicsHint(graphicsSelect.value));
+matchGraphics.addEventListener('change',()=>{graphicsSelect.value=matchGraphics.value;applyGraphics();});
+showGraphicsHint(graphicsSelect.value);
 renderHud();animate();
 // Add optional scenery after the game loop is running, without blocking arena boot.
 setTimeout(()=>{try{const environment=buildArenaVegetation({THREE,scene,IS_MOBILE,surfaceColorMap,surfaceNormalMap,mat});window.__ludoModels.environment=environment.slots;window.__ludoModels.replaceEnvironmentPart=environment.replacePart;window.__ludoModels.registerEnvironmentVariant=environment.registerVariant;window.__ludoModels.setEnvironmentVariant=environment.setVariant;}catch(error){console.warn('Deferred scenery skipped:',error);}},900);

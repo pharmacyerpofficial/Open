@@ -3,8 +3,8 @@ import { TROOP_BY_ID } from '../tactical-rules.js';
 
 // Six original miniature fantasy figures. Shared low-poly primitives keep the
 // new collection far lighter than the detailed classic warriors on mobile.
-export function createTacticalTroopFactory({THREE,scene,IS_MOBILE,COLORS}) {
-  const geometries=new Map(),materials=new Map();
+export function createTacticalTroopFactory({THREE,scene,IS_MOBILE,COLORS,detailTextures,fabricTextures}) {
+  const geometries=new Map(),materials=new Map(),qualityMaterials=new Map();
   const detail=IS_MOBILE?12:20;
   const cached=(key,make)=>{
     if(!geometries.has(key)){
@@ -26,7 +26,13 @@ export function createTacticalTroopFactory({THREE,scene,IS_MOBILE,COLORS}) {
   };
   const material=(color,accent=false)=>{
     const key=color+':'+accent;
-    if(!materials.has(key))materials.set(key,IS_MOBILE?new THREE.MeshBasicMaterial({color,vertexColors:true}):new THREE.MeshStandardMaterial({color,roughness:accent?.34:.73,metalness:accent?.22:.04}));
+    if(!materials.has(key)){
+      const maps=accent?detailTextures?.metal:color===wood?detailTextures?.wood:fabricTextures;
+      const lit=new THREE.MeshStandardMaterial({color,roughness:accent?.34:.73,metalness:accent?.32:.04,
+        ...(maps?{map:maps[0],normalMap:maps[1],roughnessMap:maps[2],aoMap:maps[3],aoMapIntensity:.5,normalScale:new THREE.Vector2(.13,.13)}:{})});
+      const basic=IS_MOBILE?new THREE.MeshBasicMaterial({color,vertexColors:true}):lit;
+      materials.set(key,basic);qualityMaterials.set(basic,{basic,lit});qualityMaterials.set(lit,{basic,lit});
+    }
     return materials.get(key);
   };
   const gold=0xffcf68,cream=0xffecd1,dark=0x263445,wood=0x69473a,skin=0xdbaf7e,steel=0x77899e;
@@ -88,7 +94,7 @@ export function createTacticalTroopFactory({THREE,scene,IS_MOBILE,COLORS}) {
       parts.tail=group(drake,0,.15,-.27);for(let i=0;i<4;i++){ball(parts.tail,color,0,-i*.025,-i*.095,.08-i*.013,.07-i*.012,.10);cone(parts.tail,gold,0,.05-i*.025,-i*.095,.025,.06);}const tip=cone(parts.tail,gold,0,-.07,-.37,.046,.11);tip.rotation.x=-Math.PI/2;
     }
   };
-  return function makeTacticalToken(colorIndex,index,id){
+  function makeTacticalToken(colorIndex,index,id){
     if(!TROOP_BY_ID[id]||!builders[id])throw new Error('Unknown troop '+id);
     const g=new THREE.Group(),color=COLORS[colorIndex],parts={};g.name=`troop:${id}:${colorIndex}:${index}`;
     cylinder(g,dark,0,.01,0,.29,.31,.065);cylinder(g,color,0,.051,0,.26,.28,.04,true);ring(g,gold,0,.077,0,.27,.012);
@@ -98,5 +104,7 @@ export function createTacticalTroopFactory({THREE,scene,IS_MOBILE,COLORS}) {
     // Rig nodes remain independent. The only individually animated meshes are
     // the burner/crystal/aura; all other repeated static siblings may batch.
     batchStaticSiblings({THREE,root:g,exclude:new Set([parts.burner,parts.crystal,aura].filter(Boolean))});scene.add(g);return g;
-  };
+  }
+  makeTacticalToken.applyQuality=(root,cinematic)=>root.traverse(o=>{const pair=qualityMaterials.get(o.material);if(pair)o.material=cinematic?pair.lit:pair.basic;});
+  return makeTacticalToken;
 }

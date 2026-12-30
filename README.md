@@ -53,3 +53,12 @@ Select **Tactical** to use a four-class squad or **Classic** for the original Lu
 Powers modify the **shared track only**, not base entry or home-lane rolls. A natural six still deploys or earns the normal extra turn; a power-modified move must reach home exactly. Safe squares are protected as in Classic. The tactical move cards show the actual permitted distance after each roll and are also accessible controls. The CPU uses the same legal-move evaluator as players.
 
 Rank records are local (25 honour per win, 5 per completed non-winning match for Player One); they are not online rankings. Squad and match statistics are saved in browser storage when available. Both modes remain local pass-and-play or versus CPU; no account, server, paid service, or new production dependency is required.
+
+## Graphics quality
+
+The lobby and the in-match control provide three quality presets:
+- **Performance (Fast):** default on mobile, retains the unlit Android-safe board and low pixel ratio.
+- **Balanced:** textured terrain, procedural HDR environment lighting on PBR materials, pooled fireflies/move particles and contact shadows. No extra scene reflection or screen-space AO pass.
+- **Cinematic:** full PBR board and tactical troop materials with albedo, tangent-space normals, roughness and cavity AO; an original floating-point HDR sky with PMREM lighting; a 256×256 real planar reflecting pool; reduced-resolution 16-sample screen-space AO and a color grading pass. Requires floating-point render target support; otherwise falls back to Balanced. Disable Cinematic if the phone runs hot or the frame rate drops.
+
+All maps are generated locally from typed pixel arrays and are shared across materials. No network asset, paid plugin or additional runtime dependency is required. Effects are decorative and do not change dice, move rules or outcomes. Reduced-motion preferences disable the extra particle effects.
