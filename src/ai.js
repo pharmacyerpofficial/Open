@@ -1,20 +1,9 @@
+import { getLegalMoves } from './tactical-rules.js';
+
 export function chooseCpuMove({players,playerIndex,roll,starts,safeSquares,difficulty="normal",random=Math.random}) {
   const player=players[playerIndex];
   if(!player||!Array.isArray(player.tokens)||!Number.isInteger(roll)||roll<1||roll>6)return null;
-  const legal=[];
-  for(let token=0;token<player.tokens.length;token++){
-    const from=player.tokens[token];
-    if(from===-1){if(roll===6)legal.push({token,from,to:0});continue;}
-    const to=from+roll;
-    if(from<0||to>57)continue;
-    let blocked=false;
-    for(let step=from+1;step<=Math.min(to,51);step++){
-      const global=(starts[player.color]-step+52)%52;
-      const blockedByStack=players.some(other=>other.tokens.filter(v=>v>=0&&v<52&&(starts[other.color]-v+52)%52===global).length>=2);
-      if(blockedByStack){blocked=true;break;}
-    }
-    if(!blocked)legal.push({token,from,to});
-  }
+  const legal=getLegalMoves({players,playerIndex,roll,starts,safeSquares});
   if(!legal.length)return null;
   if(difficulty==="easy")return legal[Math.floor(random()*legal.length)].token;
   const safe=new Set(safeSquares);

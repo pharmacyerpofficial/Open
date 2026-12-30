@@ -25,7 +25,7 @@ test('game registers its start action after lazy player-token setup is available
   const lazySetup = game.indexOf('function makePlayers()');
   const register = game.indexOf('window.__registerLudoStart(startGameFromMenu)');
   assert.ok(tokenFactory >= 0 && lazySetup > tokenFactory && register > lazySetup);
-  assert.match(game, /if\(!tokenMeshes\[index\]\)\{const g=makeToken\(pl\.color,t\)/);
+  assert.match(game, /g=id\?makeTacticalToken\(pl\.color,t,id\):makeToken\(pl\.color,t\);cache\[index\]=g;/);
   assert.doesNotMatch(game, /startDiagReport|document\.addEventListener\('pointerdown',e=>\{if\(e\.target.*#start/);
 });
 

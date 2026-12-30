@@ -36,3 +36,20 @@ npm run preview
 ```
 
 The game supports 2, 3, or 4 local players on one device.
+
+## Tactical Kingdoms
+
+Select **Tactical** to use a four-class squad or **Classic** for the original Ludo rules. Open **Troops** to preview and choose any four of six unique troop types; each kingdom uses the same deck for a balanced local or CPU match. Select a squad slot, then a class card (choosing an existing class swaps its slot). The six classes have lightweight original procedural Three.js models and distinct movement animations.
+
+| Troop | Strength | Weakness |
+| --- | --- | --- |
+| Sky Captain | Roll 2 travels 4 steps | Rolls 4–5 move one less |
+| Royal Rider | Rolls 4–5 move one extra | Rolls 2–3 move one less |
+| Iron Guardian | Enemy rolls 1–2 cannot land on an unprotected tank | Rolls 4–6 move one less |
+| Rune Wizard | Rolls 1–2 move one extra | Rolls 5–6 move one less |
+| Forest Archer | Rolls 3–4 move one extra | Rolls 2 and 6 move one less |
+| Ember Drake | Roll 3 travels 5 steps and can pass over stacks, but not land on them | Rolls 5–6 move one less |
+
+Powers modify the **shared track only**, not base entry or home-lane rolls. A natural six still deploys or earns the normal extra turn; a power-modified move must reach home exactly. Safe squares are protected as in Classic. The tactical move cards show the actual permitted distance after each roll and are also accessible controls. The CPU uses the same legal-move evaluator as players.
+
+Rank records are local (25 honour per win, 5 per completed non-winning match for Player One); they are not online rankings. Squad and match statistics are saved in browser storage when available. Both modes remain local pass-and-play or versus CPU; no account, server, paid service, or new production dependency is required.

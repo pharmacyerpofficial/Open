@@ -5,8 +5,8 @@ export function buildEnvironmentHills(args) {
   const count = IS_MOBILE ? 12 : 18;
   const geometry = new THREE.SphereGeometry(1, IS_MOBILE ? 9 : 12, IS_MOBILE ? 6 : 8);
   const material = IS_MOBILE
-    ? new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, fog: true })
-    : new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, vertexColors: true, fog: true });
+    ? new THREE.MeshBasicMaterial({ color: 0xffffff, fog: true })
+    : new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, fog: true });
   const hills = new THREE.InstancedMesh(geometry, material, count);
   const dummy = new THREE.Object3D();
   const palette = [0x789b68, 0x668c5c, 0x8eaa76, 0x577d55];

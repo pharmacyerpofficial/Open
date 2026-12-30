@@ -2,15 +2,15 @@ export function buildEnvironmentTrees(args){
 const {THREE,scene,IS_MOBILE,surfaceColorMap,surfaceNormalMap,mat}=args;
 // Decorative miniature trees and rocks around the arena.
 // Build each tree part as a GPU-instanced batch: same silhouettes, far fewer draw calls.
-const trunk=mat(0x704326),leafMats=[mat(0x28743b,.9),mat(0x3b9146,.88),mat(0x65a94b,.9)],leafHighlight=mat(0x8bc85a,.82);
+const trunk=IS_MOBILE?new THREE.MeshBasicMaterial({color:0x704326}):mat(0x704326),leafMats=[mat(0x28743b,.9),mat(0x3b9146,.88),mat(0x65a94b,.9)],leafHighlight=mat(0x8bc85a,.82);
 function buildTreeInstances(){
  const count=IS_MOBILE?26:36,dummy=new THREE.Object3D();
  const trunkGeo=new THREE.CylinderGeometry(.105,.19,.92,7);
  const tierGeo=[0,1,2].map(k=>new THREE.ConeGeometry(.66-k*.105,.92-k*.08,7,2));
  const crownGeo=new THREE.IcosahedronGeometry(.23,1);
  const trunkBatch=new THREE.InstancedMesh(trunkGeo,trunk,count);
- const tierBatches=tierGeo.map(g=>new THREE.InstancedMesh(g,IS_MOBILE?new THREE.MeshBasicMaterial({color:0xffffff,map:surfaceColorMap,vertexColors:true}):new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9,map:surfaceColorMap,normalMap:surfaceNormalMap}),count));
- const crownBatch=new THREE.InstancedMesh(crownGeo,IS_MOBILE?new THREE.MeshBasicMaterial({color:0xffffff,map:surfaceColorMap,vertexColors:true}):new THREE.MeshStandardMaterial({color:0xffffff,roughness:.82,map:surfaceColorMap}),count);
+ const tierBatches=tierGeo.map(g=>new THREE.InstancedMesh(g,IS_MOBILE?new THREE.MeshBasicMaterial({color:0xffffff}):new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9,map:surfaceColorMap,normalMap:surfaceNormalMap}),count));
+ const crownBatch=new THREE.InstancedMesh(crownGeo,IS_MOBILE?new THREE.MeshBasicMaterial({color:0xffffff}):new THREE.MeshStandardMaterial({color:0xffffff,roughness:.82,map:surfaceColorMap}),count);
  for(let i=0;i<count;i++){
   const a=i/42*Math.PI*2,r=9.4+(i%3)*.35,x=Math.cos(a)*r,z=Math.sin(a)*r,scale=.75+(i%4)*.09,base=-.105*scale,tone=Math.abs(Math.floor(x*3+z*5))%3;
   dummy.position.set(x,base+.46*scale,z);dummy.rotation.set(0,0,0);dummy.scale.setScalar(scale);dummy.updateMatrix();trunkBatch.setMatrixAt(i,dummy.matrix);
