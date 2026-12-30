@@ -42,7 +42,7 @@ const surfaceColorMap=groundMaps.colorMap.clone(),surfaceNormalMap=groundMaps.no
  surfaceColorMap.repeat.set(2.5,2.5);surfaceNormalMap.repeat.set(2.5,2.5);surfaceRoughnessMap.repeat.set(2.5,2.5);surfaceAOMap.repeat.set(2.5,2.5);
  const materialCache=new Map();const mat=(color,roughness=.82,metalness=0)=>{const key=[color,roughness,metalness].join(':');if(!materialCache.has(key))materialCache.set(key,new THREE.MeshStandardMaterial({color,roughness,metalness,map:surfaceColorMap,normalMap:surfaceNormalMap,roughnessMap:surfaceRoughnessMap,aoMap:surfaceAOMap,aoMapIntensity:.65,normalScale:new THREE.Vector2(metalness>.35?.07:.16,metalness>.35?.07:.16)}));return materialCache.get(key)};
 const grass=mat(0x4f9145,.92),grass2=mat(0x86bd5c,.88),pathmat=mat(0xf2e8d0,.72),stone=mat(0xb4b6a4,.78),darkstone=mat(0x3b5542,.82),wood=mat(0x80502d,.72),gold=mat(0xf5c65e,.28,.42);
-function makeDetailMaps(kind,size=IS_MOBILE?64:128){
+function makeDetailMaps(kind,size=kind==='grass'?(IS_MOBILE?128:256):(IS_MOBILE?64:128)){
  const h=new Float32Array(size*size),ci=pixels(size),ni=pixels(size),ri=pixels(size),ai=pixels(size);
  const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7+kind.length*91.7)*43758.5453;return (v-Math.floor(v))-.5};
  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
@@ -50,11 +50,11 @@ function makeDetailMaps(kind,size=IS_MOBILE?64:128){
   let pattern=0,base=0,rough=205;
   if(kind==='stone'){const seam=Math.pow(Math.max(0,Math.sin(u*19+Math.sin(v*13)*1.8)*Math.cos(v*17-u*3)),9);pattern=hash(x>>2,y>>2)*.55+grain*.2-seam*.16;base=246;rough=205+grain*22;}
   else if(kind==='wood'){const wave=Math.sin(v*size*.19+Math.sin(u*19)*2.5+Math.sin(v*31)*.7);pattern=wave*.48+Math.sin(v*size*.055+Math.sin(u*8)*1.2)*.2+grain*.12;base=241;rough=218+grain*13;}
-  else if(kind==='grass'){pattern=hash(x>>1,y>>1)*.42+grain*.2+Math.sin(u*31+Math.sin(v*22))*Math.cos(v*27)*.1;base=242;rough=224+grain*12;}
+  else if(kind==='grass'){const tuft=hash(Math.floor((x+y*.32)/2.3),Math.floor(y/4.1));const blade=Math.sin(x*1.9+y*.48+tuft*2.2);pattern=tuft*.61+grain*.13+blade*.16+Math.sin(u*23+Math.sin(v*17))*Math.cos(v*19)*.18;base=233;rough=218+grain*15;}
   else if(kind==='fabric'){pattern=(Math.sin(x*1.55)*.12+Math.sin(y*1.55)*.12)+grain*.08;base=246;rough=232+grain*8;}
   else {pattern=Math.sin(u*size*.34+grain)*.12+grain*.12;base=249;rough=125+grain*16;}
-  const k=(y*size+x)*4,val=Math.max(180,Math.min(255,Math.round(base+pattern*(kind==='grass'?32:kind==='wood'?36:25))));
-  ci[k]=val;ci[k+1]=val;ci[k+2]=val;ci[k+3]=255;h[y*size+x]=pattern;
+  const k=(y*size+x)*4,val=Math.max(180,Math.min(255,Math.round(base+pattern*(kind==='grass'?65:kind==='wood'?42:34))));
+  ci[k]=kind==='grass'?Math.round(val*.96):val;ci[k+1]=val;ci[k+2]=kind==='grass'?Math.round(val*.92):val;ci[k+3]=255;h[y*size+x]=pattern;
   ri[k]=ri[k+1]=ri[k+2]=Math.max(90,Math.min(245,Math.round(rough)));ri[k+3]=255;
  }
  const at=(x,y)=>h[((y+size)%size)*size+((x+size)%size)];

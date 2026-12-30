@@ -1,9 +1,10 @@
 import { batchStaticSiblings } from './batch-static-siblings.js';
 import { TROOP_BY_ID } from '../tactical-rules.js';
+import { cloneSculptedTroop, applyAssetQuality } from './sculpted-assets.js';
 
 // Six original miniature fantasy figures. Shared low-poly primitives keep the
 // new collection far lighter than the detailed classic warriors on mobile.
-export function createTacticalTroopFactory({THREE,scene,IS_MOBILE,COLORS,detailTextures,fabricTextures}) {
+export function createTacticalTroopFactory({THREE,scene,IS_MOBILE,COLORS,detailTextures,fabricTextures,sculptedAssets}) {
   const geometries=new Map(),materials=new Map(),qualityMaterials=new Map();
   const detail=IS_MOBILE?12:24;
   const cached=(key,make)=>{
@@ -120,13 +121,14 @@ export function createTacticalTroopFactory({THREE,scene,IS_MOBILE,COLORS,detailT
     if(!TROOP_BY_ID[id]||!builders[id])throw new Error('Unknown troop '+id);
     const g=new THREE.Group(),color=COLORS[colorIndex],parts={};g.name=`troop:${id}:${colorIndex}:${index}`;
     cylinder(g,dark,0,.01,0,.29,.31,.065);cylinder(g,color,0,.051,0,.26,.28,.04,true);ring(g,gold,0,.077,0,.27,.012);
-    const rig=group(g,0,.08,0);builders[id](rig,color,parts);rig.scale.setScalar(1.10);
+    const rig=group(g,0,.08,0);let sculpted=null;try{sculpted=cloneSculptedTroop({THREE,assets:sculptedAssets,id,color,detailTextures,fabricTextures});}catch(error){console.warn('Sculpted troop fallback:',id,error.message);}
+    if(sculpted){rig.add(sculpted.root);Object.assign(parts,sculpted.parts);rig.scale.setScalar(.96);}else{builders[id](rig,color,parts);rig.scale.setScalar(1.10);}
     const pulseMaterial=new THREE.MeshBasicMaterial({color:0xffe19a,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide});const aura=new THREE.Mesh(cached('aura',()=>new THREE.RingGeometry(.30,.36,detail*2)),pulseMaterial);aura.rotation.x=-Math.PI/2;aura.position.y=.105;g.add(aura);
-    g.userData={color:colorIndex,tokenIndex:index,troop:id,parts,rig,aura,legs:[],arms:[],swords:[],walking:false,attackTime:0};
+    g.userData={color:colorIndex,tokenIndex:index,troop:id,parts,rig,aura,sculpted:!!sculpted,legs:[],arms:[],swords:[],walking:false,attackTime:0};
     // Rig nodes remain independent. The only individually animated meshes are
     // the burner/crystal/aura; all other repeated static siblings may batch.
-    batchStaticSiblings({THREE,root:g,exclude:new Set([parts.burner,parts.crystal,aura].filter(Boolean))});scene.add(g);return g;
+    if(!sculpted)batchStaticSiblings({THREE,root:g,exclude:new Set([parts.burner,parts.crystal,aura].filter(Boolean))});scene.add(g);return g;
   }
-  makeTacticalToken.applyQuality=(root,cinematic)=>root.traverse(o=>{const pair=qualityMaterials.get(o.material);if(pair){o.material=cinematic?pair.lit:pair.basic;o.castShadow=cinematic||!IS_MOBILE;o.receiveShadow=cinematic||!IS_MOBILE;}});
+  makeTacticalToken.applyQuality=(root,cinematic)=>root.traverse(o=>{if(applyAssetQuality(o,cinematic))return;const pair=qualityMaterials.get(o.material);if(pair){o.material=cinematic?pair.lit:pair.basic;o.castShadow=cinematic||!IS_MOBILE;o.receiveShadow=cinematic||!IS_MOBILE;}});
   return makeTacticalToken;
 }

@@ -1,3 +1,4 @@
+import { cloneSculptedModel } from './sculpted-assets.js';
 // Original storybook island geometry. Everything decorative lives outside
 // the 15×15 playable grid; the board coordinates and token heights stay exact.
 export const ISLAND_HALF = 10.25;
@@ -88,7 +89,7 @@ function batch(THREE,parent,geo,material,transforms){
 }
 // Stone structures, banners, flowers, grass and hand-placed shoreline
 // accents use repeated geometry and only a handful of instanced draws.
-export function buildKingdomDressing({THREE,scene,COLORS}){
+export function buildKingdomDressing({THREE,scene,COLORS,sculptedAssets,detailTextures}){
   const root=new THREE.Group();root.name='kingdom-dressing';scene.add(root);
   const geo={
     plinth:bakeShade(THREE,new THREE.CylinderGeometry(.56,.72,.21,10)),
@@ -110,6 +111,10 @@ export function buildKingdomDressing({THREE,scene,COLORS}){
   for(let k=0;k<4;k++){
     const sx=k===0||k===3?-1:1,sz=k<2?-1:1,col=COLORS[k],x=sx*8.48,z=sz*8.48;
     const inward=Math.atan2(-sx,-sz);
+    if(sculptedAssets?.keep){
+      const keep=cloneSculptedModel({THREE,template:sculptedAssets.keep,color:col,detailTextures});
+      keep.name='sculpted-keep-'+k;keep.position.set(sx*8.63,-.42,sz*8.63);keep.rotation.y=inward;keep.scale.setScalar(1.0);root.add(keep);
+    }else{
     buckets.plinth.push({pos:[x,-.22,z]});buckets.tower.push({pos:[x,.37,z]});
     buckets.cornice.push({pos:[x,.92,z]},{pos:[x,.1,z]});
     // Visible masonry cap and colored conical roof, not a solid obstructing wall.
@@ -121,6 +126,7 @@ export function buildKingdomDressing({THREE,scene,COLORS}){
     const fx=x-sx*.83,fz=z-sz*.36;
     buckets.pole.push({pos:[fx,.39,fz],scale:[1,2.1,1]});buckets.orb.push({pos:[fx,1.09,fz],scale:[.75,.75,.75]});
     buckets.flag.push({pos:[fx,.59,fz+sz*.03],rot:[0,inward,0],color:col});
+    }
     // Worn sandstone blocks and flowers surround each stronghold.
     for(let i=0;i<11;i++){
       const a=i*2.399,r=.74+hash(k*30+i)*.72,rx=x+Math.cos(a)*r,rz=z+Math.sin(a)*r;

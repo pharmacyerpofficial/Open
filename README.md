@@ -68,3 +68,14 @@ All maps are generated locally from typed pixel arrays and are shared across mat
 The playable coordinates have not changed. The 3D board is now a hand-painted, rounded island with a layered stone cliff, turquoise water, distant islets, four faction-themed towers and banners, instanced flowers/trees and gilded, tiled base courtyards. All decorations sit outside the movement grid. The troop sculpts have distinct faces, trim, armour and accessories; small details use lower-segment geometry so each tactical model remains below 4,500 triangles on mobile. The collection uses a larger lit rotating preview.
 
 Cinematic mode also adds FXAA and directional shadows, including on the mobile opt-in path; Performance retains the lower-cost textured, baked-color scene. The landscape camera shifts the battlefield clear of the right-side HUD, and portrait changes reframe the board. A physical phone/tablet performance check is still required before calling this release final.
+
+## Original game-ready Blender assets
+
+Seven local GLB files in `public/models/` replace the earlier procedural troop/keep placeholders when available: Sky Captain, Royal Rider, Iron Guardian, Rune Wizard, Forest Archer, Ember Drake and a timber-and-stone faction keep. Each was built in Blender from original geometry, merged by articulated pivot, with beveled armor and stone, sculpted faces, separate roughness/metallic materials and baked vertex shading. Troops retain the existing independent animation pivots (legs, wings, tail, wheels, staff, bow and turret), team colors, board positions, and gameplay rules. Each sculpted troop has 4.1k–7.4k triangles; assets total under 2 MB. The game loads and caches each file once, shares geometry across copies, uses baked unlit shading in Performance and textured PBR shading in Cinematic. Missing/invalid assets retain the previous procedural models.
+
+For reproducibility, Blender is only an authoring tool; it is not needed on the Android device:
+```sh
+blender -b -t 2 -P tools/art/build_miniatures.py -- public/models
+blender -b -t 4 -P tools/art/render_model_preview.py -- /tmp/kingdom-miniatures.png
+```
+The second command makes an offline studio render of the actual exported models (not a screenshot of game performance). No paid assets, dependencies, or external model service.

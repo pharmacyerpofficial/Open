@@ -5,7 +5,7 @@ import { buildBoardTerritories } from './board-territories.js';
 import { buildBoardLanes } from './board-lanes.js';
 import { buildBoardCenter } from './board-center.js';
 // Board geometry and static arena assembly. Gameplay state remains in game.js.
-export function createBoardScene({THREE,scene,IS_MOBILE,detailTextures,mat,box,sphere,roundedTile,posCell,TRACK,SAFE,STARTS,COLORS,STAR_COLORS,BASES,LANES,gold,darkstone}) {
+export function createBoardScene({THREE,scene,IS_MOBILE,detailTextures,mat,box,sphere,roundedTile,posCell,TRACK,SAFE,STARTS,COLORS,STAR_COLORS,BASES,LANES,gold,darkstone,sculptedAssets}) {
 // Batch repeated static meshes inside their model slots without flattening the hierarchy.
 function batchStaticScene(){
  const batches=new Map(),remove=[];
@@ -28,7 +28,7 @@ function batchStaticScene(){
  window.__sceneBatchStats={batches:merged,drawCallsSaved:saved};
 }
 
-const args={THREE,scene,IS_MOBILE,detailTextures,mat,box,sphere,roundedTile,posCell,TRACK,SAFE,STARTS,COLORS,STAR_COLORS,BASES,LANES,gold,darkstone};
+const args={THREE,scene,IS_MOBILE,detailTextures,mat,box,sphere,roundedTile,posCell,TRACK,SAFE,STARTS,COLORS,STAR_COLORS,BASES,LANES,gold,darkstone,sculptedAssets};
 const slots={
   ground:createModelSlot('board-ground',scene,buildBoardGround,args),
   track:createModelSlot('board-track',scene,buildBoardTrack,args),

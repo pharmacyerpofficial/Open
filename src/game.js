@@ -14,12 +14,14 @@ import { updateTacticalPose } from './animations/tactical.js';
 import { installTacticalLobby } from './tactical-lobby.js';
 import { createTroopPreview } from './troop-preview.js';
 import { createArenaGraphics } from './arena-graphics.js';
+import { loadSculptedAssets, applyAssetQuality } from './models/sculpted-assets.js';
 
 
 async function bootGame(){
 const yieldToBrowser=()=>new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
 window.__ludoStartupStage='Three.js game module entered';
 const setStartupStage=label=>{window.__ludoStartupStage=label;const status=document.querySelector('#startDiag');if(status)status.textContent='LOADING — '+label;};
+const sculptedLoading=loadSculptedAssets();
 await yieldToBrowser();
 const COLORS=[0xe34a55,0x31b56b,0xf1c844,0x3987d7],NAMES=['Red','Green','Yellow','Blue'];
 const TRACK=[[6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],[1,8],[2,8],[3,8],[4,8],[5,8],[6,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],[8,14],[8,13],[8,12],[8,11],[8,10],[8,9],[9,8],[10,8],[11,8],[12,8],[13,8],[14,8],[14,7],[14,6],[13,6],[12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0],[7,0],[6,0]];
@@ -49,9 +51,12 @@ const boxGeometryCache=new Map(),sphereGeometryCache=new Map();function box(w,h,
 function sphere(r,m,x,y,z,parent=scene){const key=String(r);if(!sphereGeometryCache.has(key))sphereGeometryCache.set(key,new THREE.SphereGeometry(r,12,8));const o=new THREE.Mesh(sphereGeometryCache.get(key),m);o.position.set(x,y,z);o.castShadow=!IS_MOBILE;o.receiveShadow=!IS_MOBILE;parent.add(o);return o}
 const roundedTile=createRoundedTileFactory({THREE,IS_MOBILE,scene});
 function posCell(x,y){return new THREE.Vector3(x-7,0,y-7)}
+setStartupStage('Loading handmade 3D miniatures');
+const sculptedAssets=await sculptedLoading;
+window.__ludoAssetStats={loaded:Object.keys(sculptedAssets).sort()};
 setStartupStage('Building arena board');
 await yieldToBrowser();
-const boardModelAssembly=createBoardScene({THREE,scene,IS_MOBILE,detailTextures,mat,box,sphere,roundedTile,posCell,TRACK,SAFE,STARTS,COLORS,STAR_COLORS,BASES,LANES,gold,darkstone});
+const boardModelAssembly=createBoardScene({THREE,scene,IS_MOBILE,detailTextures,mat,box,sphere,roundedTile,posCell,TRACK,SAFE,STARTS,COLORS,STAR_COLORS,BASES,LANES,gold,darkstone,sculptedAssets});
 const {arenaFloor,grassInstances,trackMeshes,basesGroup,kingdomGlow,batchStaticScene,slots:boardModelSlots,replacePart:replaceBoardPart}=boardModelAssembly;
 window.__ludoModels={board:boardModelSlots,replaceBoardPart,registerBoardVariant:(name,variant,builder)=>boardModelAssembly.registerVariant(name,variant,builder),setBoardVariant:(name,variant)=>boardModelAssembly.setVariant(name,variant),environment:null,replaceEnvironmentPart:null,registerEnvironmentVariant:null,setEnvironmentVariant:null};
 await yieldToBrowser();
@@ -173,7 +178,7 @@ for(let i=0;i<(IS_MOBILE?8:14);i++){const p=new THREE.Mesh(sparkleGeo,sparkleMat
 dieVent.visible=false;
 const boardPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);function placeTurnDie(){dieGroup.visible=!!players.length&&!gameOver;if(!dieGroup.visible)return;dieHome.set(0,1.58,0);if(!dieInitialized){dieGroup.position.copy(dieHome);dieInitialized=true;}dieGroup.scale.setScalar(IS_MOBILE?1.12:1.45);dieCube.material=[dieMaterial,dieEdgeMaterial];setDieFace(dice||lastRoll||5);}
 const makeToken = createWarriorFactory({THREE,scene,IS_MOBILE,surfaceColorMap,surfaceNormalMap,fabricTextures,COLORS,box,sphere});
-const makeTacticalToken=createTacticalTroopFactory({THREE,scene,IS_MOBILE,COLORS,detailTextures,fabricTextures});
+const makeTacticalToken=createTacticalTroopFactory({THREE,scene,IS_MOBILE,COLORS,detailTextures,fabricTextures,sculptedAssets});
 let browserStorage;try{browserStorage=window.localStorage}catch{}
 const graphics=createArenaGraphics({THREE,renderer,scene,camera,mobile:IS_MOBILE,lights:[hemisphere,ambient,fill,sun],storage:browserStorage});
 window.__ludoGraphics=graphics.stats;
@@ -181,7 +186,7 @@ const graphicsSelect=document.querySelector('#graphicsQuality'),matchGraphics=do
 const groundBasic=arenaFloor.material,groundColor=detailTextures.grass[0].clone(),groundNormal=detailTextures.grass[1].clone(),groundRough=detailTextures.grass[2].clone(),groundAO=detailTextures.grass[3].clone();
 for(const map of [groundColor,groundNormal,groundRough,groundAO])map.repeat.set(9,9);
 const groundPBR=new THREE.MeshStandardMaterial({color:0x77a94b,vertexColors:true,map:groundColor,normalMap:groundNormal,roughnessMap:groundRough,aoMap:groundAO,aoMapIntensity:.8,normalScale:new THREE.Vector2(.20,.20),roughness:1,side:THREE.DoubleSide,fog:false});
-const troopPreview=createTroopPreview({THREE,container:document.querySelector('#troopPreview'),label:document.querySelector('#troopPreviewName'),fallback:document.querySelector('#troopPreviewFallback'),detailTextures,fabricTextures});
+const troopPreview=createTroopPreview({THREE,container:document.querySelector('#troopPreview'),label:document.querySelector('#troopPreviewName'),fallback:document.querySelector('#troopPreviewFallback'),detailTextures,fabricTextures,sculptedAssets});
 const lobby=installTacticalLobby({doc:document,storage:browserStorage,onPreview:id=>troopPreview.select(id),onMove:t=>{if(!players[turn]?.isCpu)moveToken(t)}});
 function homePosition(color,t){const [x,y]=BASES[color][t];return posCell(x,y)}
 function tokenCell(color,v){if(v<0)return null;if(v>=52)return LANES[color][Math.min(5,v-52)];return TRACK[(STARTS[color]-v+52)%52]}
@@ -513,6 +518,7 @@ function applySceneryLighting(cinematic){
  const roots=[boardModelSlots.ground.value.dressing,...Object.values(environment||{}).map(slot=>slot.group)];
  for(const root of roots){if(!root)continue;root.traverse(mesh=>{
   if(!mesh.isMesh)return;
+  if(applyAssetQuality(mesh,cinematic))return;
   if(!scenicMaterials.has(mesh)&&mesh.material.isMeshBasicMaterial&&!mesh.material.transparent){
    const base=mesh.material,lit=new THREE.MeshStandardMaterial({color:base.color,map:base.map,vertexColors:base.vertexColors,roughness:.87,side:base.side});
    scenicMaterials.set(mesh,{base,lit});
