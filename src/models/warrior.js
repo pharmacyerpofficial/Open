@@ -1,3 +1,4 @@
+import { batchStaticSiblings } from './batch-static-siblings.js';
 // Procedural warrior model factory. Materials and mesh construction live here;
 // game.js only requests a warrior and owns its gameplay/animation state.
 export function createWarriorFactory({THREE,scene,IS_MOBILE,surfaceColorMap,surfaceNormalMap,fabricTextures,COLORS,box,sphere}) {
@@ -19,10 +20,12 @@ const leather=new THREE.MeshStandardMaterial({color:0x38251c,roughness:.9});
 const eyeWhite=new THREE.MeshStandardMaterial({color:0xffe8cf,roughness:.5});
 const eyeDark=new THREE.MeshStandardMaterial({color:0x211813,roughness:.42});
 const irisMat=new THREE.MeshStandardMaterial({color:0x287c9c,roughness:.3,metalness:.04});
+// Unit spheres are only scaled/rotated by each mesh; their vertices are immutable.
+const ellipsoidGeometry=new THREE.SphereGeometry(1,IS_MOBILE?24:48,IS_MOBILE?16:32);
 function makeToken(color,index){
  const g=new THREE.Group(),arms=[],legs=[];
  const mesh=(geo,material,parent,x=0,y=0,z=0)=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=!IS_MOBILE;m.receiveShadow=!IS_MOBILE;parent.add(m);return m};
- const ellipsoid=(parent,material,x,y,z,sx,sy,sz)=>{const m=mesh(new THREE.SphereGeometry(1,IS_MOBILE?24:48,IS_MOBILE?16:32),material,parent,x,y,z);m.scale.set(sx,sy,sz);return m};
+ const ellipsoid=(parent,material,x,y,z,sx,sy,sz)=>{const m=mesh(ellipsoidGeometry,material,parent,x,y,z);m.scale.set(sx,sy,sz);return m};
  const link=(parent,a,b,r1,r2,material,radial=40)=>{
   const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),axis=B.clone().sub(A),length=axis.length();
   // A continuous sculpt-like tapered limb: rounded profile, dense radial sampling and no cylinder end caps.
@@ -446,6 +449,7 @@ function makeToken(color,index){
  swords[0].position.set(.07,-.49,.13);swords[0].scale.setScalar(1.12);
  g.scale.set(1.08,1.08,1.08);
  g.userData={color,tokenIndex:index,legs,arms,head:headRoot,torso,cape:null,swords,walking:false,walkPhase:0,attackTime:0};
+ batchStaticSiblings({THREE,root:g,exclude:new Set([torso])});
  scene.add(g);return g;
 }
 return makeToken;
